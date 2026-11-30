@@ -1,0 +1,401 @@
+{
+  "checks": [
+    {
+      "check": "one button",
+      "ok": true,
+      "buttons": [
+        [
+          16,
+          83,
+          94,
+          114
+        ]
+      ]
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "click shows the new count without another event",
+      "ok": true
+    },
+    {
+      "check": "nothing further changes",
+      "ok": true
+    },
+    {
+      "check": "each click changes the count",
+      "ok": true
+    },
+    {
+      "check": "tab changes only focus",
+      "ok": true
+    },
+    {
+      "check": "held space activates once",
+      "ok": true
+    },
+    {
+      "check": "traversal cancels a held space",
+      "ok": true
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "check": "actions: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "panel count changes",
+      "ok": true
+    },
+    {
+      "check": "selection changes the panels",
+      "ok": true
+    },
+    {
+      "check": "up: visible at once and then stable",
+      "ok": true,
+      "sidebar": 7,
+      "panels": 6
+    },
+    {
+      "check": "up: sidebar list reordered in the same frame",
+      "ok": true
+    },
+    {
+      "check": "remove: visible at once and then stable",
+      "ok": true,
+      "sidebar": 6,
+      "panels": 4
+    },
+    {
+      "check": "remove: one select button and its panel gone",
+      "ok": true
+    },
+    {
+      "check": "restore: visible at once and then stable",
+      "ok": true,
+      "sidebar": 7,
+      "panels": 6
+    },
+    {
+      "check": "restore: select button and panel back",
+      "ok": true
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "check": "space-focused: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "space-focused: no activation from the held space",
+      "ok": true
+    },
+    {
+      "check": "space-focused: a fresh press selects Beta",
+      "ok": true
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "check": "space-unfocused: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "space-unfocused: no activation from the held space",
+      "ok": true
+    },
+    {
+      "check": "space-unfocused: a fresh press selects Beta",
+      "ok": true
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    }
+  ],
+  "passed": true
+}

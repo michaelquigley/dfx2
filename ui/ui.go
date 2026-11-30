@@ -7,11 +7,12 @@
 // calling draw. Ordinary Go functions compose the view: there is no component
 // base type and no framework-owned application state.
 //
-// A view nests rows, columns and scopes around labels, meters, faders and
-// checkboxes, rendered on the CPU with pure-Go text. The application owns its
-// values. Controls keep only interaction state, under the path of their keys, and
-// report user edits, never a value the application supplied. Linux/amd64 presents
-// through GTK 3 and Windows/amd64 through GDI.
+// A view nests rows, columns and scopes around labels, meters, faders,
+// checkboxes and buttons, rendered on the CPU with pure-Go text. The
+// application owns its values. Controls keep only interaction state, under the
+// path of their keys, and report user edits and activations, never a value the
+// application supplied. Linux/amd64 presents through GTK 3 and Windows/amd64
+// through GDI.
 package ui
 
 import (

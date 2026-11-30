@@ -12,4 +12,4 @@ test:
 
 clean:
 	go clean ./...
-	go clean -i ./examples/mixer ./examples/lifetime ./examples/webview
+	go clean -i ./examples/mixer ./examples/lifetime ./examples/webview ./examples/dfx2_example_counter ./examples/dfx2_example_composition

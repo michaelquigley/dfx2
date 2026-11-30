@@ -20,12 +20,14 @@ const (
 )
 
 var (
-	background = render.RGB(0x1e, 0x1f, 0x24)
-	foreground = render.RGB(0xe8, 0xe6, 0xe3)
-	track      = render.Mix(background, foreground, 0.12)
-	accent     = render.RGB(0x4f, 0xa3, 0xf7)
-	idleFocus  = render.Mix(background, accent, 0.45) // focus in a window without native focus
-	meterZones = []struct {
+	background    = render.RGB(0x1e, 0x1f, 0x24)
+	foreground    = render.RGB(0xe8, 0xe6, 0xe3)
+	track         = render.Mix(background, foreground, 0.12)
+	accent        = render.RGB(0x4f, 0xa3, 0xf7)
+	idleFocus     = render.Mix(background, accent, 0.45) // focus in a window without native focus
+	buttonFace    = render.Mix(background, foreground, 0.16)
+	buttonPressed = render.Mix(background, accent, 0.55)
+	meterZones    = []struct {
 		to    float64
 		color render.Color
 	}{{0.7, render.RGB(0x4c, 0xaf, 0x50)}, {0.9, render.RGB(0xff, 0xb3, 0x00)}, {1, render.RGB(0xe5, 0x39, 0x35)}}
@@ -46,7 +48,9 @@ type content struct {
 	frames   int    // view evaluations
 
 	capture, focus, spaceHeld string // control paths
+	activated                 string // the button activation awaiting the view, at most one
 	deferredPress             *deferredFaderPress
+	spaceDown                 bool  // Space is held, whether or not it armed a control
 	active                    bool  // the window has native focus
 	releaseCapture            bool  // this frame ended a gesture without a button-up edge
 	hits                      []hit // the last completed layout's controls, in recorded order
@@ -116,6 +120,7 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		defer func() { f.done = true }()
 		c.draw(f)
 	}()
+	c.activated = "" // an activation whose button left the view is never reported
 	c.prune()
 	c.text.BeginFrame()
 	defer c.text.EndFrame()
@@ -139,6 +144,11 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
 	c.hits, c.hitScale = s.hits, req.Surface.Scale
+	if c.spaceHeld != "" && c.keyboardControl(c.spaceHeld) == nil {
+		// Clipping cancels the armed gesture, but keep spaceDown so a repeat
+		// cannot rearm it if a later layout makes the control visible again.
+		c.spaceHeld = ""
+	}
 	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed, ReleaseCapture: c.releaseCapture}, nil
 }
 
@@ -213,7 +223,7 @@ func (c *content) emit(s *scene, sv *solver, n *node, origin image.Point, clip i
 		it := &s.items[n.item]
 		s.rects[n.item] = r
 		s.commands = append(s.commands, sv.widget(it, n, r)...)
-		if it.role == roleFader || it.role == roleCheckbox {
+		if it.role.interactive() {
 			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible})
 		}
 	}
@@ -274,6 +284,17 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 		cmds = append(cmds, stroke(box, max(s.px(checkboxStroke), 1), foreground)...)
 		label := r
 		label.Min.X += inset + size + s.px(checkboxGap)
+		label.Min.Y += (r.Dy() - n.textHeight) / 2
+		cmds = append(cmds, command{op: opText, rect: label, color: foreground, lines: n.lines})
+		cmds = append(cmds, s.focusCommands(it, r)...)
+	case roleButton:
+		face := buttonFace
+		if it.pressed {
+			face = buttonPressed
+		}
+		cmds = append(cmds, command{op: opFill, rect: r, color: face})
+		label := r
+		label.Min.X += s.px(buttonPadX)
 		label.Min.Y += (r.Dy() - n.textHeight) / 2
 		cmds = append(cmds, command{op: opText, rect: label, color: foreground, lines: n.lines})
 		cmds = append(cmds, s.focusCommands(it, r)...)

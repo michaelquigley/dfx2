@@ -55,6 +55,8 @@ const (
 	labelSize      = 14.0
 	focusRing      = 2.0
 	checkboxStroke = 1.5
+	buttonPadX     = 12.0 // label inset, leaving room for the focus ring
+	buttonPadY     = 6.0
 )
 
 type axis uint8
@@ -337,6 +339,18 @@ func (s *solver) leaf(n *node, o offer) error {
 		}
 		n.lines, n.textHeight = lines, height
 		n.size = [2]int{min(lead+width+inset, room), max(s.px(checkboxSize)+2*inset, height)}
+	case roleButton:
+		padX, padY := s.px(buttonPadX), s.px(buttonPadY)
+		textRoom := room
+		if room < unbounded {
+			textRoom = max(room-2*padX, 1)
+		}
+		lines, width, height, err := s.text(it.name, textRoom)
+		if err != nil {
+			return err
+		}
+		n.lines, n.textHeight = lines, height
+		n.size = [2]int{min(width+2*padX, room), height + 2*padY}
 	}
 	return nil
 }

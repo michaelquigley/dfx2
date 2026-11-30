@@ -1,0 +1,5 @@
+{
+  "checks": [],
+  "failure": "Failure: screenshot failed:  Error: GDBus.Error:org.gtk.GDBus.UnmappedGError.Quark._g_2dio_2derror_2dquark.Code1: Error opening file \u201c/tmp/dxw5sn34jd/home/evidence/example-ports/linux/stage-1-triage/composition-actions-01-start.png\u201d: No such file or directory\n",
+  "passed": false
+}

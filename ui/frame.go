@@ -35,6 +35,7 @@ const (
 	roleMeter
 	roleFader
 	roleCheckbox
+	roleButton
 )
 
 func (r role) String() string {
@@ -47,6 +48,8 @@ func (r role) String() string {
 		return "fader"
 	case roleCheckbox:
 		return "checkbox"
+	case roleButton:
+		return "button"
 	}
 	return "unknown"
 }
@@ -201,6 +204,27 @@ func (f *Frame) Checkbox(key, label string, value bool) (bool, bool) {
 	f.leaf(item{role: roleCheckbox, key: path, name: label, value: out, focused: f.c.focus == path,
 		pressed: f.c.capture == path || f.c.spaceHeld == path})
 	return out == 1, changed
+}
+
+// Button records a labeled push button and reports whether the user activated
+// it. A left press followed by a release inside activates it, as does pressing
+// and releasing Space while it has focus; holding Space does not repeat.
+// Activations are events, delivered in input order: a window delivers at most
+// one button activation per view evaluation, across all of its buttons, and
+// later ones wait for the following evaluations. Handle the activation before
+// recording what it changes, since the framework does not call the view again
+// for this frame.
+func (f *Frame) Button(key, label string) bool {
+	f.check("Button")
+	path := f.claim("Button", key)
+	f.c.control(path, roleButton, 0).seen = true
+	activated := f.c.activated == path
+	if activated {
+		f.c.activated = ""
+	}
+	f.leaf(item{role: roleButton, key: path, name: label, focused: f.c.focus == path,
+		pressed: f.c.capture == path || f.c.spaceHeld == path})
+	return activated
 }
 
 // meterDecay is the peak's fall, in normalized units per second.

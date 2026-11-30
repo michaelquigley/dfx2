@@ -7,17 +7,17 @@ import (
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
 
-// control is one fader's or checkbox's retained interaction state. value is
-// what the last evaluation returned, and is the base of the next edit, so an
-// edit never builds on a snapshot the user no longer sees. A checkbox holds 1
-// when checked.
+// control is one fader's, checkbox's or button's retained interaction state.
+// value is what the last evaluation returned, and is the base of the next edit,
+// so an edit never builds on a snapshot the user no longer sees. A checkbox
+// holds 1 when checked; a button holds no value.
 type control struct {
 	role          role
 	value         float64
 	pending       float64
 	edited        bool // pending awaits the view, which can report one edit an evaluation
 	seen          bool
-	releaseInside bool // a checkbox release already validated before edit deferral
+	releaseInside bool // a checkbox or button release already validated before deferral
 }
 
 // The queue still owns the press event. Keep its resolved meaning until that
@@ -148,7 +148,9 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.FocusGained:
 		c.active = true
 	case platform.FocusLost:
-		c.active = false
+		// Key releases now go elsewhere, so the Space hold is tracked only
+		// during continuous window focus.
+		c.active, c.spaceDown = false, false
 		c.cancelGesture()
 	case platform.CaptureLost:
 		c.cancelGesture()
@@ -216,8 +218,26 @@ func (c *content) release(in platform.Input) bool {
 			return false
 		}
 		ctl.releaseInside = false
+	case roleButton:
+		// Likewise, a deferred release keeps the target it was resolved against.
+		if (ctl.releaseInside || c.pointIn(in.X, in.Y, h.visible)) && !c.activate(h.path) {
+			ctl.releaseInside = true
+			return false
+		}
+		ctl.releaseInside = false
 	}
 	c.capture = ""
+	return true
+}
+
+// activate admits one button activation for the view to report. A window
+// delivers at most one per evaluation, across all of its buttons, so the view
+// observes activations in input order whatever order it records the buttons in.
+func (c *content) activate(path string) bool {
+	if c.activated != "" {
+		return false
+	}
+	c.activated = path
 	return true
 }
 
@@ -227,7 +247,16 @@ func (c *content) keyDown(in platform.Input) bool {
 		c.traverse(in.Modifiers&platform.ModShift != 0)
 		return true
 	}
-	ctl := c.controls[c.focus]
+	if in.Key == platform.KeySpace {
+		// Only a fresh press arms a control. Repeats from a hold, including one
+		// begun before traversal or with nothing focused, never do.
+		repeat := c.spaceDown
+		c.spaceDown = true
+		if repeat {
+			return true
+		}
+	}
+	ctl := c.keyboardControl(c.focus)
 	if ctl == nil || c.capture != "" {
 		return true
 	}
@@ -252,7 +281,7 @@ func (c *content) keyDown(in platform.Input) bool {
 		}
 		// Stepping stays on the decimal grid rather than accumulating binary error.
 		return ctl.set(math.Round(min(max(value, 0), 1)*1e6) / 1e6)
-	case roleCheckbox:
+	case roleCheckbox, roleButton:
 		if in.Key == platform.KeySpace {
 			c.spaceHeld = c.focus
 		}
@@ -261,23 +290,51 @@ func (c *content) keyDown(in platform.Input) bool {
 }
 
 func (c *content) keyUp(in platform.Input) bool {
-	if in.Key != platform.KeySpace || c.spaceHeld == "" {
+	if in.Key != platform.KeySpace {
 		return true
 	}
-	if ctl := c.controls[c.spaceHeld]; ctl != nil && !ctl.set(1-ctl.current()) {
-		return false
+	c.spaceDown = false
+	if c.spaceHeld == "" {
+		return true
+	}
+	if ctl := c.keyboardControl(c.spaceHeld); ctl != nil {
+		switch ctl.role {
+		case roleCheckbox:
+			if !ctl.set(1 - ctl.current()) {
+				return false
+			}
+		case roleButton:
+			if !c.activate(c.spaceHeld) {
+				return false
+			}
+		}
 	}
 	c.spaceHeld = ""
 	return true
 }
 
+// interactive reports whether a role takes pointer and keyboard input.
+func (r role) interactive() bool { return r == roleFader || r == roleCheckbox || r == roleButton }
+
+// Eligibility comes from the completed layout, shared by all control roles.
+func (h *hit) inputEligible() bool { return h.role.interactive() && !h.visible.Empty() }
+
+func (c *content) keyboardControl(path string) *control {
+	for i := range c.hits {
+		if h := &c.hits[i]; h.path == path && h.inputEligible() {
+			return c.controls[path]
+		}
+	}
+	return nil
+}
+
 // traverse moves focus through the controls in recorded order, wrapping. With
-// no focused control, Tab starts at the first and Shift+Tab at the last.
+// no eligible focused control, Tab starts at the first and Shift+Tab at the last.
 func (c *content) traverse(backward bool) {
 	var order []string
 	at := -1
 	for i := range c.hits {
-		if h := &c.hits[i]; h.role == roleFader || h.role == roleCheckbox {
+		if h := &c.hits[i]; h.inputEligible() {
 			if h.path == c.focus {
 				at = len(order)
 			}
@@ -316,7 +373,7 @@ func (c *content) captured() *hit {
 
 func (c *content) hitAt(x, y float64) *hit {
 	for i := range c.hits {
-		if h := &c.hits[i]; (h.role == roleFader || h.role == roleCheckbox) && c.pointIn(x, y, h.visible) {
+		if h := &c.hits[i]; h.inputEligible() && c.pointIn(x, y, h.visible) {
 			return h
 		}
 	}

@@ -1,0 +1,10 @@
+{
+  "base_commit": "4dae18d702dd415938635307952bf96d07bb215a",
+  "working_tree": true,
+  "binary": "dfx2-composition-triage",
+  "sha256": "2f4576bf393f9aa90bcebf06b9e9ef8e352c55c7fad2307cf81953788165b768",
+  "build": "CGO_ENABLED=0 go build -o /tmp/dfx2-composition-triage ./examples/dfx2_example_composition",
+  "command": "python3 -B evidence/synthetic-mixer/linux/controls_drive.py /tmp/dfx2-composition-triage --out /home/michael/Repos/q/products/dfx2/evidence/example-ports/linux/stage-1-triage-rerun --no-text --exec python3 -B evidence/example-ports/linux/ports_drive.py --composition /tmp/dfx2-composition-triage --out /home/michael/Repos/q/products/dfx2/evidence/example-ports/linux/stage-1-triage-rerun",
+  "platform": "nested GNOME Wayland, scale 1",
+  "date": "2026-11-26"
+}

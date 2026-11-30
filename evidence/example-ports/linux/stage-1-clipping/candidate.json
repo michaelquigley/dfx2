@@ -1,0 +1,11 @@
+{
+  "base_commit": "4dae18d702dd415938635307952bf96d07bb215a",
+  "candidate": "working tree with shared clipped-control eligibility fix",
+  "configuration": "nested GNOME Shell, Wayland, scale 1",
+  "binaries": {
+    "composition": "87f2d6df86731747e5197f7e7377ab92c465474317f98cfd3dcd70924d48a091",
+    "counter": "6804d1f20e7aea814fd7cec2d08bb8173c7981885b7ec2b0e799d561841243ac"
+  },
+  "command": "python3 -B evidence/synthetic-mixer/linux/controls_drive.py /tmp/dfx2-composition-clipping --out /home/michael/Repos/q/products/dfx2/evidence/example-ports/linux/stage-1-clipping --no-text --exec python3 -B evidence/example-ports/linux/ports_drive.py --composition /tmp/dfx2-composition-clipping --counter /tmp/dfx2-counter-clipping --out /home/michael/Repos/q/products/dfx2/evidence/example-ports/linux/stage-1-clipping",
+  "coverage": "Existing counter and composition native regression checks; clipped keyboard eligibility and resize during Space are covered by portable tests, not this driver."
+}

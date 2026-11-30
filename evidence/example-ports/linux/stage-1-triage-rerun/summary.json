@@ -1,0 +1,347 @@
+{
+  "checks": [
+    {
+      "check": "actions: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "panel region differs after Add clicks",
+      "ok": true
+    },
+    {
+      "check": "panel region differs after selecting Beta",
+      "ok": true
+    },
+    {
+      "check": "up: panel region differs at first sample and client is stable at later sample",
+      "ok": true,
+      "sidebar": 7,
+      "panels": 6
+    },
+    {
+      "check": "up: first sidebar button matches original Beta at sampled time",
+      "ok": true
+    },
+    {
+      "check": "remove: panel region differs at first sample and client is stable at later sample",
+      "ok": true,
+      "sidebar": 6,
+      "panels": 4
+    },
+    {
+      "check": "remove: sampled sidebar and panel button counts are 6 and 4",
+      "ok": true
+    },
+    {
+      "check": "restore: panel region differs at first sample and client is stable at later sample",
+      "ok": true,
+      "sidebar": 7,
+      "panels": 6
+    },
+    {
+      "check": "restore: sampled sidebar and panel button counts are 7 and 6",
+      "ok": true
+    },
+    {
+      "check": "idle",
+      "ok": true,
+      "ticks": 0,
+      "seconds": 3
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "check": "space-focused: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "space-focused: panel region is unchanged after held-Space traversal",
+      "ok": true
+    },
+    {
+      "check": "space-focused: panel region differs after a fresh Space press",
+      "ok": true
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    },
+    {
+      "check": "space-unfocused: buttons found",
+      "ok": true,
+      "sidebar": [
+        [
+          16,
+          81,
+          77,
+          112
+        ],
+        [
+          16,
+          121,
+          69,
+          152
+        ],
+        [
+          16,
+          161,
+          92,
+          192
+        ],
+        [
+          16,
+          229,
+          58,
+          260
+        ],
+        [
+          67,
+          229,
+          129,
+          260
+        ],
+        [
+          16,
+          269,
+          92,
+          300
+        ],
+        [
+          16,
+          309,
+          110,
+          340
+        ]
+      ],
+      "panels": [
+        [
+          202,
+          111,
+          263,
+          142
+        ],
+        [
+          272,
+          111,
+          332,
+          142
+        ],
+        [
+          387,
+          111,
+          448,
+          142
+        ],
+        [
+          457,
+          111,
+          517,
+          142
+        ],
+        [
+          571,
+          111,
+          632,
+          142
+        ],
+        [
+          641,
+          111,
+          701,
+          142
+        ]
+      ]
+    },
+    {
+      "check": "space-unfocused: panel region is unchanged after held-Space traversal",
+      "ok": true
+    },
+    {
+      "check": "space-unfocused: panel region differs after a fresh Space press",
+      "ok": true
+    },
+    {
+      "check": "close",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    }
+  ],
+  "passed": true
+}

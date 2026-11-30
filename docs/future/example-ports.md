@@ -1,6 +1,6 @@
 # Representative dfx example ports
 
-Draft for review. Before integrating Sessionmixer, exercise dfx2 with four small native examples adapted from `../dfx`. Port their useful behavior into the immediate-mode Go API; source compatibility and a complete copy of the old gallery are not goals. The accompanying [work order](example-ports-work-order.md) starts with counter and composition, then moves to faders and meters.
+Plan review `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is built. The initial candidate passed its Linux audition, and the corrected composition passed its focused rerun. Windows validation, follow-up review and acceptance are pending ([record](../../evidence/example-ports/stage-1.md)). Before integrating Sessionmixer, exercise dfx2 with four small native examples adapted from `../dfx`. Port their useful behavior into the immediate-mode Go API; source compatibility and a complete copy of the old gallery are not goals. The accompanying [work order](example-ports-work-order.md) starts with counter and composition, then moves to faders and meters.
 
 The purpose is to make the framework pleasant to use and reveal ordinary missing capabilities before a device application obscures them. The accepted mixed mixer remains the native/browser integration fixture. These examples need no browser, hardware, command protocol or new lifecycle architecture.
 
@@ -19,7 +19,7 @@ The other examples remain references, not a backlog of mandatory ports. Node can
 
 ## Counter and composition
 
-Proposed public addition:
+Stage 1 API, implemented; acceptance pending:
 
 ```go
 func (f *Frame) Button(key, label string) bool
