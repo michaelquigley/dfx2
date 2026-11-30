@@ -1,6 +1,6 @@
 # Example ports stage 1: button, counter and composition
 
-Stage 1 of the [work order](../../docs/future/example-ports-work-order.md) is built on Linux, uncommitted, from `4dae18d`. Built behavior is in [ui.md](../../docs/current/ui.md). The plan passed Mercurius session `s_G0dx7txj22oV` round 4 as `ready_to_build`, with no blocking findings. That verdict covers the plan, not this implementation. Michael’s Linux hands-on audition passed on 2026-11-30. Windows native validation and stage acceptance remain pending.
+Stage 1 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `caf1982`, built from `4dae18d`. Built behavior is in [ui.md](../../docs/current/ui.md). The plan passed Mercurius session `s_G0dx7txj22oV` round 4 as `ready_to_build`, with no blocking findings. That verdict covers the plan, not this implementation. Michael reported successful Linux and Windows hands-on auditions on 2026-11-30. Stage acceptance remains pending; no automated Windows test results have been supplied.
 
 Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Every build, test and vet uses `CGO_ENABLED=0`.
 
@@ -52,7 +52,7 @@ The first attempt, retained in [`linux/stage-1-triage`](linux/stage-1-triage/), 
 
 ## Not covered
 
-- **Windows:** both examples cross-build; nothing has run natively. Windows validation needs a native run and a hands-on audition.
+- **Windows automated checks:** both examples cross-build on Linux. Michael’s Windows hands-on result is recorded below; no Windows-host test or vet output has been supplied.
 - **Key repeat:** GTK synthesizes Space repeats on the client. The driver held Space beyond the default repeat delay but cannot observe the repeats themselves. The repeat rules rest on the portable tests.
 - **Other configurations:** X11, scale 2 and fractional scaling were not run in these automated auditions. Michael’s later manual pass is recorded below; its display configuration was not recorded.
 - **Unchanged native paths:** lifecycle, browser and mixer matrices were not rerun, since nothing outside `ui` and the new examples changed. The checkbox Space-hold change has portable coverage only.
@@ -104,3 +104,9 @@ Michael chose to **record and defer** this finding. The controlled probe establi
 Michael reported “everything looked reasonable to me” after the counter and composition checklist. It covered ordinary clicks, focused Space activation and cancellation, independent panel counts and Reset, Show description, selection/reorder/remove/restore, Tab and Shift+Tab traversal, narrow/wide layout and clipping, repainting, appearance and closing. No issue was reported. This is a user-reported hands-on pass, not instrumented evidence of timing or frame counts; the unusual queued-taps-during-resize case remains deliberately deferred.
 
 The Linux audition is complete. The candidate is ready for Michael’s commit and Windows validation. Terminus `dd9c60aa7752` remains not clean with its sole finding explicitly deferred; stage acceptance still awaits Windows.
+
+## Windows manual audition — 2026-11-30
+
+After the same counter/composition checklist was requested on Windows, Michael reported “windows looked identical to linux.” This records a user-reported Windows hands-on pass with no difference or issue raised. The report supplies no host version, DPI setting, binary hash or automated test output; it is not an automated Windows validation claim.
+
+Both hosts’ manual auditions are complete. The committed candidate is `caf1982`; stage acceptance remains Michael’s decision. The deferred Space-release/clipping finding is unchanged.

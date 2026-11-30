@@ -1,6 +1,6 @@
 # Representative example ports: work order
 
-Reviewed with [the design](example-ports.md): Mercurius session `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is implemented and has passed its Linux audition, uncommitted and unaccepted ([record](../../evidence/example-ports/stage-1.md)); stages 2 and 3 have not started. The stages below are sequential; finish and review one before starting the next. Stage 2's wheel policy is proposed, not an already accepted public contract.
+Reviewed with [the design](example-ports.md): Mercurius session `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is committed as `caf1982` and has passed Linux automated and both hosts’ manual auditions, with acceptance pending ([record](../../evidence/example-ports/stage-1.md)); stages 2 and 3 have not started. The stages below are sequential; finish and review one before starting the next. Stage 2's wheel policy is proposed, not an already accepted public contract.
 
 ## Orientation
 
