@@ -1,3 +1,5 @@
+//go:build windows && amd64
+
 // Command altwheel reproduces the stage 2 Alt-wheel stoppage on Windows with
 // injected input (SendInput), against a drawn-window example built with the
 // temporary DFX2_WIN32_TRACE diagnostics or without them. It starts the
