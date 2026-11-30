@@ -51,6 +51,11 @@ type native struct {
 	eventButton func(uintptr, *uint32) int32
 	eventKeyval func(uintptr, *uint32) int32
 	eventState  func(uintptr, *uint32) int32
+	// Scroll events: direction, smooth deltas, and whether GDK emulated a
+	// discrete step from smooth input it also delivers.
+	eventScrollDirection func(uintptr, *uint32) int32
+	eventScrollDeltas    func(uintptr, *float64, *float64) int32
+	eventEmulated        func(uintptr) int32
 
 	imageSurfaceCreate func(int32, int32, int32) uintptr
 	imageSurfaceData   func(uintptr) unsafe.Pointer
@@ -108,7 +113,8 @@ func load() error {
 			{"libgdk-3.so.0", map[string]any{"gdk_window_get_state": &n.windowState,
 				"gdk_event_get_event_type": &n.eventType, "gdk_event_get_coords": &n.eventCoords,
 				"gdk_event_get_button": &n.eventButton, "gdk_event_get_keyval": &n.eventKeyval,
-				"gdk_event_get_state": &n.eventState,
+				"gdk_event_get_state": &n.eventState, "gdk_event_get_scroll_direction": &n.eventScrollDirection,
+				"gdk_event_get_scroll_deltas": &n.eventScrollDeltas, "gdk_event_get_pointer_emulated": &n.eventEmulated,
 			}},
 			{"libcairo.so.2", map[string]any{
 				"cairo_image_surface_create": &n.imageSurfaceCreate, "cairo_image_surface_get_data": &n.imageSurfaceData,

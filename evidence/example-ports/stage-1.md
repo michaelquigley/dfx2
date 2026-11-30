@@ -1,6 +1,6 @@
 # Example ports stage 1: button, counter and composition
 
-Stage 1 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `caf1982`, built from `4dae18d`. Built behavior is in [ui.md](../../docs/current/ui.md). The plan passed Mercurius session `s_G0dx7txj22oV` round 4 as `ready_to_build`, with no blocking findings. That verdict covers the plan, not this implementation. Michael reported successful Linux and Windows hands-on auditions on 2026-11-30. Stage acceptance remains pending; no automated Windows test results have been supplied.
+Stage 1 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `caf1982`, built from `4dae18d`. Built behavior is in [ui.md](../../docs/current/ui.md). The plan passed Mercurius session `s_G0dx7txj22oV` round 4 as `ready_to_build`, with no blocking findings. That verdict covers the plan, not this implementation. Michael reported successful Linux and Windows hands-on auditions on 2026-11-30. Michael accepted stage 1 on 2026-11-30 by directing progression to stage 2. No automated Windows test results have been supplied; that coverage limit remains.
 
 Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Every build, test and vet uses `CGO_ENABLED=0`.
 
@@ -110,3 +110,7 @@ The Linux audition is complete. The candidate is ready for Michael’s commit an
 After the same counter/composition checklist was requested on Windows, Michael reported “windows looked identical to linux.” This records a user-reported Windows hands-on pass with no difference or issue raised. The report supplies no host version, DPI setting, binary hash or automated test output; it is not an automated Windows validation claim.
 
 Both hosts’ manual auditions are complete. The committed candidate is `caf1982`; stage acceptance remains Michael’s decision. The deferred Space-release/clipping finding is unchanged.
+
+## Acceptance — 2026-11-30
+
+Michael directed progression to stage 2 after committing `caf1982` and the Windows manual return record `ea1a7f8`. Stage 1 is accepted on its recorded Linux automated and Linux/Windows manual evidence, with the documented limits and review dispositions. This does not turn Terminus `dd9c60aa7752` into a clean verdict or claim Windows automated coverage. The deferred clipping/release and native-focus Space limits remain as recorded. Stage 2 starts with confirmation of the proposed wheel policy.

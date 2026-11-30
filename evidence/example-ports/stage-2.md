@@ -1,0 +1,158 @@
+# Example ports stage 2: fader gallery and wheel input
+
+Stage 2 of the [work order](../../docs/future/example-ports-work-order.md) is built on Linux, uncommitted, from the stage 1 acceptance tree (`ea1a7f8` plus Michael's uncommitted closeout edits). Built behavior is in [ui.md](../../docs/current/ui.md). It implements the wheel policy Michael approved on 2026-11-30, unchanged. Michael’s Linux hands-on audition found an unwanted click-to-jump behavior. The thumb-only correction is implemented, its affected checks pass, and Michael approved its feel on 2026-11-30. Confirmatory Terminus `bc230c99554c` is clean with its one documentation advisory now addressed; Windows validation and stage acceptance remain pending.
+
+Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Every build, test and vet uses `CGO_ENABLED=0`.
+
+## What was added
+
+- **Platform:** a `Wheel` input kind with a `Scroll` amount in notches, positive up, carrying the pointer's own position. GTK takes `scroll-event` with the smooth-scrolling mask and three GDK accessors. Win32 takes `WM_MOUSEWHEEL` through `ScreenToClient`.
+- **Core:** nothing new. Wheel events are edges in the existing bounded queue: they never coalesce, with motion or each other.
+- **`ui`:** wheel routing in `input.go`, and dfx's fader appearance. The handle is 18 tall, inset 2, with 2 of reserved travel at each end, so the handle's center travels 138 instead of 148. Input and drawing share one `faderGeometry`, so the handle sits where the pointer puts it.
+- **Render:** a private antialiased `RoundRect`, sharing the line's rasterizing path. No public API.
+- **Example:** `examples/dfx2_example_faders`, with local conversion helpers. `make` installs it and `make clean` removes it.
+
+## Decisions made while building
+
+- **No hover tracking.** Each wheel event carries its native position, which `ui` hit-tests against the last completed layout's visible rectangles. Backends still report no hover motion.
+- **Any pointer gesture blocks the wheel, not only a fader drag.** While anything holds capture, the wheel is ignored. It never queues behind the gesture.
+- **Each native wheel event is one edit,** like a keyboard step: separately queued events take one evaluation each, and collapsing them would merge reported edits. One event carrying several notches moves that far in a single edit.
+- **The handle grows from 12 to 18, with end reserves**, matching dfx's proportions. That moves the value under a given pointer position. The mixer's unit-test helper and `synthetic-mixer/linux/controls_drive.py`'s constants now follow the new geometry; the accepted earlier evidence stays tied to its recorded binaries and the driver at their commits.
+- **The handle's colors follow dfx's measured relationships, without a shadow.** Sampled from dfx's own preview (`dfx_example_mixer`, built and screenshotted in the same nested shell): the handle body is the track's color, the border only slightly lighter, the marker light grey, and no shadow is visible. dfx2 keeps its own background and blue accent; dfx's preview uses a yellow fill. A first draft drew a lighter handle with a 70-alpha shadow; the reference comparison replaced it.
+
+## Portable checks
+
+`go test ./... -count=1` and `go vet ./...` pass, as do Windows vet and cross-builds of all six examples.
+
+- **`ui/wheel_test.go`:**
+  - Targeting: the fader under the pointer, focus unchanged, and nothing over empty space.
+  - Direction, Control ×10, Alt ÷10, both cancelling, Shift ignored, and fractional notches.
+  - Clamping without an edit.
+  - Queued notches from a stale snapshot taking one evaluation each.
+  - Gestures and other controls ignored, and only the visible part of a clipped fader reachable.
+- **Fader geometry:** the existing drag, keyboard and deferral tests pass with constants derived from the new geometry. The drawing test checks the marker and border positions at value 1.
+- **Backends:** GTK covers discrete up and down, smooth deltas, and dropped horizontal, stop and emulated events. It also covers the event mask and signal. Its bindings match the installed GDK headers, a PASS here, not a skip. Win32 covers screen-to-logical conversion at 192 DPI on a negative-origin monitor, ±120 and 30-unit deltas, modifiers and a failed conversion. It also checks the SDK argument count for `ScreenToClient`.
+- **Core:** wheel events beside motion and each other stay uncoalesced, in order.
+- **Render:** `RoundRect` covers straight edges, partial corner coverage, the pill clamp and the clip.
+- **Example:** conversion endpoints, round trips, integer rounding and the documented taper points.
+
+## Native Linux audition
+
+[`linux/wheel_drive.py`](linux/wheel_drive.py) drives the mixer's faders with the nested shell's virtual pointer. It checks the exact values in the mixer's JSON edit records. Results are in [`linux/stage-2/wheel-wayland`](linux/stage-2/wheel-wayland/) and [`wheel-x11`](linux/stage-2/wheel-x11/), from the final mixer binary `217ef4b1…`; the runs before the review fixes gave identical results.
+
+| Case | Wayland | X11 (XWayland, accepted limit) |
+| --- | --- | --- |
+| One discrete notch up, then two down: 0.51, 0.50, 0.49 | pass | first notch lost, then 0.49, 0.48 |
+| Control, Alt, both, Shift: 0.6, 0.601, 0.611, 0.601 | pass | pass |
+| Scroll over strip b with a focused: b edits, the arrow key still edits a | pass | b's notch lost |
+| Continuous −0.5, −0.25, +1 compositor units | pass: 0.5005, 0.50075, 0.49975 | first lost; then proportional, at the same scale |
+| Horizontal continuous and a left step: no edit | pass | pass |
+| Notches during a drag, over a and over b: no edit | pass | over a: pass; over b: inconclusive, its notch followed pointer motion and arrived with a zero delta |
+| At 1: two notches up, no edit; one down, 0.99 | pass | pass |
+| Idle: no view evaluation over 2 s after settling | pass | pass |
+
+- **One notch is exactly 0.01, once.** On Wayland each discrete notch produced exactly one edit, so neither a smooth event nor an emulated discrete step was counted twice. Raw GDK events were traced only under X11.
+- **Continuous scrolling moves in proportion,** at a tenth of a notch per compositor unit on both backends. That is the compositor's and GTK's unit, measured with synthetic events. No physical touchpad was exercised.
+- **X11 loses the first scroll after pointer motion.** A temporary instrumented build (not in the tree) logged the raw GDK events, in [`gdk-scroll-trace.txt`](linux/stage-2/wheel-x11/gdk-scroll-trace.txt). Under XWayland, the first smooth scroll after each pointer motion carries a zero delta, which GDK uses to reset its XI2 valuator baseline. No discrete fallback reaches the widget. Whether a physical mouse under a real X server behaves the same after entering the window is untested. Michael accepted this as a documented limit; see Review dispositions.
+
+**Mixer smoke check:** the existing mixer controls audition, `synthetic-mixer/linux/controls_drive.py`, passed 17/17 with the new geometry and updated constants, on binary `95449e1f…`. That predates the handle colors and the two wheel fixes; none changes drag, keys or checkbox behavior, so it was not rerun. Ownership drained cleanly and the process exited 0 ([summary](linux/stage-2/mixer-smoke/summary.json)).
+
+**Appearance:** [screenshots](linux/stage-2/shots/) of the gallery and the mixer at scale 1 under Wayland and at scale 2 under X11 (`GDK_SCALE`, which Wayland ignores), taken after the handle colors changed; the later wheel fixes draw nothing. They show the pill handle, border and marker crisp at both scales. [`dfx_example_mixer-scale1.png`](linux/stage-2/shots/dfx_example_mixer-scale1.png) is dfx's current fader preview, from `../dfx` at `92848de`, in the same nested shell. It differs in size (its preview uses a 28-tall handle and 300-tall travel), ticks, fill color and font. The final judgment is Michael's.
+
+## Not covered
+
+- **Windows:** everything builds and the model tests pass; nothing has run natively. That includes `WM_MOUSEWHEEL` routing to focused or inactive windows, `ScreenToClient` across monitors and DPI, high-resolution wheels and precision touchpads.
+- **Physical devices:** no physical wheel or touchpad on either host. Fractional behavior is exercised only with synthetic continuous events.
+- **Linux configurations:** fractional desktop scaling.
+- **The gallery itself:** it was not driven natively beyond screenshots; the mixer carries the numeric wheel checks over the same `ui` path. Michael's audition and visual comparison with dfx are pending.
+
+## Review dispositions
+
+Terminus `5ebcac930536` (on the tree before the handle colors changed) is not clean, with four findings.
+
+- **`gtk-x11-first-notch-lost`: accepted as a documented limit.** A temporary build without the smooth-scroll mask (outside the tree; [x11](linux/stage-2/no-smooth-mask/wheel-x11.json), [wayland](linux/stage-2/no-smooth-mask/wheel-wayland.json)) delivered every X11 notch exactly. It also rounded X11 continuous scrolling to whole notches and stopped Wayland continuous scrolling entirely. Michael kept smooth scrolling everywhere and chose no display-specific behavior on this evidence. The loss was seen only under XWayland with a virtual pointer. Physical-device validation is an inbox follow-up.
+- **`deferred-wheel-retargets`: fixed.** A notch deferred behind its fader's pending edit now keeps that fader and its movement (`deferredWheel`, following `deferredFaderPress`). On retry it applies to the fader's latest value, and it is discarded if the fader was removed or input overflowed. Two regressions in `ui/wheel_test.go` cover reorder and removal; each asserts that the deferring evaluation's layout put B under the pointer. Both fail with the recorded target disabled and pass with it. The overflow path has no dedicated regression.
+- **`win32-wheel-modifier-snapshot`: fixed.** Control and Shift now come from `WM_MOUSEWHEEL`'s `MK_CONTROL` and `MK_SHIFT` bits; Alt, which the message lacks, keeps the `GetKeyState` reading at dispatch. A model test disagrees with the keyboard state both ways. Releasing Alt quickly after a notch remains a documented timing limit, for the Windows hands-on check. The broader keyboard-before-pointer order stays with its existing inbox follow-up.
+- **`fader-gallery-doc-inventory`: addressed.** The root README's `make clean` inventory, `AGENTS.md` and the plan pair now describe stage 2 as built and pending Windows validation, review and acceptance.
+
+## Review status
+
+Latest review `bc230c99554c`, covering the thumb-only correction, is **clean** with its one documentation advisory now addressed (see the final section). Earlier reviews `5ebcac930536` and `cd62a405e014` remain not clean with explicit dispositions; their deferred findings stay deferred. Michael’s Linux manual recheck passed. Windows native validation and stage acceptance remain pending.
+
+Confirmatory Terminus `cd62a405e014`, on the tree with the three fixes above, is not clean, with three findings:
+
+- **`win32-wheel-key-order`: deferred.** This is the known keyboard-before-pointer order in the pre-dispatch pass, reached through the wheel. A notch up then Home on one fader at 0.5 can end at 0.01 instead of 0. Michael kept it with the existing inbox card, which now names this case, and `ui.md` describes it. The Windows hands-on records whether it appears; there is no timing hunt.
+- **`xwayland-drag-wheel-coverage`: corrected.** The trace shows the notch over a under capture had a real delta, but the notch over b followed pointer motion and arrived with a zero delta, so X11's "over b" result is inconclusive. The table says so; Wayland's pass stands.
+- **`wheel-event-granularity-doc`: corrected.** `ui.md` describes movement as 0.01 per notch, with one edit per native wheel event.
+
+## Windows validation
+
+Build from the committed candidate with `CGO_ENABLED=0` and run on the Windows host:
+
+- **Portable gates:** `go test ./... -count=1` and `go vet ./...`.
+- **The gallery, `dfx2_example_faders`:** follow its README's hands-on steps with a physical wheel mouse.
+  - **Thumb-only drag:** clicking the track above, below or beside a thumb does nothing, and focus stays put. Pressing the thumb off-center and releasing without moving changes nothing. A drag from an off-center grab does not jump. Dragging beyond the window still tracks under capture and clamps.
+  - One notch moves one step on each strip, and Control and Alt behave as specified.
+  - Scrolling over an unfocused fader edits it and leaves focus alone.
+  - Scrolling during a drag does nothing, and values stop at the ends.
+  - **Alt timing:** hold Alt, scroll one notch and release Alt immediately; record whether the notch moved a tenth or a full step. A full step is the documented limit, not a new defect.
+  - **Ctrl timing:** repeat with Control; it should always move ten steps.
+  - **Wheel then key:** if a notch followed quickly by Home on the same fader ever ends one step above 0, note it. That is the deferred pre-dispatch order, not a new defect.
+  - With a precision touchpad, if available, note whether scrolling is smooth and proportional.
+  - Try a window that is not focused, with Windows' inactive-window scrolling on and off.
+  - If a second monitor or a scaled display is available, confirm the scroll lands on the fader under the pointer.
+- **Mixer smoke check:** `mixer -controls`. The faders look like the gallery's, a track click does nothing, thumb drags and keys still work, and the wheel edits the hovered strip.
+- **Appearance:** compare with dfx's fader preview on Windows if it builds there, or with the Linux screenshots.
+
+## Linux hands-on feedback — thumb-only dragging
+
+Michael’s 2026-11-30 feedback: the only behavior he identified as problematic was a fader jumping to the clicked position. He requires movement by grabbing and dragging the thumb, not clicking the track. This supersedes the older click-to-jump contract. The shared UI correction must also preserve the grab offset so pressing off-center on the thumb does not jump. Wheel and keyboard behavior remain unchanged.
+
+That entry recorded the requested change. The correction is now implemented, uncommitted, with no Terminus round on it yet.
+
+### Implementation
+
+- **Thumb-only press.** `ui/input.go`'s `press` hit-tests the fader's thumb through the shared `faderGeometry.thumb`, which drawing also uses. It tests the thumb as the last completed layout drew it, at the control's shown value and within its clip. A press elsewhere on a fader takes the empty-space path: no edit, no capture and no focus change. The planning review retains that focus choice as consistent with treating an off-thumb press as empty space; `ui.md` documents it.
+- **Grab anchor.** A thumb press records the pointer's logical y and the latest value, including an edit not yet shown. `dragValue` moves that value by the pointer's travel since the press, clamped. At the press position it returns exactly the grabbed value, so an off-center press and release without motion edits nothing.
+- **Deferred press removed.** A press can no longer edit, so the deferred-press machinery is gone: `deferredFaderPress`, its retry branch, its `forget` and cancel handling. A deferred drag release still keeps its fader by capture identity, and a deferred wheel notch by its own record.
+- **Unchanged:** wheel targeting (the whole visible fader), keyboard steps, capture cancellation and clamping.
+
+### Tests
+
+- **New, `ui/fader_test.go`:**
+  - Track presses above, below and beside the thumb edit nothing and leave capture and focus alone, while the thumb's edge row still grabs.
+  - Off-center press and release without motion, at five offsets, changes nothing.
+  - A drag from an off-center grab moves relative to it, clamps at both ends and returns exactly to the grabbed value.
+  - Two single mutations fail them: letting a track press grab, and mapping the pointer absolutely.
+- **Adapted:** existing drag tests that pressed the track to make their first edit now grab the thumb and move. Their assertions are unchanged. The core batching tests needed new event sequences to keep their original edit counts.
+  - `TestDeferredFaderPressKeepsItsTarget` became `TestDeferredFaderReleaseKeepsItsFader`, with the same reorder, removal and overflow cases on a deferred release.
+  - `TestDeferredFaderPressKeepsItsResolvedValue` was removed: a press has no value to resolve any more.
+  - `TestAnEditWhoseTargetIsRemovedThatFrameIsNeverDelivered` moved its press onto the thumb, which it needs to make a real edit.
+  - The mixer's drag test grabs strip a's thumb at 0.2 before moving to 0.8.
+- **Gates:** `go test ./... -count=1`, `go vet ./...`, Windows vet and Windows cross-builds of all six examples pass.
+
+### Native Linux rerun on the corrected candidate
+
+The mixer binary is `d07fc4d1…` and the gallery binary `32bf29f7…`. The results are in [`linux/stage-2-thumb`](linux/stage-2-thumb/), beside the earlier runs, which stay tied to their own binaries. All input is synthetic, from the nested GNOME Shell's virtual pointer and keyboard; no physical mouse or touchpad was used.
+
+- **Driver changes.** `synthetic-mixer/linux/controls_drive.py`'s calibration used to infer the window origin from the value a track press jumped to; a relative drag cannot reveal that.
+  - It now takes the origin from the content background's bounding box in a compositor screenshot, and confirms it with a thumb drag of strip a to 0.6. The screenshot is [`calibrate-A.png`](linux/stage-2-thumb/mixer-smoke/calibrate-A.png).
+  - Cases that pressed the track now use a `grab` helper: they press the thumb at the strip's shown value and move to the target. Their assertions are unchanged.
+  - `independent_focus` now sets a and c to 0.5 first, the precondition the old jump created as a side effect.
+- **Mixer smoke check:** the controls audition passes 17/17, with a clean drain and exit 0 ([summary](linux/stage-2-thumb/mixer-smoke/summary.json)). Its drag cases grab the thumb natively, including drags outside the window, across a reorder and removal, and through focus loss.
+- **Wheel audition:** results identical to the earlier final candidate. Wayland passes 8/8. X11 shows only the accepted first-notch loss, and its drag-over-b check stays inconclusive.
+- **Not exercised by this native driver:** a track click doing nothing and an off-center grab without motion have portable tests and Michael’s later hands-on pass, recorded below.
+
+### Focused planning review of the thumb correction
+
+The shared hit test and relative drag calculation match the requested behavior. Leaving focus unchanged on an off-thumb click is retained as the empty-space behavior; no additional focus feature is needed. The three focused tests in `ui/fader_test.go` were rerun and pass. Michael still needs to try track clicks and off-center thumb grabs on the corrected binary. The correction has not yet had a Terminus round, and Windows execution remains pending.
+
+## Linux manual pass of the thumb correction — 2026-11-30
+
+Asked to check that track clicks do nothing, off-center thumb grabs cause no jump, and dragging feels right in the gallery and mixer, Michael reported “it looks good.” This closes the pending Linux hands-on correction check. It is a user-reported pass, not instrumented timing or physical-device delta evidence. The previously recorded deferrals remain unchanged. A confirmatory Terminus round follows on this product change; Windows execution and stage acceptance remain pending.
+
+## Confirmatory Terminus `bc230c99554c`
+
+The full-rubric working-tree review of the thumb-only correction returned **clean**, with no blocking findings and one advisory. All 11 qualities were selected; 66 starting-point files were covered, one excluded (Makefile), and none uncovered. The earlier reviews retain their verdicts and explicit dispositions; their deferrals remain unchanged.
+
+The advisory `stage1-current-status` is addressed on Michael’s decision: `docs/current/ui.md` now records stage 1 acceptance after both manual auditions, retaining the lack of Windows-host automated test results. The neighboring stage 2 status now also records the completed Linux manual pass and clean review. Only status documentation changed after the review; no further test or review round was run for this correction. The candidate is ready for Michael’s commit and Windows validation. Stage 2 acceptance remains pending.

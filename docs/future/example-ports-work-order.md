@@ -1,6 +1,6 @@
 # Representative example ports: work order
 
-Reviewed with [the design](example-ports.md): Mercurius session `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is committed as `caf1982` and has passed Linux automated and both hosts’ manual auditions, with acceptance pending ([record](../../evidence/example-ports/stage-1.md)); stages 2 and 3 have not started. The stages below are sequential; finish and review one before starting the next. Stage 2's wheel policy is proposed, not an already accepted public contract.
+Reviewed with [the design](example-ports.md): Mercurius session `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 (`caf1982`, return record `ea1a7f8`) is accepted with recorded coverage limits and review dispositions after Linux automated and both hosts’ manual auditions ([record](../../evidence/example-ports/stage-1.md)); stage 2 is built and has passed its Linux audition, uncommitted and unaccepted ([record](../../evidence/example-ports/stage-2.md)); stage 3 has not started. The stages below are sequential; finish and review one before starting the next. Michael approved stage 2's wheel policy on 2026-11-30; its built behavior is in [current UI behavior](../current/ui.md).
 
 ## Orientation
 
@@ -27,13 +27,15 @@ Stop for review of the programming feel and appearance. This stage does not incl
 
 ## Stage 2: fader gallery and wheel input
 
-Before coding, confirm the wheel policy in the design with Michael; record any adjustment there. Use the existing roadmap cards as context, not as authority for a larger widget rewrite.
+Implement the wheel policy approved in the design on 2026-11-30: hovered fader, upward increases, 0.01 normalized travel per notch, Ctrl ×10, Alt ÷10 (both cancel), proportional fractional deltas, endpoint clamping, unchanged focus, and no wheel edits during captured drags or from horizontal scrolling. No further confirmation of this policy is needed. Use the existing roadmap cards as context, not as authority for a larger widget rewrite.
 
 Implement vertical wheel delivery through `internal/platform/platform.go`, the GTK input bindings and Win32 input bindings, then route it in `ui/input.go`. Follow the existing logical-coordinate and modifier conventions. Verify native discrete/fractional delta conversion in the backend tests. Preserve event order through the core's bounded input path; inspect its coalescing rules rather than assuming a new event automatically fits them. Do not change global queue policy to solve unrelated findings.
 
-Improve the fader in the existing measurement/rendering code and add `examples/dfx2_example_faders`. Use small local conversion helpers for ranges and nonlinear position; focused tests should cover their ordinary endpoints, round trips and integer rounding. The renderer need not know any device units. Keep the existing mixer usable with the new default appearance.
+Improve the fader in the existing measurement/rendering code and add `examples/dfx2_example_faders`. Use small local conversion helpers for ranges and nonlinear position; focused tests should cover their ordinary endpoints, round trips and integer rounding. The renderer need not know any device units. Keep the existing mixer usable with the new default appearance. Before the Windows transfer, apply Michael’s Linux hands-on correction: thumb-only dragging, no track-click jump and no value change from an off-center press/release without movement. Use the shared fader geometry to hit-test the visible thumb and preserve the grab offset during motion. Keep wheel and keyboard behavior unchanged. Adapt the existing drag tests and native drivers to grab the actual thumb instead of relying on track clicks; preserve their original assertions where still applicable. Do not retain obsolete click-to-jump behavior merely to satisfy those fixtures.
 
 Check wheel targeting, direction, modifiers, clamping and drag interaction, plus the existing drag and keyboard tests. On both native hosts, audition wheel input on adjacent faders and compare appearance with dfx at ordinary and scaled display settings. Record fractional-device behavior only where actually exercised. A mouse wheel pass is not evidence for every touchpad.
+
+The thumb-only drag correction needs focused checks for track clicks, off-center grabs without movement, movement from the grab point, clamping and capture cancellation. Rerun the affected Linux gallery/wheel audition and mixer smoke check on the changed candidate, keeping older evidence. Update built docs only after implementation, and send the corrected behavior in the Windows handoff.
 
 Stop for the visual/input decision before adding optional styling, ticks or other new public API.
 

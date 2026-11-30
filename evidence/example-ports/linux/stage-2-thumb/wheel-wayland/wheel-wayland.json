@@ -1,0 +1,114 @@
+{
+  "gdk_backend": "wayland",
+  "cases": [
+    {
+      "case": "discrete",
+      "ok": true,
+      "seconds": 1.33,
+      "edits": [
+        [
+          "a",
+          0.51
+        ],
+        [
+          "a",
+          0.5
+        ],
+        [
+          "a",
+          0.49
+        ]
+      ]
+    },
+    {
+      "case": "modifiers",
+      "ok": true,
+      "seconds": 1.65,
+      "edits": [
+        [
+          "a",
+          0.6
+        ],
+        [
+          "a",
+          0.601
+        ],
+        [
+          "a",
+          0.611
+        ],
+        [
+          "a",
+          0.601
+        ]
+      ]
+    },
+    {
+      "case": "hovered_keeps_focus",
+      "ok": true,
+      "seconds": 1.31,
+      "edits": [
+        [
+          "b",
+          0.51
+        ],
+        [
+          "a",
+          0.51
+        ]
+      ]
+    },
+    {
+      "case": "continuous",
+      "ok": true,
+      "seconds": 1.32,
+      "edits": [
+        [
+          "a",
+          0.5005
+        ],
+        [
+          "a",
+          0.50075
+        ],
+        [
+          "a",
+          0.49975
+        ]
+      ]
+    },
+    {
+      "case": "horizontal",
+      "ok": true,
+      "seconds": 1.33,
+      "edits": []
+    },
+    {
+      "case": "during_drag",
+      "ok": true,
+      "seconds": 1.33,
+      "edits": []
+    },
+    {
+      "case": "clamps",
+      "ok": true,
+      "seconds": 1.35,
+      "edits": [
+        [
+          "a",
+          0.99
+        ]
+      ]
+    },
+    {
+      "case": "idle",
+      "ok": true,
+      "seconds": 2.25,
+      "edits": [],
+      "evaluations": 78
+    }
+  ],
+  "exit": 0,
+  "stderr": "",
+  "passed": true
+}

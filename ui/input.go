@@ -20,12 +20,20 @@ type control struct {
 	releaseInside bool // a checkbox or button release already validated before deferral
 }
 
-// The queue still owns the press event. Keep its resolved meaning until that
-// event is retried; a nil control marks removal, so it cannot hit a new target.
-type deferredFaderPress struct {
+// faderGrab anchors a fader drag: where the pointer pressed the thumb, in
+// logical units, and the value then. Motion moves the value by the pointer's
+// travel since the press, so an off-center grab never jumps and a release
+// without motion changes nothing.
+type faderGrab struct{ y, value float64 }
+
+// deferredWheel is a wheel event the queue still owns because its fader
+// already had an edit pending. Like a deferred press, it keeps the fader it hit
+// and its movement, so a newer layout cannot redirect it; a nil control marks
+// removal.
+type deferredWheel struct {
 	path  string
 	ctl   *control
-	value float64
+	delta float64 // normalized movement, step and modifiers applied
 }
 
 // resolve returns what the view should use. An edit wins. Otherwise a gesture
@@ -77,11 +85,9 @@ func (c *content) control(path string, r role, supplied float64) *control {
 }
 
 // forget ends everything that refers to a control that no longer exists.
-// A deferred press can already own native capture before UI capture is set.
 func (c *content) forget(path string) {
-	if p := c.deferredPress; p != nil && p.path == path {
-		p.ctl = nil
-		c.releaseCapture = true
+	if w := c.deferredWheel; w != nil && w.path == path {
+		w.ctl = nil
 	}
 	if c.capture == path {
 		c.capture = ""
@@ -98,7 +104,6 @@ func (c *content) forget(path string) {
 // cancelGesture clears pressed state without manufacturing an edit. Edits
 // already returned remain the application's. Control focus survives.
 func (c *content) cancelGesture() {
-	c.deferredPress = nil
 	if ctl := c.controls[c.capture]; ctl != nil {
 		ctl.releaseInside = false
 	}
@@ -118,6 +123,7 @@ func (c *content) cancelGesture() {
 func (c *content) advance(events []platform.Input, lost bool) int {
 	if lost {
 		c.cancelGesture()
+		c.deferredWheel = nil // its event went with the rest
 	}
 	for i, in := range events {
 		if !c.apply(in) {
@@ -154,48 +160,95 @@ func (c *content) apply(in platform.Input) bool {
 		c.cancelGesture()
 	case platform.CaptureLost:
 		c.cancelGesture()
+	case platform.Wheel:
+		return c.wheel(in)
 	}
 	return true
 }
 
-func (c *content) press(in platform.Input) bool {
-	if p := c.deferredPress; p != nil {
-		if p.ctl == nil || c.controls[p.path] != p.ctl {
-			c.cancelGesture()
-			c.releaseCapture = true
-			return true // consume the canceled press, without a new hit test
+// wheelStep is one wheel notch's movement, in the fader's normalized position.
+const wheelStep = 0.01
+
+// wheel edits the fader under the pointer, by its visible rectangle, from the
+// value last shown. Up raises it. Control multiplies the step by ten and Alt
+// divides it by ten; together they cancel. Focus does not move, and a pointer
+// gesture in progress, a drag above all, owns its controls: the wheel waits out
+// nothing and is simply ignored.
+//
+// A deferred notch is the first event its retry sees, so a pending
+// deferredWheel always belongs to the event being applied.
+func (c *content) wheel(in platform.Input) bool {
+	if w := c.deferredWheel; w != nil {
+		if w.ctl == nil || c.controls[w.path] != w.ctl {
+			c.deferredWheel = nil
+			return true // its fader left the view: consumed, with no new hit test
 		}
-		if !p.ctl.set(p.value) {
+		if !nudge(w.ctl, w.delta) {
 			return false
 		}
-		c.cancelGesture()
-		c.releaseCapture = false
-		c.focus, c.capture = p.path, p.path
+		c.deferredWheel = nil
+		return true
+	}
+	if c.capture != "" || in.Scroll == 0 || math.IsNaN(in.Scroll) || math.IsInf(in.Scroll, 0) {
 		return true
 	}
 	h := c.hitAt(in.X, in.Y)
+	if h == nil || h.role != roleFader {
+		return true
+	}
+	step := wheelStep
+	switch in.Modifiers & (platform.ModControl | platform.ModAlt) {
+	case platform.ModControl:
+		step *= 10
+	case platform.ModAlt:
+		step /= 10
+	}
+	ctl, delta := c.controls[h.path], in.Scroll*step
+	if !nudge(ctl, delta) {
+		c.deferredWheel = &deferredWheel{path: h.path, ctl: ctl, delta: delta}
+		return false
+	}
+	return true
+}
+
+// nudge moves a fader by delta from its latest value, on the decimal grid and
+// clamped to [0, 1]. It reports false, changing nothing, while an earlier edit
+// awaits the view.
+func nudge(ctl *control, delta float64) bool {
+	return ctl.set(math.Round(min(max(ctl.current()+delta, 0), 1)*1e6) / 1e6)
+}
+
+// press starts a gesture on the control under the pointer. A press never
+// edits, so it is never deferred. Only a fader's visible thumb starts its drag;
+// the rest of a fader is like empty space.
+func (c *content) press(in platform.Input) bool {
+	h := c.hitAt(in.X, in.Y)
+	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
+		h = nil
+	}
+	c.cancelGesture()
+	c.releaseCapture = false // this press owns any native capture now
 	if h == nil {
-		c.cancelGesture()
-		c.releaseCapture = false // this press owns any native capture now
 		return true
 	}
 	if h.role == roleFader {
-		ctl := c.controls[h.path]
-		value := c.faderValue(h, ctl, in.Y)
-		if !ctl.set(value) {
-			c.deferredPress = &deferredFaderPress{path: h.path, ctl: ctl, value: value}
-			return false
-		}
+		// The drag builds on the latest value, including an edit not yet shown.
+		c.grab = faderGrab{y: in.Y, value: c.controls[h.path].current()}
 	}
-	c.cancelGesture()
-	c.releaseCapture = false
 	c.focus, c.capture = h.path, h.path
 	return true
 }
 
+// onThumb reports whether a logical point lies on the fader's thumb where the
+// last completed layout drew it, within its clip.
+func (c *content) onThumb(h *hit, x, y float64) bool {
+	g := newFaderGeometry(h.rect, c.hitScale)
+	return c.pointIn(x, y, g.thumb(c.controls[h.path].value).Intersect(h.visible))
+}
+
 func (c *content) drag(h *hit, in platform.Input) bool {
 	ctl := c.controls[h.path]
-	return ctl.set(c.faderValue(h, ctl, in.Y))
+	return ctl.set(c.dragValue(h, ctl, in.Y))
 }
 
 func (c *content) release(in platform.Input) bool {
@@ -207,7 +260,7 @@ func (c *content) release(in platform.Input) bool {
 	ctl := c.controls[h.path]
 	switch h.role {
 	case roleFader:
-		if !ctl.set(c.faderValue(h, ctl, in.Y)) {
+		if !ctl.set(c.dragValue(h, ctl, in.Y)) {
 			return false
 		}
 	case roleCheckbox:
@@ -386,15 +439,35 @@ func (c *content) pointIn(x, y float64, r image.Rectangle) bool {
 	return image.Pt(int(math.Floor(x*c.hitScale)), int(math.Floor(y*c.hitScale))).In(r)
 }
 
-// faderValue maps a logical y to a value, high at the top, clamped to [0, 1].
-// The thumb's center follows the pointer. A fader too short to travel keeps its value.
-func (c *content) faderValue(h *hit, ctl *control, y float64) float64 {
-	thumb := float64(thumbHeight(c.hitScale))
-	travel := float64(h.rect.Dy()) - thumb
-	if travel <= 0 {
+// dragValue moves the grabbed value by the pointer's travel since the press,
+// up raising it, clamped to [0, 1]. At the press position it is exactly the
+// grabbed value. A fader too short to travel keeps its value.
+func (c *content) dragValue(h *hit, ctl *control, y float64) float64 {
+	g := newFaderGeometry(h.rect, c.hitScale)
+	if g.travel <= 0 {
 		return ctl.current()
 	}
-	return min(max(1-(y*c.hitScale-float64(h.rect.Min.Y)-thumb/2)/travel, 0), 1)
+	return min(max(c.grab.value-(y-c.grab.y)*c.hitScale/float64(g.travel), 0), 1)
 }
 
-func thumbHeight(scale float64) int { return int(math.Round(faderThumb * scale)) }
+// faderGeometry is a fader's thumb travel in physical pixels, shared by input
+// and drawing so the thumb is pressed where it is drawn: the thumb's sides,
+// its top at value 1, how far it travels and its height.
+type faderGeometry struct{ left, right, top, travel, handle int }
+
+func newFaderGeometry(r image.Rectangle, scale float64) faderGeometry {
+	inset, handle := int(math.Round(faderInset*scale)), int(math.Round(faderHandle*scale))
+	return faderGeometry{left: r.Min.X + inset, right: r.Max.X - inset, top: r.Min.Y + inset,
+		travel: max(r.Dy()-2*inset-handle, 0), handle: handle}
+}
+
+// thumb is the thumb's rectangle at value.
+func (g faderGeometry) thumb(value float64) image.Rectangle {
+	top := g.handleTop(value)
+	return image.Rect(g.left, top, g.right, top+g.handle)
+}
+
+// handleTop places the handle for value, high at the top, on whole pixels.
+func (g faderGeometry) handleTop(value float64) int {
+	return g.top + int(math.Round((1-value)*float64(g.travel)))
+}

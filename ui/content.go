@@ -26,6 +26,8 @@ var (
 	accent        = render.RGB(0x4f, 0xa3, 0xf7)
 	idleFocus     = render.Mix(background, accent, 0.45) // focus in a window without native focus
 	buttonFace    = render.Mix(background, foreground, 0.16)
+	faderBorder   = render.Mix(background, foreground, 0.18) // dfx's handle: a border just above its track-colored body
+	faderPressed  = render.Mix(background, accent, 0.35)
 	buttonPressed = render.Mix(background, accent, 0.55)
 	meterZones    = []struct {
 		to    float64
@@ -47,9 +49,10 @@ type content struct {
 	last     *scene // most recent frame metadata, without text buffers, for tests
 	frames   int    // view evaluations
 
-	capture, focus, spaceHeld string // control paths
-	activated                 string // the button activation awaiting the view, at most one
-	deferredPress             *deferredFaderPress
+	capture, focus, spaceHeld string    // control paths
+	activated                 string    // the button activation awaiting the view, at most one
+	grab                      faderGrab // the fader drag in progress, while capture names a fader
+	deferredWheel             *deferredWheel
 	spaceDown                 bool  // Space is held, whether or not it armed a control
 	active                    bool  // the window has native focus
 	releaseCapture            bool  // this frame ended a gesture without a button-up edge
@@ -82,6 +85,7 @@ const (
 	opFill
 	opLine
 	opText
+	opRound // a filled rectangle with corners of radius w
 	opClip
 	opUnclip
 )
@@ -187,7 +191,7 @@ func (c *content) Release() {
 	}
 	c.canvas.Release()
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
-	c.deferredPress = nil
+	c.deferredWheel = nil
 }
 
 // layout solves the recorded tree against the surface and emits draw commands
@@ -253,18 +257,7 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 				w: float32(peakWidth * s.scale), color: foreground})
 		}
 	case roleFader:
-		thumb := thumbHeight(s.scale)
-		top := r.Min.Y + int(math.Round((1-it.value)*float64(max(r.Dy()-thumb, 0))))
-		slot := s.px(faderSlot)
-		center := r.Min.X + r.Dx()/2
-		cmds = append(cmds,
-			command{op: opFill, rect: image.Rect(center-slot/2, r.Min.Y, center-slot/2+slot, r.Max.Y), color: track},
-			command{op: opFill, rect: image.Rect(center-slot/2, top, center-slot/2+slot, r.Max.Y), color: accent})
-		color := foreground
-		if it.pressed {
-			color = accent
-		}
-		cmds = append(cmds, command{op: opFill, rect: image.Rect(r.Min.X, top, r.Max.X, top+thumb), color: color})
+		cmds = append(cmds, s.fader(it, r)...)
 		cmds = append(cmds, s.focusCommands(it, r)...)
 	case roleCheckbox:
 		size, inset := s.px(checkboxSize), s.px(checkboxInset)
@@ -302,6 +295,39 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 	return cmds
 }
 
+// fader draws dfx's fader: a narrow track filled up to the position, and a
+// beveled, pill-shaped handle the color of the track with a marker line at the
+// position. Pressing it outlines the handle in the accent color.
+func (s *solver) fader(it *item, r image.Rectangle) []command {
+	g := newFaderGeometry(r, s.scale)
+	center := r.Min.X + r.Dx()/2
+	width := max(s.px(faderTrack), 1)
+	left := center - width/2
+	top := g.handleTop(it.value)
+	at := top + g.handle/2
+	trackTop, trackBottom := g.top+g.handle/2, g.top+g.travel+g.handle/2
+	cmds := []command{
+		{op: opFill, rect: image.Rect(left, trackTop, left+width, trackBottom), color: track},
+		{op: opFill, rect: image.Rect(left, at, left+width, trackBottom), color: accent},
+	}
+	handle := g.thumb(it.value)
+	if handle.Empty() {
+		return cmds
+	}
+	radius := float32(min(handle.Dx(), handle.Dy())) / 2
+	border, body := faderBorder, track
+	if it.pressed {
+		border, body = accent, faderPressed
+	}
+	bevel := min(s.px(faderBevel), min(handle.Dx(), handle.Dy())/4)
+	marker := max(s.px(faderMarker), 1)
+	half := int(math.Round(float64(handle.Dx()) * 0.22))
+	return append(cmds,
+		command{op: opRound, rect: handle, w: radius, color: border},
+		command{op: opRound, rect: handle.Inset(bevel), w: max(radius-float32(bevel), 0), color: body},
+		command{op: opFill, rect: image.Rect(center-half, at-marker/2, center+half, at-marker/2+marker), color: foreground})
+}
+
 // focusCommands draws the visible focus ring, inside the widget's own clip.
 // Each window keeps its own focused control; it dims without native focus.
 func (s *solver) focusCommands(it *item, r image.Rectangle) []command {
@@ -333,6 +359,8 @@ func (c *content) render(s *scene) error {
 			cv.Clear(cmd.color)
 		case opFill:
 			cv.Fill(cmd.rect, cmd.color)
+		case opRound:
+			cv.RoundRect(cmd.rect, cmd.w, cmd.color)
 		case opLine:
 			cv.Line(cmd.x0, cmd.y0, cmd.x1, cmd.y1, cmd.w, cmd.color)
 		case opClip:

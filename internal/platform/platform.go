@@ -88,7 +88,8 @@ type Surface struct {
 
 // InputKind names a normalized input event. Pointer and key values are edges,
 // delivered in native order. Motion is delivered only while the left button is
-// held, because no widget uses hover.
+// held, because no widget uses hover. A wheel event carries the pointer's own
+// position, so targeting it needs no hover tracking either.
 type InputKind uint8
 
 const (
@@ -102,6 +103,9 @@ const (
 	// CaptureLost reports that native code took the pointer away during a press.
 	// A backend's own release after the button-up edge is not a loss.
 	CaptureLost
+	// Wheel is vertical wheel or scroll movement at X, Y, in Scroll. It is an
+	// edge: never coalesced, and never reported for horizontal-only scrolling.
+	Wheel
 )
 
 // Button is a pointer button.
@@ -148,6 +152,10 @@ type Input struct {
 	Button    Button
 	Key       Key
 	Modifiers Modifiers
+	// Scroll is a Wheel event's vertical movement in notches of a discrete
+	// wheel: positive is away from the user (up). Smooth devices report
+	// fractions in the same units.
+	Scroll float64
 }
 
 // Event contains numeric routing IDs and Go-owned values, never borrowed native

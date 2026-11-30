@@ -41,9 +41,9 @@ const hang = 5 * time.Second
 
 // A strip's fader in the controls view, in logical units: the root column's
 // 16 of padding, then strips 110 wide with 12 between; the fader is 36 wide
-// and 160 tall with a 12-tall thumb.
+// and 160 tall. Its 18-tall handle's center travels 138, from 2 + 9 below the top.
 func faderAt(strip int, value float64) (float64, float64) {
-	return 16 + float64(strip)*(stripWidth+stripGap) + 18, 16 + 6 + (1-value)*148
+	return 16 + float64(strip)*(stripWidth+stripGap) + 18, 16 + 11 + (1-value)*138
 }
 
 type bench struct {
@@ -540,10 +540,12 @@ func TestExternalChangesNeverSubmitCommandsEvenDuringADrag(t *testing.T) {
 	b.wantShown("A", "b", 0.9, false)
 	b.wantShown("B", "a", 0.2, true)
 
-	x, y := faderAt(0, 0.8) // away from the thumb: the press edits
+	x, y := faderAt(0, 0.2) // a's thumb: grabbing it edits nothing
 	b.input("A", platform.Input{Kind: platform.PointerDown, Button: platform.ButtonLeft, X: x, Y: y})
+	x, y = faderAt(0, 0.8)
+	b.input("A", platform.Input{Kind: platform.PointerMove, X: x, Y: y})
 	if r := b.nextRecord(); r.State != "applied" || r.Command.ValueText() != "0.80" || r.Command.Channel != "a" {
-		t.Fatalf("press edit: %v", r)
+		t.Fatalf("drag edit: %v", r)
 	}
 	b.waitIdle()
 	for _, line := range []string{"gain a 0.1", "mute a off", "reorder"} {

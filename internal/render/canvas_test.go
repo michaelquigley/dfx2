@@ -148,3 +148,35 @@ func TestLineIsAntialiasedAndClipped(t *testing.T) {
 		}
 	}
 }
+
+func TestRoundRectFillsTheMiddleAndSoftensOnlyTheCorners(t *testing.T) {
+	var c Canvas
+	if err := c.Resize(20, 12); err != nil {
+		t.Fatal(err)
+	}
+	c.Clear(black)
+	c.RoundRect(image.Rect(2, 2, 18, 10), 3, red)
+	// Straight edges are fully covered; the outside is untouched.
+	for _, p := range []image.Point{{10, 2}, {10, 9}, {2, 6}, {17, 6}, {10, 6}} {
+		if pixel(&c, p.X, p.Y) != bgra(red) {
+			t.Fatalf("edge %v: %v", p, pixel(&c, p.X, p.Y))
+		}
+	}
+	for _, p := range []image.Point{{1, 6}, {18, 6}, {10, 1}, {10, 10}, {2, 2}, {17, 9}} {
+		if pixel(&c, p.X, p.Y) == bgra(red) {
+			t.Fatalf("%v covered outside the rounded shape", p)
+		}
+	}
+	// A corner pixel the arc crosses is partly covered.
+	if r := pixel(&c, 2, 2)[2]; r == 0 || r == 255 {
+		t.Fatalf("corner coverage %d", r)
+	}
+	// An oversized radius makes a pill; a clip still holds.
+	c.Clear(black)
+	c.PushClip(image.Rect(0, 0, 10, 12))
+	c.RoundRect(image.Rect(2, 2, 18, 10), 100, red)
+	c.PopClip()
+	if pixel(&c, 9, 6) != bgra(red) || pixel(&c, 10, 6) != bgra(black) || pixel(&c, 2, 2) == bgra(red) {
+		t.Fatalf("pill or clip: %v %v %v", pixel(&c, 9, 6), pixel(&c, 10, 6), pixel(&c, 2, 2))
+	}
+}

@@ -244,9 +244,9 @@ func mixerStrip() func(*coreBench, *Frame) {
 func TestInputThroughTheCoreDispatchesEachEditExactlyOnce(t *testing.T) {
 	c := runCore(t, mixerStrip())
 	x := 34.0
-	// One batch: the press edits, the two motions coalesce into one drag edit,
-	// and the release, in a second frame, edits nothing.
-	c.input(down(x, faderTop), motion(x, 96), motion(x, faderBottom), up(x, faderBottom))
+	// One batch: the press grabs the thumb without an edit, the two motions
+	// coalesce into one drag edit, and the release waits for a second frame.
+	c.input(down(x, thumbY(0.5)), motion(x, 50), motion(x, faderTop), up(x, faderBottom))
 	c.waitIdle()
 	c.want("gain=1", "gain=0")
 	c.reset()
@@ -269,7 +269,7 @@ func TestInputThroughTheCoreDispatchesEachEditExactlyOnce(t *testing.T) {
 func TestInputSplitAcrossTurnsEditsPerTurn(t *testing.T) {
 	c := runCore(t, mixerStrip())
 	x := 34.0
-	for _, in := range []platform.Input{down(x, faderTop), motion(x, 96), motion(x, faderBottom), up(x, faderBottom)} {
+	for _, in := range []platform.Input{down(x, thumbY(0.5)), motion(x, faderTop), motion(x, thumbY(0.5)), up(x, faderBottom)} {
 		c.input(in)
 		c.waitIdle()
 	}
@@ -351,7 +351,7 @@ func TestOverflowThroughTheCoreCancelsWithoutAStuckButtonOrFalseEdits(t *testing
 		}
 	})
 	x := 34.0
-	c.input(down(x, faderTop))
+	c.input(down(x, faderBottom), motion(x, faderTop)) // the thumb of a fader at 0
 	c.waitIdle()
 	c.want("gain=1")
 	// Enough edges to overflow before the next dispatch can drain them, in one

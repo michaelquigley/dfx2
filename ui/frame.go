@@ -176,8 +176,12 @@ func (f *Frame) Meter(key string, level float64) {
 // the top. It returns the value to use from now on and whether the user changed
 // it: changed is never true for a new value the application supplied. During a
 // drag the gesture owns the displayed value, whatever value says; after it ends,
-// frames follow value again. Drag with the left button, or use the arrow keys
-// (0.01), Page Up and Page Down (0.1), and Home and End (0 and 1).
+// frames follow value again. Drag its thumb with the left button, which moves
+// it by the pointer's travel from the grab, without a jump; a press elsewhere on
+// the fader does nothing. Scroll over it, 0.01 a wheel notch upward, ten times
+// that with Control and a tenth with Alt; or use the arrow keys (0.01), Page Up
+// and Page Down (0.1), and Home and End (0 and 1). Scrolling leaves focus where
+// it is and does nothing during a drag.
 func (f *Frame) Fader(key string, value float64) (float64, bool) {
 	f.check("Fader")
 	path := f.claim("Fader", key)

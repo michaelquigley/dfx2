@@ -36,14 +36,19 @@ const (
 	gdkWindowStateIconified uint32 = 1 << 1
 
 	// Only left-button motion: no widget uses hover, so idle pointer movement
-	// must not request frames.
-	gdkInputMask = 1<<5 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 // BUTTON1_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE
+	// must not request frames. Smooth scrolling also delivers touchpad deltas;
+	// with it, GDK marks the discrete steps it derives as emulated.
+	gdkInputMask = 1<<5 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 | 1<<21 | 1<<23 // BUTTON1_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE, SCROLL, SMOOTH_SCROLL
 
 	gdkMotionNotify  int32 = 3
 	gdkButtonPress   int32 = 4 // GDK sends this for every press; 2BUTTON/3BUTTON_PRESS are extras
 	gdkButtonRelease int32 = 7
 	gdkKeyPress      int32 = 8
 	gdkKeyRelease    int32 = 9
+	gdkScroll        int32 = 31
+
+	gdkScrollUp   uint32 = 0
+	gdkScrollDown uint32 = 1
 
 	gdkShiftMask   uint32 = 1 << 0
 	gdkControlMask uint32 = 1 << 2
@@ -302,6 +307,7 @@ func (b *Backend) attachContent(w *window) error {
 		{area, "motion-notify-event", callbacks.input},
 		{area, "key-press-event", callbacks.input},
 		{area, "key-release-event", callbacks.input},
+		{area, "scroll-event", callbacks.input},
 		{area, "focus-in-event", callbacks.focusIn},
 		{area, "focus-out-event", callbacks.focusOut},
 		{area, "grab-broken-event", callbacks.grabBroken},
@@ -462,11 +468,40 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		if kind == gdkKeyPress {
 			in.Kind = platform.KeyDown
 		}
+	case gdkScroll:
+		if in.Scroll = gdkScrollAmount(event); in.Scroll == 0 {
+			return 0 // horizontal, a smooth scroll's stop, or a step the smooth events already carry
+		}
+		in.Kind = platform.Wheel
+		n.eventCoords(event, &in.X, &in.Y)
 	default:
 		return 0 // a double-click's extra press; its plain press already came
 	}
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: in})
 	return 1
+}
+
+// gdkScrollAmount reads vertical movement in notches, positive up. GDK's
+// smooth deltas are positive downward, one unit to a wheel notch.
+func gdkScrollAmount(event uintptr) float64 {
+	var direction uint32
+	if n.eventScrollDirection(event, &direction) == 0 {
+		var dx, dy float64
+		if n.eventScrollDeltas(event, &dx, &dy) == 0 || math.IsNaN(dy) || math.IsInf(dy, 0) {
+			return 0
+		}
+		return -dy
+	}
+	if n.eventEmulated(event) != 0 {
+		return 0
+	}
+	switch direction {
+	case gdkScrollUp:
+		return 1
+	case gdkScrollDown:
+		return -1
+	}
+	return 0
 }
 
 func gdkModifiers(state uint32) platform.Modifiers {

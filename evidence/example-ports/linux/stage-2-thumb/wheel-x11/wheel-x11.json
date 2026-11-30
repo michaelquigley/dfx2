@@ -1,0 +1,76 @@
+{
+  "gdk_backend": "x11",
+  "cases": [
+    {
+      "case": "discrete",
+      "ok": false,
+      "error": "edits [('a', 0.49), ('a', 0.48)], want [('a', 0.51), ('a', 0.5), ('a', 0.49)]: {}"
+    },
+    {
+      "case": "modifiers",
+      "ok": true,
+      "seconds": 1.6,
+      "edits": [
+        [
+          "a",
+          0.6
+        ],
+        [
+          "a",
+          0.601
+        ],
+        [
+          "a",
+          0.611
+        ],
+        [
+          "a",
+          0.601
+        ]
+      ]
+    },
+    {
+      "case": "hovered_keeps_focus",
+      "ok": false,
+      "error": "edits [('a', 0.51)], want [('b', 0.51), ('a', 0.51)]: {}"
+    },
+    {
+      "case": "continuous",
+      "ok": false,
+      "error": "continuous steps out of proportion: {\"edits\": [[\"a\", 0.50025], [\"a\", 0.49925]], \"steps\": [0.00025, -0.001]}"
+    },
+    {
+      "case": "horizontal",
+      "ok": true,
+      "seconds": 1.36,
+      "edits": []
+    },
+    {
+      "case": "during_drag",
+      "ok": true,
+      "seconds": 1.36,
+      "edits": []
+    },
+    {
+      "case": "clamps",
+      "ok": true,
+      "seconds": 1.37,
+      "edits": [
+        [
+          "a",
+          0.99
+        ]
+      ]
+    },
+    {
+      "case": "idle",
+      "ok": true,
+      "seconds": 2.25,
+      "edits": [],
+      "evaluations": 68
+    }
+  ],
+  "exit": 0,
+  "stderr": "",
+  "passed": false
+}

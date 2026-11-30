@@ -312,7 +312,7 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 		if w.content && b.paint(w) {
 			return 0
 		}
-	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmRButtonDown, wmRButtonUp, wmMButtonDown, wmMButtonUp,
+	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmRButtonDown, wmRButtonUp, wmMButtonDown, wmMButtonUp, wmMouseWheel,
 		wmKeyDown, wmKeyUp, wmSetFocus, wmKillFocus, wmCaptureChanged:
 		if w.content && !w.closing && !w.destroyed && b.input(w, msg, wp, lp) {
 			return 0

@@ -31,11 +31,15 @@ import time
 from PIL import Image, ImageChops
 
 BTN_LEFT, PRESSED, RELEASED = 1, 1, 0  # CLUTTER_BUTTON_PRIMARY
+BACKGROUND = (0x1e, 0x1f, 0x24)  # ui's content background, for calibration
 KEYS = dict(tab=0xff09, shift=0xffe1, space=0x20, up=0xff52, down=0xff54, left=0xff51, right=0xff53,
             pageup=0xff55, pagedown=0xff56, home=0xff50, end=0xff57, letter=0x61)
-STRIP_X, STRIP_STEP, FADER_X, FADER_Y, FADER_H, THUMB = 16, 122, 18, 16, 160, 12  # strips 110 wide, 12 apart
+STRIP_X, STRIP_STEP, FADER_X, FADER_Y, FADER_H = 16, 122, 18, 16, 160  # strips 110 wide, 12 apart
+# Example ports stage 2: an 18-tall handle whose travel keeps 2 in reserve at each end (12 and 0 before).
+THUMB, RESERVE = 18, 2
 CHECK_X, CHECK_Y = 24, 195  # the middle of the Mute box, below the 160-tall fader and an 8 gap
-TRAVEL = FADER_H - THUMB
+TRAVEL = FADER_H - THUMB - 2 * RESERVE
+HANDLE_TOP = FADER_Y + RESERVE + THUMB / 2  # the handle's center at value 1
 
 
 class Failure(Exception):
@@ -222,7 +226,7 @@ class Audition:
 
     def fader(self, window, strip, value):
         x = STRIP_X + strip * STRIP_STEP + FADER_X
-        y = FADER_Y + THUMB / 2 + (1 - value) * TRAVEL
+        y = HANDLE_TOP + (1 - value) * TRAVEL
         return self.at(window, x, y)
 
     def check_point(self, window, strip):
@@ -237,25 +241,38 @@ class Audition:
         self.shell.button(RELEASED)
 
     def calibrate(self, window):
-        """Find the drawing area on screen from the fader's own answer. Title bars
-        differ between CSD and server-side frames. Y comes from the edited value;
-        X from the frame's left edge, which the 36-unit-wide fader tolerates."""
+        """Find the drawing area on screen: title bars differ between CSD and
+        server-side frames. Example ports stage 2 made fader drags relative to
+        the grab, so an edit no longer reveals where the pointer pressed. The
+        origin comes from the compositor's pixels instead, as the bounding box
+        of the content's background color, and a thumb drag then confirms it."""
         title = f"dfx2 mixer {window}"
         frame = self.shell.find(title)
         self.shell.activate(title)
-        guess_x = frame["x"] + (STRIP_X + FADER_X) * self.scale
-        for guess_top in range(frame["y"] + 90 * self.scale, frame["y"] + 170 * self.scale, 20 * self.scale):
-            mark = self.mark()
-            self.press_at((guess_x, guess_top))
-            self.shell.button(RELEASED)
-            self.settle()
-            found = self.edits_since(mark)
-            if found:
-                value = found[0]["value"]
-                self.origin[window] = (frame["x"], guess_top - (FADER_Y + THUMB / 2 + (1 - value) * TRAVEL) * self.scale)
-                self.mixer.external("gain a 0.5")
-                return
-        raise Failure(f"calibration found no fader in window {window}: {frame}")
+        self.mixer.external("gain a 0.5")
+        self.settle()
+        shot = Path(self.mixer.log.name).resolve().parent / f"calibrate-{window}.png"
+        self.shell.screenshot(shot, frame)
+        img = Image.open(shot).convert("RGB")
+        box = ImageChops.difference(img, Image.new("RGB", img.size, BACKGROUND)).convert("L").point(lambda v: 255 if v == 0 else 0).getbbox()
+        if not box:
+            raise Failure(f"calibration found no content background in window {window}: {frame}")
+        self.origin[window] = (frame["x"] + box[0], frame["y"] + box[1])
+        mark = self.mark()
+        self.grab(window, 0, 0.6)
+        self.shell.button(RELEASED)
+        self.settle()
+        found = self.edits_since(mark)
+        if not found or abs(found[-1]["value"] - 0.6) > 0.02:
+            raise Failure(f"calibration of window {window} at {self.origin[window]} did not drag strip a to 0.6: {found}")
+        self.mixer.external("gain a 0.5")
+        self.settle()
+
+    def grab(self, window, strip, value):
+        """Press a strip's thumb where it is drawn, at its shown value, and drag
+        it to value, leaving the button held. Only the thumb starts a drag."""
+        self.press_at(self.fader(window, strip, self.shown(self.mixer.status(), strip)))
+        self.shell.pointer(*self.fader(window, strip, value))
 
     def snap(self, name, commands=True, window=""):
         self.settle(commands=commands)
@@ -381,15 +398,15 @@ class Audition:
 
     def independent_focus(self):
         # Each window keeps its own focused control; keys go to the active window's.
-        self.shell.activate("dfx2 mixer A")
-        self.press_at(self.fader("A", 0, 0.5))
-        self.shell.button(RELEASED)
+        # Both start below 1 so Up edits: the press used to jump them to 0.5.
+        self.mixer.external("gain a 0.5")
+        self.mixer.external("gain c 0.5")
         self.settle()
+        self.shell.activate("dfx2 mixer A")
+        self.focus_fader("A", 0)
         self.shell.activate("dfx2 mixer B")
         self.settle()
-        self.press_at(self.fader("B", 2, 0.5))
-        self.shell.button(RELEASED)
-        self.settle()
+        self.focus_fader("B", 2)
         mark = self.mark()
         self.shell.tap("up")
         self.settle()
@@ -433,7 +450,7 @@ class Audition:
         self.shell.activate("dfx2 mixer A")
         self.mixer.external("gain a 0.5")
         mark = self.mark()
-        self.press_at(self.fader("A", 0, 0.8))
+        self.grab("A", 0, 0.8)
         self.settle()
         self.mixer.external("reorder")  # a is now the last strip; the pointer sits over c
         self.settle()
@@ -444,8 +461,9 @@ class Audition:
         edits = self.edits_since(mark)
         self.require(edits and all(e["channel"] == "a" for e in edits), "a reorder retargeted the gesture", edits=edits)
         self.mixer.external("reorder")
+        self.settle()
         mark = self.mark()
-        self.press_at(self.fader("A", 0, 0.2))
+        self.grab("A", 0, 0.2)
         self.shell.button(RELEASED)
         self.settle()
         self.require(self.edits_since(mark) and self.edits_since(mark)[0]["channel"] == "a", "press after reordering back", edits=self.edits_since(mark))
@@ -455,7 +473,7 @@ class Audition:
         self.shell.activate("dfx2 mixer A")
         self.mixer.external("gain a 0.5")
         mark = self.mark()
-        self.press_at(self.fader("A", 0, 0.7))
+        self.grab("A", 0, 0.7)
         self.settle()
         count = len(self.edits_since(mark))
         self.mixer.external("remove a")
@@ -471,7 +489,7 @@ class Audition:
         self.shell.pointer(*self.fader("A", 5, 0.2))
         self.settle()
         self.require(not self.edits_since(mark), "reinserted fader inherited the gesture")
-        self.shell.button(PRESSED)
+        self.grab("A", 5, 0.2)
         self.shell.button(RELEASED)
         self.settle()
         edits = self.edits_since(mark)
@@ -485,7 +503,7 @@ class Audition:
         strip = 1  # channel b, with the strips back in order
         self.mixer.external("gain b 0.5")
         mark = self.mark()
-        self.press_at(self.fader("A", strip, 0.8))
+        self.grab("A", strip, 0.8)
         self.settle()
         count = len(self.edits_since(mark))
         self.shell.activate("dfx2 mixer B")
@@ -500,7 +518,7 @@ class Audition:
         self.shell.activate("dfx2 mixer A")
         self.settle()
         mark = self.mark()
-        self.press_at(self.fader("A", strip, 0.2))
+        self.grab("A", strip, 0.2)
         self.shell.button(RELEASED)
         self.settle()
         self.require(self.edits_since(mark), "no press after focus loss")
@@ -529,7 +547,7 @@ class Audition:
         self.shell.activate("dfx2 mixer B")
         self.settle()
         mark = self.mark()
-        self.press_at(self.fader("B", 2, 0.5))
+        self.press_at(self.fader("B", 2, self.shown(self.mixer.status(), 2)))  # the thumb: a drag in progress
         self.settle()
         self.mixer.command("close B")
         self.mixer.expect("closed", match=lambda e: e["window"] == "B")
@@ -539,7 +557,7 @@ class Audition:
         self.shell.activate("dfx2 mixer C")
         self.settle()
         mark = self.mark()
-        self.press_at(self.fader("C", 2, 0.9))
+        self.grab("C", 2, 0.9)
         self.shell.button(RELEASED)
         self.settle()
         self.require(self.edits_since(mark), "the surviving window stopped responding")
@@ -548,8 +566,8 @@ class Audition:
     # Stage 4: the command worker, its fixtures and the application's lifetime.
 
     def focus_fader(self, window, strip):
-        """Focus a strip's fader with a press at its current value; the press may
-        report that value once, which the cases ignore by marking afterwards."""
+        """Focus a strip's fader with a press on its thumb, at its current value;
+        a thumb press and release without motion edits nothing."""
         value = self.shown(self.mixer.status(), strip)
         self.press_at(self.fader(window, strip, value))
         self.shell.button(RELEASED)
@@ -763,7 +781,7 @@ class Audition:
             self.shell.activate(f"dfx2 mixer {window}")
             self.settle()
             mark, cmark = self.mark(), len(self.mixer.commands())
-            self.press_at(self.fader(window, strip, value))
+            self.grab(window, strip, value)
             self.shell.button(RELEASED)
             self.settle()
             applied = [r for r in self.commands_since(cmark) if r["state"] == "applied"]

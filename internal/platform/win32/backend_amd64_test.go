@@ -48,6 +48,9 @@ type systemModel struct {
 	capture      uintptr
 	captureError error
 	keysDown     map[int32]bool
+	// Every client area's origin on the screen, for wheel messages.
+	screenOrigin point
+	screenError  error
 }
 
 type blit struct {
@@ -232,6 +235,13 @@ func unopenedModel(t *testing.T) *systemModel {
 		if previous != 0 {
 			windowMessage(&f.api, previous, wmCaptureChanged, 0, 0)
 		}
+		return nil
+	}
+	f.api.screenToClient = func(_ uintptr, p *point) error {
+		if f.screenError != nil {
+			return f.screenError
+		}
+		p.x, p.y = p.x-f.screenOrigin.x, p.y-f.screenOrigin.y
 		return nil
 	}
 	f.api.keyState = func(virtualKey int32) int16 {

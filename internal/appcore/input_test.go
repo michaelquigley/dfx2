@@ -104,11 +104,14 @@ func TestAdjacentMotionCoalescesButNeverAcrossEdges(t *testing.T) {
 	h, ws, r := openContent(t, b, clock, c)
 	// Hidden keeps the queue undrained until every event has arrived.
 	r.show(t, false, ws[0])
-	queueInput(t, b, h, r, ws[0], leftDown, move(1), move(2), leftUp, move(3), move(4), spaceKey, move(5))
+	// A wheel event is an edge like the others, even beside motion or another wheel.
+	wheel := func(n float64) platform.Input { return platform.Input{Kind: platform.Wheel, X: 1, Y: 1, Scroll: n} }
+	queueInput(t, b, h, r, ws[0], leftDown, move(1), move(2), leftUp, move(3), move(4), spaceKey, move(5),
+		wheel(1), wheel(-0.5), move(6), move(7), wheel(2))
 	noFrame(t, c)
 	r.show(t, true, ws[0])
 	req := receive(t, c.frames)
-	want := []platform.Input{leftDown, move(2), leftUp, move(4), spaceKey, move(5)}
+	want := []platform.Input{leftDown, move(2), leftUp, move(4), spaceKey, move(5), wheel(1), wheel(-0.5), move(7), wheel(2)}
 	if !slices.Equal(req.Input, want) {
 		t.Fatalf("queued input %+v, want %+v", req.Input, want)
 	}

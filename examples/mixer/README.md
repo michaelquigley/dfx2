@@ -35,7 +35,7 @@ Output is JSON lines: `opened`, `closed`, `feed`, `edit`, `command`, `external`,
 
 Six channels with stable IDs `a` to `f` (Kick, Snare, Bass, Keys, Vocal, Room) appear in two windows, A and B, over one model. Each strip shows a fader, a Mute checkbox, a level meter, the channel's name, its level in dB, the device's own gain and mute, and any pending edit. Below the strips are the command totals, the device fixture settings and the latest command error.
 
-Drag a fader with the left button, or Tab to it and use the arrow keys (0.01), Page Up and Page Down (0.1), and Home and End (0 and 1). Click a checkbox, or press and release Space on it. Every user edit prints an `edit` record and becomes a command.
+Drag a fader's thumb with the left button (a press elsewhere on the fader does nothing), or Tab to it and use the arrow keys (0.01), Page Up and Page Down (0.1), and Home and End (0 and 1). Click a checkbox, or press and release Space on it. Every user edit prints an `edit` record and becomes a command.
 
 **Data flow.** The model is application state with a mutex. Every change, whether a 30 Hz level sample, a device acknowledgment or a console fixture, builds a new owned `Snapshot` under the mutex and then calls `Invalidate` on the subscribed windows outside it. Views read the latest snapshot and never mutate it. A window that closes after a publication collected it refuses with `dfx2.ErrClosed`, which is counted, not an error. The producer and the command worker are application tasks registered with `app.Go`, so closing either window leaves them and the other window running.
 

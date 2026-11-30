@@ -47,8 +47,11 @@ const (
 	meterHeight    = 14.0
 	faderWidth     = 36.0
 	faderHeight    = 160.0
-	faderSlot      = 6.0
-	faderThumb     = 12.0
+	faderTrack     = 4.0
+	faderHandle    = 18.0 // the handle's height; it is the fader's width less two insets
+	faderInset     = 2.0  // handle inset from the fader's sides, and the travel's reserve at each end
+	faderBevel     = 3.0  // handle border width
+	faderMarker    = 3.0  // height of the line across the handle at its position
 	checkboxSize   = 16.0
 	checkboxGap    = 6.0
 	checkboxInset  = 3.0 // room for the focus ring, so it never covers the box

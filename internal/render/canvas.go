@@ -1,6 +1,6 @@
 // Package render draws opaque window images on the CPU: clipped fills,
-// antialiased lines, coverage masks and premultiplied color bitmaps, into one
-// reusable premultiplied BGRA frame.
+// antialiased lines and rounded rectangles, coverage masks and premultiplied
+// color bitmaps, into one reusable premultiplied BGRA frame.
 package render
 
 import (
@@ -117,17 +117,53 @@ func (c *Canvas) Line(x0, y0, x1, y1, width float32, col Color) {
 		minY, maxY = min(minY, ys[i]), max(maxY, ys[i])
 	}
 	bounds := image.Rect(int(math.Floor(float64(minX))), int(math.Floor(float64(minY))),
-		int(math.Ceil(float64(maxX))), int(math.Ceil(float64(maxY)))).Intersect(c.clip)
+		int(math.Ceil(float64(maxX))), int(math.Ceil(float64(maxY))))
+	c.path(bounds, col, func(ox, oy float32) {
+		c.ras.MoveTo(xs[0]-ox, ys[0]-oy)
+		for i := 1; i < 4; i++ {
+			c.ras.LineTo(xs[i]-ox, ys[i]-oy)
+		}
+	})
+}
+
+// RoundRect fills r with antialiased corners of the given radius, in physical
+// pixels, clamped to half the shorter side.
+func (c *Canvas) RoundRect(r image.Rectangle, radius float32, col Color) {
+	if r.Empty() {
+		return
+	}
+	radius = min(max(radius, 0), float32(min(r.Dx(), r.Dy()))/2)
+	if radius == 0 {
+		c.Fill(r, col)
+		return
+	}
+	// Cubic Bezier quarter circles: handles at 0.5523 of the radius.
+	k := radius * (1 - 0.5523)
+	c.path(r, col, func(ox, oy float32) {
+		x0, y0 := float32(r.Min.X)-ox, float32(r.Min.Y)-oy
+		x1, y1 := float32(r.Max.X)-ox, float32(r.Max.Y)-oy
+		c.ras.MoveTo(x0+radius, y0)
+		c.ras.LineTo(x1-radius, y0)
+		c.ras.CubeTo(x1-k, y0, x1, y0+k, x1, y0+radius)
+		c.ras.LineTo(x1, y1-radius)
+		c.ras.CubeTo(x1, y1-k, x1-k, y1, x1-radius, y1)
+		c.ras.LineTo(x0+radius, y1)
+		c.ras.CubeTo(x0+k, y1, x0, y1-k, x0, y1-radius)
+		c.ras.LineTo(x0, y0+radius)
+		c.ras.CubeTo(x0, y0+k, x0+k, y0, x0+radius, y0)
+	})
+}
+
+// path rasterizes the closed path that trace draws, offset by the clipped
+// bounds' origin, and composites its coverage with col.
+func (c *Canvas) path(bounds image.Rectangle, col Color, trace func(ox, oy float32)) {
+	bounds = bounds.Intersect(c.clip)
 	if bounds.Empty() {
 		return
 	}
 	w, h := bounds.Dx(), bounds.Dy()
-	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
 	c.ras.Reset(w, h)
-	c.ras.MoveTo(xs[0]-ox, ys[0]-oy)
-	for i := 1; i < 4; i++ {
-		c.ras.LineTo(xs[i]-ox, ys[i]-oy)
-	}
+	trace(float32(bounds.Min.X), float32(bounds.Min.Y))
 	c.ras.ClosePath()
 	if c.mask == nil || cap(c.mask.Pix) < w*h {
 		c.mask = image.NewAlpha(image.Rect(0, 0, w, h))

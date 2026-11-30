@@ -1,6 +1,6 @@
 # Representative dfx example ports
 
-Plan review `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is built. The initial candidate passed its Linux audition, and the corrected composition passed its focused rerun. Windows validation, follow-up review and acceptance are pending ([record](../../evidence/example-ports/stage-1.md)). Before integrating Sessionmixer, exercise dfx2 with four small native examples adapted from `../dfx`. Port their useful behavior into the immediate-mode Go API; source compatibility and a complete copy of the old gallery are not goals. The accompanying [work order](example-ports-work-order.md) starts with counter and composition, then moves to faders and meters.
+Plan review `s_G0dx7txj22oV` returned `ready_to_build` in round 4, with no blocking findings. Stage 1 is accepted with recorded coverage limits and review dispositions after Linux automated and both hosts’ manual auditions ([record](../../evidence/example-ports/stage-1.md)). Stage 2 is built under the wheel policy Michael approved on 2026-11-30 and has passed its Linux audition; Windows validation, review and acceptance are pending ([record](../../evidence/example-ports/stage-2.md)). Before integrating Sessionmixer, exercise dfx2 with four small native examples adapted from `../dfx`. Port their useful behavior into the immediate-mode Go API; source compatibility and a complete copy of the old gallery are not goals. The accompanying [work order](example-ports-work-order.md) starts with counter and composition, then moves to faders and meters.
 
 The purpose is to make the framework pleasant to use and reveal ordinary missing capabilities before a device application obscures them. The accepted mixed mixer remains the native/browser integration fixture. These examples need no browser, hardware, command protocol or new lifecycle architecture.
 
@@ -19,7 +19,7 @@ The other examples remain references, not a backlog of mandatory ports. Node can
 
 ## Counter and composition
 
-Stage 1 API, implemented; acceptance pending:
+Stage 1 API, implemented and accepted:
 
 ```go
 func (f *Frame) Button(key, label string) bool
@@ -33,9 +33,9 @@ The composition example uses a few named counter panels and a sidebar, composed 
 
 ## Faders
 
-Use dfx's current slot, fill, handle and position marker as the visual reference, and compare the two applications by eye. Improve the default dfx2 control rather than introducing a theme system for one gallery. Preserve visible focus and the existing drag/keyboard/value-ownership behavior.
+Use dfx's current slot, fill, handle and position marker as the visual reference, and compare the two applications by eye. Improve the default dfx2 control rather than introducing a theme system for one gallery. Preserve visible focus and keyboard/value-ownership behavior. Michael’s 2026-11-30 hands-on correction replaces click-to-jump: only pressing the visible thumb starts a fader drag. Clicking the track or surrounding fader area neither edits the value nor starts a drag. Pressing or releasing the thumb without movement leaves the value unchanged, including an off-center grab; preserve the grab offset while dragging. Wheel targeting remains the full visible fader under the approved policy.
 
-Wheel behavior is a proposal for review before stage 2: the hovered fader receives vertical wheel input; scrolling up increases its normalized visual position. One discrete notch moves 0.01, Ctrl multiplies by ten and Alt divides by ten; if both are held their factors cancel. Fractional native deltas contribute proportionally. Clamp to the endpoints, leave focus unchanged, and ignore wheel input during a captured drag. Horizontal scrolling does not edit a fader. The same normalized movement applies before an example's range conversion, matching the old gallery's visual-space interaction. Both native backends must supply deltas and pointer coordinates in the existing input path; wheel input must not be disguised as coalescible pointer motion.
+Wheel behavior approved by Michael on 2026-11-30 for stage 2: the hovered fader receives vertical wheel input; scrolling up increases its normalized visual position. One discrete notch moves 0.01, Ctrl multiplies by ten and Alt divides by ten; if both are held their factors cancel. Fractional native deltas contribute proportionally. Clamp to the endpoints, leave focus unchanged, and ignore wheel input during a captured drag. Horizontal scrolling does not edit a fader. The same normalized movement applies before an example's range conversion, matching the old gallery's visual-space interaction. Both native backends must supply deltas and pointer coordinates in the existing input path; wheel input must not be disguised as coalescible pointer motion.
 
 Show a small bank: normalized 0–1, integer 0–32767, dB −60 to +12 with linear travel in dB, and linear amplitude with a documented nonlinear visual mapping. Keep conversions, rounding, formatting and mapping helpers in the example initially. Application values remain in their own units; only the call to `Frame.Fader` uses normalized position. Do not add `FaderI`/`FaderF`, a public taper interface or device-specific gain logic merely to reproduce dfx's API.
 

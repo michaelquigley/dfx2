@@ -45,7 +45,7 @@ func systemAPI() (*native, error) {
 				"GetDpiForWindow", "AdjustWindowRectExForDpi", "SetProcessDpiAwarenessContext",
 				"GetThreadDpiAwarenessContext", "GetAwarenessFromDpiAwarenessContext",
 				"BeginPaint", "EndPaint", "InvalidateRect", "FillRect", "SetTimer", "KillTimer",
-				"SetCapture", "ReleaseCapture", "GetKeyState"}},
+				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient"}},
 			{kernel, []string{"GetCurrentThreadId", "GetModuleHandleW", "SetLastError", "RtlMoveMemory", "VirtualAlloc", "VirtualFree"}},
 			{gdi, []string{"SetDIBitsToDevice", "GetStockObject"}},
 		} {
@@ -267,6 +267,13 @@ func systemAPI() (*native, error) {
 		a.keyState = func(virtualKey int32) int16 {
 			r, _, _ := proc["GetKeyState"].Call(uintptr(virtualKey))
 			return int16(r)
+		}
+		a.screenToClient = func(hwnd uintptr, p *point) error {
+			r, _, err := proc["ScreenToClient"].Call(hwnd, uintptr(unsafe.Pointer(p)))
+			if int32(r) == 0 {
+				return callError("ScreenToClient", err)
+			}
+			return nil
 		}
 		// One process-lifetime callback for every window and every creation.
 		a.procedure = syscall.NewCallback(func(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {

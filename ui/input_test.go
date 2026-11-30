@@ -120,15 +120,24 @@ func itemOf(t *testing.T, c *content, key string) item {
 	return item{}
 }
 
-// The default fader is 160 tall with a 12 thumb, so at the root its travel maps
-// y=22 to 1 and y=170 to 0.
-const faderTop, faderBottom = 22.0, 170.0
+// The default fader is 160 tall with an 18 handle and 2 reserved at each end,
+// so at the root its handle's center travels from y=27, value 1, to y=165, value 0.
+const faderTop, faderBottom = 16 + faderInset + faderHandle/2, 16 + 160 - faderInset - faderHandle/2
+
+// thumbY is the logical y of a root-level fader's thumb center at value.
+func thumbY(value float64) float64 { return faderTop + (1-value)*(faderBottom-faderTop) }
+
+// grabToTop presses a 0.5 fader's thumb and drags it to the top: the edit a
+// press on the track made before only the thumb started a drag.
+func grabToTop(x float64) []platform.Input {
+	return []platform.Input{down(x, thumbY(0.5)), motion(x, faderTop)}
+}
 
 func TestFaderDragFollowsThePointerHighAtTopAndClamps(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
 	x := 34.0
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.want("g=1")
 	if !itemOf(t, b.c, "g").pressed || b.c.focus != "g" {
@@ -170,7 +179,7 @@ func TestQueuedDragAndReleaseEachBecomeOneEditPerEvaluation(t *testing.T) {
 	b := newBench(t, func(b *bench, f *Frame) { evaluations++; b.fader(f, "g", &gain) })
 	evaluations = 0
 	x := 34.0
-	b.send(down(x, faderTop), motion(x, faderBottom), motion(x, faderTop), up(x, faderBottom))
+	b.send(down(x, thumbY(0.5)), motion(x, faderTop), motion(x, faderBottom), motion(x, faderTop), up(x, faderBottom))
 	b.settle()
 	b.want("g=1", "g=0", "g=1", "g=0")
 	if evaluations != 4 {
@@ -202,7 +211,9 @@ func TestTwoActivationsBeforeAFrameAreTwoEdits(t *testing.T) {
 	b.want("m=true", "m=false")
 }
 
-func TestDeferredFaderPressKeepsItsTarget(t *testing.T) {
+// A drag's release deferred behind the drag's own pending edit keeps its fader
+// by identity, whatever the evaluation that deferred it did to the layout.
+func TestDeferredFaderReleaseKeepsItsFader(t *testing.T) {
 	for _, change := range []string{"reorder", "remove", "overflow"} {
 		t.Run(change, func(t *testing.T) {
 			order := []string{"a", "b"}
@@ -217,14 +228,14 @@ func TestDeferredFaderPressKeepsItsTarget(t *testing.T) {
 				})
 			})
 			x, _ := b.center("a")
-			b.send(down(x, faderTop), up(x, faderTop), down(x, faderBottom), up(x, faderBottom))
+			b.send(append(grabToTop(x), up(x, faderBottom))...)
 			order = []string{"b", "a"}
 			if change == "remove" {
 				order = []string{"b"}
 			}
 			b.frame()
-			if len(b.queue) != 2 {
-				t.Fatalf("remaining events %d, want deferred press and release", len(b.queue))
+			if len(b.queue) != 1 {
+				t.Fatalf("remaining events %d, want the deferred release", len(b.queue))
 			}
 			switch change {
 			case "reorder":
@@ -239,37 +250,13 @@ func TestDeferredFaderPressKeepsItsTarget(t *testing.T) {
 				b.queue, b.lost = nil, true
 				b.frame()
 				x, _ = b.center("b")
-				b.send(down(x, faderTop), up(x, faderTop))
+				b.send(append(grabToTop(x), up(x, faderTop))...)
 				b.settle()
 				b.frame()
 				b.want("a=1", "b=1")
 			}
 		})
 	}
-}
-
-func TestDeferredFaderPressKeepsItsResolvedValue(t *testing.T) {
-	moved := false
-	gain := 0.5
-	b := newBench(t, func(b *bench, f *Frame) {
-		if moved {
-			f.Label("move the fader down")
-		}
-		b.fader(f, "a", &gain)
-	})
-	x, _ := b.center("a")
-	b.send(down(x, faderTop), up(x, faderTop), down(x, faderBottom))
-	moved = true
-	b.frame()
-	b.want("a=1")
-	b.settle()
-	b.want("a=1", "a=0")
-	// A later, newly delivered release uses the current geometry.
-	r := rectOf(t, b.c, "a")
-	b.send(up(x, float64(r.Max.Y)-float64(thumbHeight(b.scale))/2))
-	b.settle()
-	b.frame()
-	b.want("a=1", "a=0")
 }
 
 // A release validated against the layout the user clicked must survive the
@@ -418,7 +405,7 @@ func TestExternalUpdatesDuringADragNeverEcho(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
 	x := 34.0
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.want("g=1")
 	for _, external := range []float64{0.1, 0.9, 0.3} {
@@ -454,7 +441,7 @@ func TestCaptureAndFocusLossCancelWithoutManufacturingAnEdit(t *testing.T) {
 				b.checkbox(f, "m", &muted)
 			})
 			x := 34.0
-			b.send(down(x, faderTop))
+			b.send(grabToTop(x)...)
 			b.frame()
 			b.want("g=1")
 			gain = 0.25 // the application has moved on
@@ -539,7 +526,7 @@ func TestTabDuringADragCancelsItAndFocusMoves(t *testing.T) {
 	gain, other := 0.5, 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain); b.fader(f, "o", &other) })
 	x := 34.0
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.want("g=1")
 	b.send(tab(), motion(x, faderBottom))
@@ -569,7 +556,7 @@ func TestStableIdentityRoutesInputAcrossReorder(t *testing.T) {
 	first := rectOf(t, b.c, "a/gain")
 	x := float64(first.Min.X+first.Max.X) / 2
 	// Focus and capture on a, then the model reorders the strips.
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.want("a=1")
 	order = []string{"b", "a"}
@@ -588,7 +575,7 @@ func TestStableIdentityRoutesInputAcrossReorder(t *testing.T) {
 	b.want("a=1", "a=0", "a=0.01")
 	// A fresh press targets whatever is there now.
 	b.commands = nil
-	b.send(down(x, faderTop), up(x, faderTop))
+	b.send(append(grabToTop(x), up(x, faderTop))...)
 	b.settle()
 	b.want("b=1")
 }
@@ -669,8 +656,8 @@ func TestAnEditWhoseTargetIsRemovedThatFrameIsNeverDelivered(t *testing.T) {
 		}
 	})
 	x, _ := b.center("g")
-	present = false // the frame that processes this press no longer records the fader
-	b.send(down(x, faderTop), motion(x, faderBottom))
+	present = false // the frame that processes this drag no longer records the fader
+	b.send(down(x, thumbY(0.5)), motion(x, faderBottom))
 	b.settle()
 	present = true
 	gain = 0.3
@@ -694,7 +681,7 @@ func TestChangingAKeysKindStartsFresh(t *testing.T) {
 		}
 	})
 	x, _ := b.center("k")
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	fader = false
 	b.frame()
@@ -712,13 +699,13 @@ func TestNewControlIsInteractiveOnlyAfterItsFirstCompletedLayout(t *testing.T) {
 		}
 	})
 	shown = true
-	b.send(down(34, faderTop), up(34, faderTop), tab())
+	b.send(down(34, thumbY(0.5)), motion(34, faderTop), up(34, faderTop), tab())
 	b.settle()
 	b.want()
 	if b.c.focus != "" {
 		t.Fatalf("focus reached %q before a completed layout", b.c.focus)
 	}
-	b.send(down(34, faderTop), up(34, faderTop))
+	b.send(append(grabToTop(34), up(34, faderTop))...)
 	b.settle()
 	b.want("g=1")
 }
@@ -727,7 +714,7 @@ func TestInputLostCancelsTheGestureAndReleasesCapture(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
 	x := 34.0
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.want("g=1")
 	gain = 0.25
@@ -749,7 +736,7 @@ func TestANewPressKeepsTheCaptureAnEarlierCancelWouldRelease(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
 	x := 34.0
-	b.send(down(x, faderTop))
+	b.send(grabToTop(x)...)
 	b.frame()
 	b.send(platform.Input{Kind: platform.CaptureLost}, down(x, faderTop))
 	b.settle()
@@ -761,7 +748,7 @@ func TestANewPressKeepsTheCaptureAnEarlierCancelWouldRelease(t *testing.T) {
 func TestAnEmptyPressAlsoKeepsItsCapture(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
-	b.send(down(34, faderTop))
+	b.send(grabToTop(34)...)
 	b.frame()
 	b.send(platform.Input{Kind: platform.CaptureLost}, down(300, 300)) // a press on empty space
 	b.settle()
@@ -773,7 +760,7 @@ func TestAnEmptyPressAlsoKeepsItsCapture(t *testing.T) {
 func TestKeysDoNotEditDuringADrag(t *testing.T) {
 	gain := 0.5
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
-	b.send(down(34, faderTop))
+	b.send(grabToTop(34)...)
 	b.frame()
 	b.want("g=1")
 	b.send(key(platform.KeyArrowDown), key(platform.KeyHome))
@@ -793,7 +780,7 @@ func TestOnlyTheLeftButtonStartsOrEndsAGesture(t *testing.T) {
 	if b.c.capture != "" || b.c.focus != "" {
 		t.Fatalf("right button took capture=%q focus=%q", b.c.capture, b.c.focus)
 	}
-	b.send(down(34, faderTop))
+	b.send(grabToTop(34)...)
 	b.frame()
 	b.send(right(platform.PointerUp, faderBottom))
 	b.settle()
@@ -858,7 +845,7 @@ func TestTheLayoutsOwnScaleGovernsUntilTheNextOneCompletes(t *testing.T) {
 	b := newBench(t, func(b *bench, f *Frame) { b.fader(f, "g", &gain) })
 	// The surface changes scale; this frame's input targets the old layout.
 	b.width, b.height, b.scale = 800, 800, 2
-	b.send(down(34, faderTop))
+	b.send(grabToTop(34)...)
 	b.frame()
 	b.want("g=1")
 }
@@ -890,10 +877,19 @@ func TestControlsDrawVisibleStateWithinTheirRectangles(t *testing.T) {
 			}
 		}
 	}
-	thumb := rectOf(t, b.c, "g").Min.Add(image.Pt(1, 1))
-	if p := img.Pix[thumb.Y*img.Stride+thumb.X*4:]; p[0] != foreground.B {
-		t.Fatalf("value 1 thumb not at the top: %v", p[:3])
+	// At value 1 the handle's marker line crosses the top of the travel, and
+	// the handle's border starts below the reserve.
+	r := rectOf(t, b.c, "g")
+	center := r.Min.X + r.Dx()/2
+	marker := image.Pt(center, r.Min.Y+int(faderInset+faderHandle/2))
+	border := image.Pt(center, r.Min.Y+int(faderInset))
+	if p := img.Pix[marker.Y*img.Stride+marker.X*4:]; p[0] != foreground.B || p[1] != foreground.G {
+		t.Fatalf("value 1 marker not at the top: %v", p[:3])
 	}
+	if p := img.Pix[border.Y*img.Stride+border.X*4:]; p[0] != faderBorder.B || p[2] != faderBorder.R {
+		t.Fatalf("handle border %v, want %v", p[:3], faderBorder)
+	}
+	thumb := r.Min.Add(image.Pt(1, 1))
 	focusBefore := append([]byte(nil), img.Pix...)
 	b.send(platform.Input{Kind: platform.FocusGained}, tab())
 	b.settle()

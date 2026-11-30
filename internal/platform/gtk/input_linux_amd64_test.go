@@ -16,6 +16,10 @@ type nativeEvent struct {
 	button uint32
 	keyval uint32
 	state  uint32
+	// Scroll: a discrete direction, or smooth deltas when smooth is set.
+	direction        uint32
+	smooth, emulated bool
+	dx, dy           float64
 }
 
 func installEvents(t *testing.T, events ...nativeEvent) []uintptr {
@@ -26,6 +30,26 @@ func installEvents(t *testing.T, events ...nativeEvent) []uintptr {
 	n.eventButton = func(e uintptr, button *uint32) int32 { *button = at(e).button; return 1 }
 	n.eventKeyval = func(e uintptr, keyval *uint32) int32 { *keyval = at(e).keyval; return 1 }
 	n.eventState = func(e uintptr, state *uint32) int32 { *state = at(e).state; return 1 }
+	n.eventScrollDirection = func(e uintptr, direction *uint32) int32 {
+		if at(e).smooth {
+			return 0
+		}
+		*direction = at(e).direction
+		return 1
+	}
+	n.eventScrollDeltas = func(e uintptr, dx, dy *float64) int32 {
+		if !at(e).smooth {
+			return 0
+		}
+		*dx, *dy = at(e).dx, at(e).dy
+		return 1
+	}
+	n.eventEmulated = func(e uintptr) int32 {
+		if at(e).emulated {
+			return 1
+		}
+		return 0
+	}
 	n.grabFocus = func(uintptr) {}
 	addresses := make([]uintptr, len(events))
 	for i := range events {
@@ -195,14 +219,49 @@ func TestContentCreationPreparesInputBeforeShowing(t *testing.T) {
 	if want := []string{"add", "mask", "focusable", "focus", "show"}; !slices.Equal(order, want) {
 		t.Fatalf("order %v, want %v", order, want)
 	}
-	if mask != 1<<5|1<<8|1<<9|1<<10|1<<11|1<<14 {
+	if mask != 1<<5|1<<8|1<<9|1<<10|1<<11|1<<14|1<<21|1<<23 {
 		t.Fatalf("event mask %#x", mask)
 	}
 	for _, name := range []string{"button-press-event", "button-release-event", "motion-notify-event", "key-press-event",
-		"key-release-event", "focus-in-event", "focus-out-event", "grab-broken-event", "grab-notify"} {
+		"key-release-event", "scroll-event", "focus-in-event", "focus-out-event", "grab-broken-event", "grab-notify"} {
 		if !slices.Contains(signals, name) {
 			t.Errorf("%s not connected", name)
 		}
+	}
+}
+
+// Wheel input is vertical, positive up, one unit to a notch, with fractions
+// from smooth devices. Horizontal scrolling, a smooth scroll's empty stop and a
+// discrete step GDK emulated from smooth input it also delivers are not wheel
+// input, and GTK keeps handling them.
+func TestScrollEventsBecomeVerticalWheelInput(t *testing.T) {
+	replaceNative(t)
+	events := installEvents(t,
+		nativeEvent{kind: gdkScroll, x: 5, y: 6, direction: gdkScrollUp, state: gdkControlMask},
+		nativeEvent{kind: gdkScroll, x: 5, y: 6, direction: gdkScrollDown},
+		nativeEvent{kind: gdkScroll, x: 7.5, y: -2, smooth: true, dy: -0.25, state: gdkMod1Mask},
+		nativeEvent{kind: gdkScroll, x: 7.5, y: -2, smooth: true, dx: 0.3, dy: 1.5},
+		nativeEvent{kind: gdkScroll, smooth: true, dx: 2}, // horizontal only
+		nativeEvent{kind: gdkScroll, smooth: true},        // a touchpad's stop
+		nativeEvent{kind: gdkScroll, direction: 2},        // GDK_SCROLL_LEFT
+		nativeEvent{kind: gdkScroll, direction: gdkScrollUp, emulated: true},
+	)
+	b, got := inputBackend(t)
+	var handled []int32
+	for _, event := range events {
+		handled = append(handled, b.input(7, event))
+	}
+	want := []platform.Input{
+		{Kind: platform.Wheel, X: 5, Y: 6, Scroll: 1, Modifiers: platform.ModControl},
+		{Kind: platform.Wheel, X: 5, Y: 6, Scroll: -1},
+		{Kind: platform.Wheel, X: 7.5, Y: -2, Scroll: 0.25, Modifiers: platform.ModAlt},
+		{Kind: platform.Wheel, X: 7.5, Y: -2, Scroll: -1.5},
+	}
+	if !reflect.DeepEqual(*got, want) {
+		t.Fatalf("input %+v\nwant %+v", *got, want)
+	}
+	if !slices.Equal(handled, []int32{1, 1, 1, 1, 0, 0, 0, 0}) {
+		t.Fatalf("handled %v", handled)
 	}
 }
 

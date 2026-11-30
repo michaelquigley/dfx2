@@ -29,6 +29,9 @@ const (
 	wmRButtonUp                   = 0x0205
 	wmMButtonDown                 = 0x0207
 	wmMButtonUp                   = 0x0208
+	wmMouseWheel                  = 0x020a
+	wheelDelta                    = 120            // one notch of a discrete wheel
+	mkShift, mkControl            = 0x0004, 0x0008 // WM_MOUSEWHEEL's key-state bits
 	wmCaptureChanged              = 0x0215
 	wmEnterSizeMove               = 0x0231
 	wmExitSizeMove                = 0x0232
@@ -140,4 +143,5 @@ type native struct {
 	setCapture     func(hwnd uintptr)
 	releaseCapture func() error
 	keyState       func(virtualKey int32) int16
+	screenToClient func(hwnd uintptr, p *point) error
 }

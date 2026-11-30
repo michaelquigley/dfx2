@@ -48,6 +48,20 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonMiddle, lp)
 	case wmMButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonMiddle, lp)
+	case wmMouseWheel:
+		// The position is in screen coordinates, and the message goes to the
+		// focused window, or with Windows' inactive scrolling to the one under
+		// the pointer. Either way the UI targets whatever lies at the position.
+		// Horizontal scrolling arrives as WM_MOUSEHWHEEL, which is not handled.
+		p := point{x: int32(int16(lp & 0xffff)), y: int32(int16(lp >> 16 & 0xffff))}
+		if b.api.screenToClient(w.hwnd, &p) != nil {
+			return false
+		}
+		scale := w.scale()
+		delta := int16(wp >> 16 & 0xffff)
+		b.send(w, platform.Input{Kind: platform.Wheel, X: float64(p.x) / scale, Y: float64(p.y) / scale,
+			Scroll: float64(delta) / wheelDelta, Modifiers: wheelModifiers(wp, b.modifiers())})
+		return true
 	case wmKeyDown, wmKeyUp:
 		key, ok := virtualKeys[wp]
 		if !ok {
@@ -84,12 +98,32 @@ func (b *Backend) send(w *window, in platform.Input) {
 // pointerEvent converts physical client coordinates to logical. They are signed
 // 16-bit values: a captured pointer left of or above the window is negative.
 func (b *Backend) pointerEvent(w *window, kind platform.InputKind, button platform.Button, lp uintptr) {
-	scale := 1.0
-	if w.dpi != 0 {
-		scale = float64(w.dpi) / 96
-	}
+	scale := w.scale()
 	x, y := int16(lp&0xffff), int16(lp>>16&0xffff)
 	b.send(w, platform.Input{Kind: kind, Button: button, X: float64(x) / scale, Y: float64(y) / scale, Modifiers: b.modifiers()})
+}
+
+// wheelModifiers takes Control and Shift from the wheel message, which records
+// them when the notch happened. The pre-dispatch pass can retrieve a later key
+// release first, and GetKeyState would then report it. Alt is not in the
+// message, so it keeps that keyboard-state reading, and with it the limit.
+func wheelModifiers(wp uintptr, current platform.Modifiers) platform.Modifiers {
+	m := current & platform.ModAlt
+	if wp&mkShift != 0 {
+		m |= platform.ModShift
+	}
+	if wp&mkControl != 0 {
+		m |= platform.ModControl
+	}
+	return m
+}
+
+// scale is physical pixels per logical unit, at the window's DPI.
+func (w *window) scale() float64 {
+	if w.dpi == 0 {
+		return 1
+	}
+	return float64(w.dpi) / 96
 }
 
 func (b *Backend) modifiers() platform.Modifiers {

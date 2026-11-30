@@ -48,6 +48,54 @@ func TestPointerEventsCopyLogicalCoordinatesAndTakeCapture(t *testing.T) {
 	}
 }
 
+// wparam packs a wheel delta into WM_MOUSEWHEEL's high word.
+func wparam(delta int16) uintptr { return uintptr(uint16(delta)) << 16 }
+
+// WM_MOUSEWHEEL carries screen coordinates and multiples of WHEEL_DELTA. The
+// backend sends logical client coordinates and notches, positive up, with
+// fractions from high-resolution wheels and touchpads.
+func TestWheelMessagesBecomeLogicalNotchesAtClientCoordinates(t *testing.T) {
+	f := model(t)
+	f.dpi = 192
+	f.screenOrigin = point{x: 1000, y: -200} // a monitor left of and above the primary
+	w := openContent(t, f, 7, 100, 100)
+	if windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120)|mkControl, lparam(1040, -160)) != 0 {
+		t.Fatal("wheel not handled")
+	}
+	f.keysDown = map[int32]bool{vkMenu: true}
+	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(-240), lparam(1000, -200))
+	f.keysDown = nil
+	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(30), lparam(900, -300)) // outside the client area
+	f.screenError = errors.New("no conversion")
+	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120), lparam(1040, -160)) // dropped
+	want := []platform.Input{
+		{Kind: platform.Wheel, X: 20, Y: 20, Scroll: 1, Modifiers: platform.ModControl},
+		{Kind: platform.Wheel, X: 0, Y: 0, Scroll: -2, Modifiers: platform.ModAlt},
+		{Kind: platform.Wheel, X: -50, Y: -50, Scroll: 0.25},
+	}
+	if got := f.inputs(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("input %+v\nwant %+v", got, want)
+	}
+}
+
+// Control and Shift come from the message, whatever the keyboard state says
+// by the time it is dispatched; Alt, which the message lacks, from the keyboard.
+func TestWheelModifiersFollowTheMessageNotTheLaterKeyboardState(t *testing.T) {
+	f := model(t)
+	w := openContent(t, f, 7, 100, 100)
+	f.keysDown = nil // Control and Shift released before dispatch
+	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120)|mkControl|mkShift, lparam(10, 10))
+	f.keysDown = map[int32]bool{vkControl: true, vkShift: true, vkMenu: true} // pressed since
+	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120), lparam(10, 10))
+	want := []platform.Input{
+		{Kind: platform.Wheel, X: 10, Y: 10, Scroll: 1, Modifiers: platform.ModControl | platform.ModShift},
+		{Kind: platform.Wheel, X: 10, Y: 10, Scroll: 1, Modifiers: platform.ModAlt},
+	}
+	if got := f.inputs(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("input %+v\nwant %+v", got, want)
+	}
+}
+
 func TestOwnReleaseIsNotReportedAsACaptureLoss(t *testing.T) {
 	f := model(t)
 	w := openContent(t, f, 7, 100, 100)

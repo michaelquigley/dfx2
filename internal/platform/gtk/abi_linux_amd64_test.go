@@ -56,6 +56,8 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"gtk_widget_add_events": n.addEvents, "gtk_widget_set_can_focus": n.setCanFocus, "gtk_widget_grab_focus": n.grabFocus,
 		"gdk_event_get_event_type": n.eventType, "gdk_event_get_coords": n.eventCoords, "gdk_event_get_button": n.eventButton,
 		"gdk_event_get_keyval": n.eventKeyval, "gdk_event_get_state": n.eventState,
+		"gdk_event_get_scroll_direction": n.eventScrollDirection, "gdk_event_get_scroll_deltas": n.eventScrollDeltas,
+		"gdk_event_get_pointer_emulated": n.eventEmulated,
 	}
 	stripName := regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\s*$`)
 	for name, binding := range bindings {
