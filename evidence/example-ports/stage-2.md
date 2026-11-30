@@ -1,6 +1,6 @@
 # Example ports stage 2: fader gallery and wheel input
 
-Stage 2 of the [work order](../../docs/future/example-ports-work-order.md) is built on Linux, uncommitted, from the stage 1 acceptance tree (`ea1a7f8` plus Michael's uncommitted closeout edits). Built behavior is in [ui.md](../../docs/current/ui.md). It implements the wheel policy Michael approved on 2026-11-30, unchanged. Michael’s Linux hands-on audition found an unwanted click-to-jump behavior. The thumb-only correction is implemented, its affected checks pass, and Michael approved its feel on 2026-11-30. Confirmatory Terminus `bc230c99554c` is clean with its one documentation advisory now addressed; Windows validation and stage acceptance remain pending.
+Stage 2 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `4c1d62d`, built from the stage 1 acceptance tree (`ea1a7f8` plus the closeout edits). Built behavior is in [ui.md](../../docs/current/ui.md). It implements the wheel policy Michael approved on 2026-11-30, unchanged. Michael’s Linux hands-on audition found an unwanted click-to-jump behavior. The thumb-only correction is implemented, its affected checks pass, and Michael approved its feel on 2026-11-30. Confirmatory Terminus `bc230c99554c` is clean with its one documentation advisory now addressed; Windows validation and stage acceptance remain pending.
 
 Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Every build, test and vet uses `CGO_ENABLED=0`.
 
@@ -156,3 +156,23 @@ Asked to check that track clicks do nothing, off-center thumb grabs cause no jum
 The full-rubric working-tree review of the thumb-only correction returned **clean**, with no blocking findings and one advisory. All 11 qualities were selected; 66 starting-point files were covered, one excluded (Makefile), and none uncovered. The earlier reviews retain their verdicts and explicit dispositions; their deferrals remain unchanged.
 
 The advisory `stage1-current-status` is addressed on Michael’s decision: `docs/current/ui.md` now records stage 1 acceptance after both manual auditions, retaining the lack of Windows-host automated test results. The neighboring stage 2 status now also records the completed Linux manual pass and clean review. Only status documentation changed after the review; no further test or review round was run for this correction. The candidate is ready for Michael’s commit and Windows validation. Stage 2 acceptance remains pending.
+
+## Windows hands-on finding — intermittent wheel nonresponse
+
+Michael reports that wheel operation on Windows sometimes works normally and sometimes appears to stop responding entirely. This is an unresolved ordinary-use finding; stage 2 acceptance and further-stage progression wait for investigation. It is not assumed to be either accepted Win32 modifier/message-order limitation or the XWayland first-notch issue. The affected example and device/session details have not yet been established. Michael subsequently confirmed Alt scrolling as a reliable trigger; the recovery observation and reproduction are recorded below.
+
+Initial Linux-side code inspection finds no established cause. The UI deliberately suppresses wheel input while a gesture owns capture and also requires a fader hit at the event coordinates. The Windows path converts the message’s screen position to client coordinates before sending it to the core. A Windows investigation should first locate where events stop: native message arrival, coordinate conversion, core delivery, or UI suppression/hit testing. Use temporary diagnostics and the physical reproduction before choosing a fix; no new dispatch redesign is authorized by this symptom alone.
+
+### Recovery clue
+
+Michael reports that the first Tab restores scrolling without changing the selected control; a second Tab advances selection. In the shared UI, a delivered Tab cancels the gesture and traverses focus in the same call. This means a stuck UI capture alone does not fully explain the report; trace whether the first Tab reaches that code and what focus identity it sees.
+
+A candidate to test is native Alt/menu processing: the Win32 host leaves system-key messages to `DefWindowProc`, and Microsoft documents that [releasing Alt sends `SC_KEYMENU`](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-syskeyup). This makes an Alt-triggered native input mode plausible, not established. Compare a fresh window using plain wheel only with one using Alt+wheel and then releasing Alt; trace system-key/menu messages alongside wheel and Tab delivery. Do not suppress system shortcuts speculatively.
+
+### Reproducible trigger and Windows investigation
+
+Michael confirmed that Alt+wheel followed by releasing Alt reliably triggers the nonresponse. Plain scrolling then stops; the first Tab restores scrolling without advancing selection, and the second advances selection. The trigger is confirmed by hands-on observation; the exact native message sequence remains untraced.
+
+The Windows implementer should reproduce this sequence on `4c1d62d`, then use temporary diagnostics to correlate Alt/system-key release, `WM_SYSCOMMAND`/`SC_KEYMENU`, menu-loop entry/exit, wheel arrival and the first Tab. Confirm whether native menu handling intercepts input before the UI, rather than assuming a stuck UI gesture. If confirmed, fix the Alt-wheel/menu interaction narrowly for drawn windows. Preserve Alt+F4, Alt+Tab and Alt+Space and leave ordinary/browser windows alone; do not change the shared dispatch ordering or add a wheel workaround to the widget.
+
+Return a focused regression and native evidence that plain wheel still works after Alt is released, Alt fine adjustment remains correct, and the first Tab reaches normal traversal. Check the gallery and mixer. Keep previous deferrals deferred; do not claim this intermittent stoppage is covered by the accepted Alt modifier-timing limitation. If the trace contradicts this mechanism or the fix requires broader scope, return the evidence for a decision. Stage 2 acceptance waits for the correction and its Windows return.
