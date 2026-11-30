@@ -1,0 +1,8 @@
+driver 16:16:46.130 started pid 10120: C:/Cygwin64/tmp/dfx2-faders-trace.exe 
+driver 16:16:47.544 window 0x3120378 "Faders" dpi 96 foreground=true; hover at client (18,155) = screen (364,524)
+driver 16:16:48.045 step plain-1 (wheel up)
+driver 16:16:48.546 step alt-down
+driver 16:16:48.747 step f4 (Alt held)
+driver 16:16:48.947 step alt-up
+driver 16:16:50.448 step close (WM_CLOSE)
+driver 16:16:50.448 exit code 0

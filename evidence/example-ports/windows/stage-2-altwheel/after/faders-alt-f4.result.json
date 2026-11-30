@@ -1,0 +1,84 @@
+{
+ "example": "C:/Cygwin64/tmp/dfx2-faders-trace.exe",
+ "args": null,
+ "sequence": "alt-f4",
+ "trace": true,
+ "window": "0x3120378 \"Faders\"",
+ "foreground": true,
+ "hover_logical": [
+  18,
+  155
+ ],
+ "steps": [
+  {
+   "name": "plain-1 (wheel up)",
+   "at": "16:16:48.045"
+  },
+  {
+   "name": "alt-down",
+   "at": "16:16:48.546"
+  },
+  {
+   "name": "f4 (Alt held)",
+   "at": "16:16:48.747"
+  },
+  {
+   "name": "alt-up",
+   "at": "16:16:48.947"
+  },
+  {
+   "name": "close",
+   "at": "16:16:50.448"
+  }
+ ],
+ "exit_code": 0,
+ "per_step": [
+  {
+   "at": "16:16:48.045",
+   "edits": 1,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-1 (wheel up)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 1
+  },
+  {
+   "at": "16:16:48.546",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-down",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:16:48.747",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "f4 (Alt held)",
+   "syscommand_returns": 1,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:16:48.947",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-up",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:16:50.448",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "close",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  }
+ ],
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-11-30T16:16:46-05:00"
+}

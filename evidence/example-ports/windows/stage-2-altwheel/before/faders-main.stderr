@@ -1,0 +1,43 @@
+trace 16:14:53.277 drawn WM_SETFOCUS hwnd=3c0260 wp=0x0 lp=0x0
+trace 16:14:54.173 drawn WM_SYSCOMMAND hwnd=3c0260 wp=0xf012 lp=0x7b0138
+trace 16:14:54.173   -> DefWindowProc WM_SYSCOMMAND wp=0xf012 lp=0x7b0138
+trace 16:14:54.173 drawn WM_CAPTURECHANGED hwnd=3c0260 wp=0x0 lp=0x0
+trace 16:14:54.173   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1ms
+trace 16:14:55.170 drawn WM_MOUSEWHEEL hwnd=3c0260 wp=0x780000 lp=0x1220082
+trace 16:14:55.170   core <- wheel hwnd=3c0260
+trace 16:14:55.170 edit level 0.760
+trace 16:14:55.683 drawn WM_SYSKEYDOWN hwnd=3c0260 wp=0x12 lp=0x20000001
+trace 16:14:55.683   -> DefWindowProc WM_SYSKEYDOWN wp=0x12 lp=0x20000001
+trace 16:14:55.683   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:14:55.886 drawn WM_MOUSEWHEEL hwnd=3c0260 wp=0x780000 lp=0x1220082
+trace 16:14:55.886   core <- wheel hwnd=3c0260
+trace 16:14:55.886 edit level 0.761
+trace 16:14:56.089 drawn WM_SYSKEYUP hwnd=3c0260 wp=0x12 lp=0xc0000001
+trace 16:14:56.089   -> DefWindowProc WM_SYSKEYUP wp=0x12 lp=0xc0000001
+trace 16:14:56.089 drawn WM_SYSCOMMAND hwnd=3c0260 wp=0xf100 lp=0x0
+trace 16:14:56.089   -> DefWindowProc WM_SYSCOMMAND wp=0xf100 lp=0x0
+trace 16:14:56.089 drawn WM_ENTERMENULOOP hwnd=3c0260 wp=0x0 lp=0x0
+trace 16:14:56.089 drawn WM_INITMENU hwnd=3c0260 wp=0x10259 lp=0x0
+trace 16:14:56.089 drawn WM_MENUSELECT hwnd=3c0260 wp=0x20900000 lp=0x10259
+trace 16:14:56.089 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:56.089 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.355 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.386 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.448 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.511 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.542 drawn WM_ENTERIDLE hwnd=3c0260 wp=0x2 lp=0x0
+trace 16:14:57.903 drawn WM_CAPTURECHANGED hwnd=3c0260 wp=0x0 lp=0x0
+trace 16:14:57.904 drawn WM_MENUSELECT hwnd=3c0260 wp=0xffff0000 lp=0x0
+trace 16:14:57.904 drawn WM_EXITMENULOOP hwnd=3c0260 wp=0x0 lp=0x0
+trace 16:14:57.904   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1.815s
+trace 16:14:57.904   <- DefWindowProc WM_SYSKEYUP returned 0x0 after 1.815s
+trace 16:14:57.904 drawn WM_KEYUP hwnd=3c0260 wp=0x9 lp=0xc0000001
+trace 16:14:58.404 drawn WM_MOUSEWHEEL hwnd=3c0260 wp=0x780000 lp=0x1220082
+trace 16:14:58.404   core <- wheel hwnd=3c0260
+trace 16:14:58.404 edit level 0.771
+trace 16:14:58.907 drawn WM_KEYDOWN hwnd=3c0260 wp=0x9 lp=0x1
+trace 16:14:58.907 drawn WM_KEYUP hwnd=3c0260 wp=0x9 lp=0xc0000001
+trace 16:14:59.407 drawn WM_MOUSEWHEEL hwnd=3c0260 wp=0x780000 lp=0x1220082
+trace 16:14:59.407   core <- wheel hwnd=3c0260
+trace 16:14:59.408 edit level 0.781
+trace 16:14:59.911 drawn WM_KILLFOCUS hwnd=3c0260 wp=0x0 lp=0x0

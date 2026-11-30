@@ -21,6 +21,7 @@ const (
 	wmNCDestroy                   = 0x0082
 	wmKeyDown                     = 0x0100
 	wmKeyUp                       = 0x0101
+	wmSysCommand                  = 0x0112
 	wmTimer                       = 0x0113
 	wmMouseMove                   = 0x0200
 	wmLButtonDown                 = 0x0201
@@ -33,6 +34,7 @@ const (
 	wheelDelta                    = 120            // one notch of a discrete wheel
 	mkShift, mkControl            = 0x0004, 0x0008 // WM_MOUSEWHEEL's key-state bits
 	wmCaptureChanged              = 0x0215
+	scKeyMenu, scClose            = 0xf100, 0xf060 // WM_SYSCOMMAND commands, in the high 12 bits of wParam
 	wmEnterSizeMove               = 0x0231
 	wmExitSizeMove                = 0x0232
 	wmDPIChanged                  = 0x02e0

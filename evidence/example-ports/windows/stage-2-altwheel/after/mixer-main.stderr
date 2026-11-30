@@ -1,0 +1,35 @@
+trace 16:16:50.653 drawn WM_SETFOCUS hwnd=490276 wp=0x0 lp=0x0
+trace 16:16:50.659 drawn WM_KILLFOCUS hwnd=490276 wp=0x42303b4 lp=0x0
+trace 16:16:50.660 drawn WM_SETFOCUS hwnd=42303b4 wp=0x490276 lp=0x0
+trace 16:16:51.548 drawn WM_SYSCOMMAND hwnd=42303b4 wp=0xf012 lp=0x11701d4
+trace 16:16:51.548   -> DefWindowProc WM_SYSCOMMAND wp=0xf012 lp=0x11701d4
+trace 16:16:51.549 drawn WM_CAPTURECHANGED hwnd=42303b4 wp=0x0 lp=0x0
+trace 16:16:51.549   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1ms
+trace 16:16:52.545 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0x780000 lp=0x183012e
+trace 16:16:52.545   core <- wheel hwnd=42303b4
+trace 16:16:53.046 drawn WM_SYSKEYDOWN hwnd=42303b4 wp=0x12 lp=0x20000001
+trace 16:16:53.046   -> DefWindowProc WM_SYSKEYDOWN wp=0x12 lp=0x20000001
+trace 16:16:53.046   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:16:53.246 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0x780000 lp=0x183012e
+trace 16:16:53.246   core <- wheel hwnd=42303b4
+trace 16:16:53.446 drawn WM_SYSKEYUP hwnd=42303b4 wp=0x12 lp=0xc0000001
+trace 16:16:53.446   -> DefWindowProc WM_SYSKEYUP wp=0x12 lp=0xc0000001
+trace 16:16:53.446 drawn WM_SYSCOMMAND hwnd=42303b4 wp=0xf100 lp=0x0
+trace 16:16:53.446   <- DefWindowProc WM_SYSKEYUP returned 0x0 after 0s
+trace 16:16:54.247 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0x780000 lp=0x183012e
+trace 16:16:54.247   core <- wheel hwnd=42303b4
+trace 16:16:54.747 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0xff880000 lp=0x183012e
+trace 16:16:54.747   core <- wheel hwnd=42303b4
+trace 16:16:55.249 drawn WM_KEYDOWN hwnd=42303b4 wp=0x9 lp=0x1
+trace 16:16:55.249   core <- key hwnd=42303b4
+trace 16:16:55.249 drawn WM_KEYUP hwnd=42303b4 wp=0x9 lp=0xc0000001
+trace 16:16:55.249   core <- key hwnd=42303b4
+trace 16:16:55.761 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0x780000 lp=0x183012e
+trace 16:16:55.761   core <- wheel hwnd=42303b4
+trace 16:16:56.261 drawn WM_KEYDOWN hwnd=42303b4 wp=0x9 lp=0x1
+trace 16:16:56.261   core <- key hwnd=42303b4
+trace 16:16:56.261 drawn WM_KEYUP hwnd=42303b4 wp=0x9 lp=0xc0000001
+trace 16:16:56.261   core <- key hwnd=42303b4
+trace 16:16:56.761 drawn WM_MOUSEWHEEL hwnd=42303b4 wp=0x780000 lp=0x183012e
+trace 16:16:56.761   core <- wheel hwnd=42303b4
+trace 16:16:57.266 drawn WM_KILLFOCUS hwnd=42303b4 wp=0x0 lp=0x0

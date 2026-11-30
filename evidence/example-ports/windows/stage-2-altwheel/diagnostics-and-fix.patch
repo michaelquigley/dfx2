@@ -1,0 +1,193 @@
+diff --git a/examples/dfx2_example_faders/main.go b/examples/dfx2_example_faders/main.go
+old mode 100644
+new mode 100755
+index 3d3d663..f5b0b6b
+--- a/examples/dfx2_example_faders/main.go
++++ b/examples/dfx2_example_faders/main.go
+@@ -12,6 +12,7 @@ import (
+ 	"os"
+ 	"os/signal"
+ 	"syscall"
++	"time" // TEMPORARY DIAGNOSTICS
+ 
+ 	"github.com/michaelquigley/dfx2"
+ 	"github.com/michaelquigley/dfx2/ui"
+@@ -81,6 +82,9 @@ func strip(f *ui.Frame, key, name, span, mapping string, position func() float64
+ 			f.Label(name)
+ 			f.Label(span)
+ 			if p, changed := f.Fader("fader", position()); changed {
++				if os.Getenv("DFX2_WIN32_TRACE") != "" {
++					fmt.Fprintf(os.Stderr, "trace %s edit %s %.3f\n", time.Now().Format("15:04:05.000"), key, p) // TEMPORARY DIAGNOSTICS
++				}
+ 				set(p)
+ 			}
+ 			f.Label(readout())
+diff --git a/internal/platform/win32/abi_amd64.go b/internal/platform/win32/abi_amd64.go
+index 96152fe..b3d4d76 100644
+--- a/internal/platform/win32/abi_amd64.go
++++ b/internal/platform/win32/abi_amd64.go
+@@ -21,6 +21,7 @@ const (
+ 	wmNCDestroy                   = 0x0082
+ 	wmKeyDown                     = 0x0100
+ 	wmKeyUp                       = 0x0101
++	wmSysCommand                  = 0x0112
+ 	wmTimer                       = 0x0113
+ 	wmMouseMove                   = 0x0200
+ 	wmLButtonDown                 = 0x0201
+@@ -33,6 +34,7 @@ const (
+ 	wheelDelta                    = 120            // one notch of a discrete wheel
+ 	mkShift, mkControl            = 0x0004, 0x0008 // WM_MOUSEWHEEL's key-state bits
+ 	wmCaptureChanged              = 0x0215
++	scKeyMenu, scClose            = 0xf100, 0xf060 // WM_SYSCOMMAND commands, in the high 12 bits of wParam
+ 	wmEnterSizeMove               = 0x0231
+ 	wmExitSizeMove                = 0x0232
+ 	wmDPIChanged                  = 0x02e0
+diff --git a/internal/platform/win32/backend_amd64.go b/internal/platform/win32/backend_amd64.go
+old mode 100644
+new mode 100755
+index a78ec46..0da9d23
+--- a/internal/platform/win32/backend_amd64.go
++++ b/internal/platform/win32/backend_amd64.go
+@@ -241,6 +241,7 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
+ 		return api.defWindow(hwnd, msg, wp, lp)
+ 	}
+ 	b := w.backend
++	traceMessage(w, msg, wp, lp) // TEMPORARY DIAGNOSTICS
+ 	switch msg {
+ 	case wmCreate:
+ 		if !w.dispatch && !w.closing {
+@@ -321,6 +322,16 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
+ 			// The shell took keyboard focus: the attachment moves it into the engine.
+ 			b.sink(platform.Event{Kind: platform.InputReceived, Window: w.id, Input: platform.Input{Kind: platform.FocusGained}})
+ 		}
++	case wmSysCommand:
++		// Releasing Alt on its own makes DefWindowProc send SC_KEYMENU with
++		// no character. A drawn window has no menu bar, so DefWindowProc's
++		// reply would be an invisible keyboard menu mode: a modal loop that
++		// swallows wheel messages and the next Tab until a key ends it.
++		// Decline that one command. The system menu (Alt+Space carries the
++		// space), closing and every other system command go through.
++		if w.content && wp&0xfff0 == scKeyMenu && lp == 0 {
++			return 0
++		}
+ 	case wmEnterSizeMove:
+ 		b.enterSizeMove(w)
+ 	case wmExitSizeMove:
+@@ -349,7 +360,7 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
+ 		}
+ 		return 0
+ 	}
+-	return api.defWindow(hwnd, msg, wp, lp)
++	return traceDefWindow(w, msg, wp, lp, func() uintptr { return api.defWindow(hwnd, msg, wp, lp) }) // TEMPORARY DIAGNOSTICS
+ }
+ 
+ func (b *Backend) nativeFailure(w *window, err error) {
+diff --git a/internal/platform/win32/input_amd64.go b/internal/platform/win32/input_amd64.go
+index 68e9ade..aeac61a 100644
+--- a/internal/platform/win32/input_amd64.go
++++ b/internal/platform/win32/input_amd64.go
+@@ -53,6 +53,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
+ 		// focused window, or with Windows' inactive scrolling to the one under
+ 		// the pointer. Either way the UI targets whatever lies at the position.
+ 		// Horizontal scrolling arrives as WM_MOUSEHWHEEL, which is not handled.
++		traceInput(w, "wheel") // TEMPORARY DIAGNOSTICS
+ 		p := point{x: int32(int16(lp & 0xffff)), y: int32(int16(lp >> 16 & 0xffff))}
+ 		if b.api.screenToClient(w.hwnd, &p) != nil {
+ 			return false
+@@ -67,6 +68,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
+ 		if !ok {
+ 			return false // every other key keeps its native meaning and requests no frame
+ 		}
++		traceInput(w, "key") // TEMPORARY DIAGNOSTICS
+ 		kind := platform.KeyDown
+ 		if msg == wmKeyUp {
+ 			kind = platform.KeyUp
+diff --git a/internal/platform/win32/trace_amd64.go b/internal/platform/win32/trace_amd64.go
+new file mode 100755
+index 0000000..53989f4
+--- /dev/null
++++ b/internal/platform/win32/trace_amd64.go
+@@ -0,0 +1,83 @@
++package win32
++
++// TEMPORARY DIAGNOSTICS for the Alt-wheel investigation (stage 2 example
++// ports). Enabled by DFX2_WIN32_TRACE=1; removed before the return.
++
++import (
++	"fmt"
++	"os"
++	"time"
++)
++
++const (
++	wmCancelMode    = 0x001f
++	wmSysKeyDown    = 0x0104
++	wmSysKeyUp      = 0x0105
++	wmSysChar       = 0x0106
++	wmInitMenu      = 0x0116
++	wmInitMenuPopup = 0x0117
++	wmMenuSelect    = 0x011f
++	wmMenuChar      = 0x0120
++	wmEnterIdle     = 0x0121
++	wmEnterMenuLoop = 0x0211
++	wmExitMenuLoop  = 0x0212
++	wmUninitMenuPop = 0x0125
++)
++
++var traceEnabled = os.Getenv("DFX2_WIN32_TRACE") != ""
++
++var traceNames = map[uintptr]string{
++	wmCancelMode: "WM_CANCELMODE", wmSysKeyDown: "WM_SYSKEYDOWN", wmSysKeyUp: "WM_SYSKEYUP", wmSysChar: "WM_SYSCHAR",
++	wmSysCommand: "WM_SYSCOMMAND", wmInitMenu: "WM_INITMENU", wmInitMenuPopup: "WM_INITMENUPOPUP", wmMenuSelect: "WM_MENUSELECT",
++	wmMenuChar: "WM_MENUCHAR", wmEnterIdle: "WM_ENTERIDLE", wmEnterMenuLoop: "WM_ENTERMENULOOP", wmExitMenuLoop: "WM_EXITMENULOOP",
++	wmUninitMenuPop: "WM_UNINITMENUPOPUP", wmMouseWheel: "WM_MOUSEWHEEL", wmKeyDown: "WM_KEYDOWN", wmKeyUp: "WM_KEYUP",
++	wmCaptureChanged: "WM_CAPTURECHANGED", wmSetFocus: "WM_SETFOCUS", wmKillFocus: "WM_KILLFOCUS",
++}
++
++func traceStamp() string { return time.Now().Format("15:04:05.000") }
++
++// traceMessage logs selected messages on arrival at the window procedure.
++func traceMessage(w *window, msg, wp, lp uintptr) {
++	if !traceEnabled {
++		return
++	}
++	name, ok := traceNames[msg]
++	if !ok {
++		return
++	}
++	kind := "ordinary"
++	switch {
++	case w.dispatch:
++		return
++	case w.content:
++		kind = "drawn"
++	case w.browser:
++		kind = "browser"
++	}
++	fmt.Fprintf(os.Stderr, "trace %s %s %s hwnd=%x wp=%#x lp=%#x\n", traceStamp(), kind, name, w.hwnd, wp, lp)
++}
++
++// traceDefWindow brackets DefWindowProc for selected messages, so a modal
++// loop it runs shows as the time between the two lines.
++func traceDefWindow(w *window, msg, wp, lp uintptr, call func() uintptr) uintptr {
++	if !traceEnabled || w.dispatch {
++		return call()
++	}
++	name, ok := traceNames[msg]
++	if !ok || (msg != wmSysCommand && msg != wmSysKeyUp && msg != wmSysKeyDown && msg != wmSysChar && msg != wmKeyDown) {
++		return call()
++	}
++	fmt.Fprintf(os.Stderr, "trace %s   -> DefWindowProc %s wp=%#x lp=%#x\n", traceStamp(), name, wp, lp)
++	start := time.Now()
++	r := call()
++	fmt.Fprintf(os.Stderr, "trace %s   <- DefWindowProc %s returned %#x after %s\n", traceStamp(), name, r, time.Since(start).Round(time.Millisecond))
++	return r
++}
++
++// traceInput logs an input copy sent to the core.
++func traceInput(w *window, what string) {
++	if !traceEnabled {
++		return
++	}
++	fmt.Fprintf(os.Stderr, "trace %s   core <- %s hwnd=%x\n", traceStamp(), what, w.hwnd)
++}

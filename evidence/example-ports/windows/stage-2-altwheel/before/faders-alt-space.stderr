@@ -1,0 +1,45 @@
+trace 16:18:21.548 drawn WM_SETFOCUS hwnd=800280 wp=0x0 lp=0x0
+trace 16:18:22.450 drawn WM_SYSCOMMAND hwnd=800280 wp=0xf012 lp=0x11701d4
+trace 16:18:22.450   -> DefWindowProc WM_SYSCOMMAND wp=0xf012 lp=0x11701d4
+trace 16:18:22.450 drawn WM_CAPTURECHANGED hwnd=800280 wp=0x0 lp=0x0
+trace 16:18:22.451   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1ms
+trace 16:18:23.452 drawn WM_MOUSEWHEEL hwnd=800280 wp=0x780000 lp=0x1be011e
+trace 16:18:23.452   core <- wheel hwnd=800280
+trace 16:18:23.452 edit level 0.760
+trace 16:18:23.953 drawn WM_SYSKEYDOWN hwnd=800280 wp=0x12 lp=0x20000001
+trace 16:18:23.955   -> DefWindowProc WM_SYSKEYDOWN wp=0x12 lp=0x20000001
+trace 16:18:23.955   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:18:24.153 drawn WM_SYSKEYDOWN hwnd=800280 wp=0x20 lp=0x20000001
+trace 16:18:24.153   -> DefWindowProc WM_SYSKEYDOWN wp=0x20 lp=0x20000001
+trace 16:18:24.153   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:18:24.153 drawn WM_SYSCHAR hwnd=800280 wp=0x20 lp=0x20000001
+trace 16:18:24.153   -> DefWindowProc WM_SYSCHAR wp=0x20 lp=0x20000001
+trace 16:18:24.153 drawn WM_SYSCOMMAND hwnd=800280 wp=0xf100 lp=0x20
+trace 16:18:24.153   -> DefWindowProc WM_SYSCOMMAND wp=0xf100 lp=0x20
+trace 16:18:24.154 drawn WM_ENTERMENULOOP hwnd=800280 wp=0x0 lp=0x0
+trace 16:18:24.154 drawn WM_INITMENU hwnd=800280 wp=0x10259 lp=0x0
+trace 16:18:24.154 drawn WM_MENUSELECT hwnd=800280 wp=0x20900000 lp=0x10259
+trace 16:18:24.154 drawn WM_INITMENUPOPUP hwnd=800280 wp=0x1025b lp=0x10000
+trace 16:18:24.162 drawn WM_MENUSELECT hwnd=800280 wp=0x2083f120 lp=0x1025b
+trace 16:18:24.165 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.165 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.168 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.323 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.354 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.354 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.386 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:24.480 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0xa802f8
+trace 16:18:25.155 drawn WM_UNINITMENUPOPUP hwnd=800280 wp=0x1025b lp=0x20000000
+trace 16:18:25.155 drawn WM_MENUSELECT hwnd=800280 wp=0x20900000 lp=0x10259
+trace 16:18:25.156 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0x0
+trace 16:18:25.167 drawn WM_ENTERIDLE hwnd=800280 wp=0x2 lp=0x0
+trace 16:18:25.955 drawn WM_CAPTURECHANGED hwnd=800280 wp=0x0 lp=0x0
+trace 16:18:25.955 drawn WM_MENUSELECT hwnd=800280 wp=0xffff0000 lp=0x0
+trace 16:18:25.955 drawn WM_EXITMENULOOP hwnd=800280 wp=0x0 lp=0x0
+trace 16:18:25.956   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1.803s
+trace 16:18:25.956   <- DefWindowProc WM_SYSCHAR returned 0x0 after 1.803s
+trace 16:18:25.956 drawn WM_KEYUP hwnd=800280 wp=0x1b lp=0xc0000001
+trace 16:18:26.755 drawn WM_MOUSEWHEEL hwnd=800280 wp=0x780000 lp=0x1be011e
+trace 16:18:26.755   core <- wheel hwnd=800280
+trace 16:18:26.755 edit level 0.770
+trace 16:18:27.260 drawn WM_KILLFOCUS hwnd=800280 wp=0x0 lp=0x0

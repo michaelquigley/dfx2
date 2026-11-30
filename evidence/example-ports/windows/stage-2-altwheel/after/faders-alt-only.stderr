@@ -1,0 +1,26 @@
+trace 16:16:26.005 drawn WM_SETFOCUS hwnd=460276 wp=0x0 lp=0x0
+trace 16:16:26.887 drawn WM_SYSCOMMAND hwnd=460276 wp=0xf012 lp=0xaf016c
+trace 16:16:26.887   -> DefWindowProc WM_SYSCOMMAND wp=0xf012 lp=0xaf016c
+trace 16:16:26.888 drawn WM_CAPTURECHANGED hwnd=460276 wp=0x0 lp=0x0
+trace 16:16:26.888   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1ms
+trace 16:16:27.889 drawn WM_MOUSEWHEEL hwnd=460276 wp=0x780000 lp=0x15600b6
+trace 16:16:27.889   core <- wheel hwnd=460276
+trace 16:16:27.889 edit level 0.760
+trace 16:16:28.390 drawn WM_SYSKEYDOWN hwnd=460276 wp=0x12 lp=0x20000001
+trace 16:16:28.392   -> DefWindowProc WM_SYSKEYDOWN wp=0x12 lp=0x20000001
+trace 16:16:28.392   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:16:28.590 drawn WM_SYSKEYUP hwnd=460276 wp=0x12 lp=0xc0000001
+trace 16:16:28.590   -> DefWindowProc WM_SYSKEYUP wp=0x12 lp=0xc0000001
+trace 16:16:28.590 drawn WM_SYSCOMMAND hwnd=460276 wp=0xf100 lp=0x0
+trace 16:16:28.590   <- DefWindowProc WM_SYSKEYUP returned 0x0 after 0s
+trace 16:16:29.391 drawn WM_MOUSEWHEEL hwnd=460276 wp=0x780000 lp=0x15600b6
+trace 16:16:29.391   core <- wheel hwnd=460276
+trace 16:16:29.391 edit level 0.770
+trace 16:16:29.892 drawn WM_KEYDOWN hwnd=460276 wp=0x9 lp=0x1
+trace 16:16:29.893   core <- key hwnd=460276
+trace 16:16:29.893 drawn WM_KEYUP hwnd=460276 wp=0x9 lp=0xc0000001
+trace 16:16:29.893   core <- key hwnd=460276
+trace 16:16:30.392 drawn WM_MOUSEWHEEL hwnd=460276 wp=0x780000 lp=0x15600b6
+trace 16:16:30.392   core <- wheel hwnd=460276
+trace 16:16:30.392 edit level 0.780
+trace 16:16:30.896 drawn WM_KILLFOCUS hwnd=460276 wp=0x0 lp=0x0

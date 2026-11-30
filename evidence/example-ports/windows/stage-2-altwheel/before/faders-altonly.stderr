@@ -1,0 +1,30 @@
+trace 16:15:00.098 drawn WM_SETFOCUS hwnd=41d03b4 wp=0x0 lp=0x0
+trace 16:15:00.981 drawn WM_SYSCOMMAND hwnd=41d03b4 wp=0xf012 lp=0x470104
+trace 16:15:00.981   -> DefWindowProc WM_SYSCOMMAND wp=0xf012 lp=0x470104
+trace 16:15:00.981 drawn WM_CAPTURECHANGED hwnd=41d03b4 wp=0x0 lp=0x0
+trace 16:15:00.981   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1ms
+trace 16:15:01.982 drawn WM_MOUSEWHEEL hwnd=41d03b4 wp=0x780000 lp=0xee004e
+trace 16:15:01.982   core <- wheel hwnd=41d03b4
+trace 16:15:01.982 edit level 0.760
+trace 16:15:02.483 drawn WM_SYSKEYDOWN hwnd=41d03b4 wp=0x12 lp=0x20000001
+trace 16:15:02.485   -> DefWindowProc WM_SYSKEYDOWN wp=0x12 lp=0x20000001
+trace 16:15:02.485   <- DefWindowProc WM_SYSKEYDOWN returned 0x0 after 0s
+trace 16:15:02.683 drawn WM_SYSKEYUP hwnd=41d03b4 wp=0x12 lp=0xc0000001
+trace 16:15:02.683   -> DefWindowProc WM_SYSKEYUP wp=0x12 lp=0xc0000001
+trace 16:15:02.683 drawn WM_SYSCOMMAND hwnd=41d03b4 wp=0xf100 lp=0x0
+trace 16:15:02.683   -> DefWindowProc WM_SYSCOMMAND wp=0xf100 lp=0x0
+trace 16:15:02.683 drawn WM_ENTERMENULOOP hwnd=41d03b4 wp=0x0 lp=0x0
+trace 16:15:02.683 drawn WM_INITMENU hwnd=41d03b4 wp=0x10259 lp=0x0
+trace 16:15:02.683 drawn WM_MENUSELECT hwnd=41d03b4 wp=0x20900000 lp=0x10259
+trace 16:15:02.684 drawn WM_ENTERIDLE hwnd=41d03b4 wp=0x2 lp=0x0
+trace 16:15:02.684 drawn WM_ENTERIDLE hwnd=41d03b4 wp=0x2 lp=0x0
+trace 16:15:03.985 drawn WM_CAPTURECHANGED hwnd=41d03b4 wp=0x0 lp=0x0
+trace 16:15:03.985 drawn WM_MENUSELECT hwnd=41d03b4 wp=0xffff0000 lp=0x0
+trace 16:15:03.985 drawn WM_EXITMENULOOP hwnd=41d03b4 wp=0x0 lp=0x0
+trace 16:15:03.985   <- DefWindowProc WM_SYSCOMMAND returned 0x0 after 1.302s
+trace 16:15:03.985   <- DefWindowProc WM_SYSKEYUP returned 0x0 after 1.302s
+trace 16:15:03.985 drawn WM_KEYUP hwnd=41d03b4 wp=0x9 lp=0xc0000001
+trace 16:15:04.485 drawn WM_MOUSEWHEEL hwnd=41d03b4 wp=0x780000 lp=0xee004e
+trace 16:15:04.485   core <- wheel hwnd=41d03b4
+trace 16:15:04.486 edit level 0.770
+trace 16:15:04.988 drawn WM_KILLFOCUS hwnd=41d03b4 wp=0x0 lp=0x0

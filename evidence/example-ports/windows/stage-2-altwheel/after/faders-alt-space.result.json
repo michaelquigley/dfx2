@@ -1,0 +1,123 @@
+{
+ "example": "C:/Cygwin64/tmp/dfx2-faders-trace.exe",
+ "args": null,
+ "sequence": "alt-space",
+ "trace": true,
+ "window": "0xeb0312 \"Faders\"",
+ "foreground": true,
+ "hover_logical": [
+  18,
+  155
+ ],
+ "steps": [
+  {
+   "name": "plain-1 (wheel up)",
+   "at": "16:18:17.482"
+  },
+  {
+   "name": "alt-down",
+   "at": "16:18:17.982"
+  },
+  {
+   "name": "space (Alt held)",
+   "at": "16:18:18.183"
+  },
+  {
+   "name": "alt-up",
+   "at": "16:18:18.384"
+  },
+  {
+   "name": "escape-1 (closes the popup)",
+   "at": "16:18:19.184"
+  },
+  {
+   "name": "escape-2 (ends the menu mode)",
+   "at": "16:18:19.985"
+  },
+  {
+   "name": "plain-2 (wheel up after the system menu closed)",
+   "at": "16:18:20.786"
+  },
+  {
+   "name": "close",
+   "at": "16:18:21.286"
+  }
+ ],
+ "exit_code": 0,
+ "per_step": [
+  {
+   "at": "16:18:17.482",
+   "edits": 1,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-1 (wheel up)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 1
+  },
+  {
+   "at": "16:18:17.982",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-down",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:18:18.183",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 1,
+   "step": "space (Alt held)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:18:18.384",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-up",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:18:19.184",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "escape-1 (closes the popup)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:18:19.985",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "escape-2 (ends the menu mode)",
+   "syscommand_returns": 1,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "16:18:20.786",
+   "edits": 1,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-2 (wheel up after the system menu closed)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 1
+  },
+  {
+   "at": "16:18:21.286",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "close",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  }
+ ],
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-11-30T16:18:15-05:00"
+}

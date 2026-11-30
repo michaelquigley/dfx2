@@ -1,0 +1,11 @@
+driver 16:18:21.515 started pid 10036: C:/Cygwin64/tmp/dfx2-faders-before.exe 
+driver 16:18:22.951 window 0x800280 "Faders" dpi 96 foreground=true; hover at client (18,155) = screen (286,446)
+driver 16:18:23.451 step plain-1 (wheel up)
+driver 16:18:23.952 step alt-down
+driver 16:18:24.153 step space (Alt held)
+driver 16:18:24.354 step alt-up
+driver 16:18:25.154 step escape-1 (closes the popup)
+driver 16:18:25.955 step escape-2 (ends the menu mode)
+driver 16:18:26.755 step plain-2 (wheel up after the system menu closed)
+driver 16:18:27.256 step close (WM_CLOSE)
+driver 16:18:27.278 exit code 0

@@ -1,0 +1,14 @@
+driver 16:19:44.884 started pid 7360: C:/Cygwin64/tmp/dfx2-mixer.exe -controls -paused
+driver 16:19:46.294 window 0x4503ea "dfx2 mixer B" dpi 96 foreground=true; hover at client (34,96) = screen (172,257)
+driver 16:19:46.795 step plain-1 (wheel up)
+driver 16:19:47.295 step alt-down
+driver 16:19:47.496 step alt-wheel (wheel up, Alt held)
+driver 16:19:47.696 step alt-up
+driver 16:19:48.497 step plain-2 (wheel up after Alt release)
+driver 16:19:48.997 step plain-3 (wheel down after Alt release)
+driver 16:19:49.498 step tab-1
+driver 16:19:49.998 step plain-4 (wheel up after first Tab)
+driver 16:19:50.501 step tab-2
+driver 16:19:51.002 step plain-5 (wheel up after second Tab)
+driver 16:19:51.502 step close (console quit)
+driver 16:19:51.533 exit code 0

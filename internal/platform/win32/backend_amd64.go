@@ -321,6 +321,16 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 			// The shell took keyboard focus: the attachment moves it into the engine.
 			b.sink(platform.Event{Kind: platform.InputReceived, Window: w.id, Input: platform.Input{Kind: platform.FocusGained}})
 		}
+	case wmSysCommand:
+		// Releasing Alt on its own makes DefWindowProc send SC_KEYMENU with
+		// no character. A drawn window has no menu bar, so DefWindowProc's
+		// reply would be an invisible keyboard menu mode: a modal loop that
+		// swallows wheel messages and the next Tab until a key ends it.
+		// Decline that one command. The system menu (Alt+Space carries the
+		// space), closing and every other system command go through.
+		if w.content && wp&0xfff0 == scKeyMenu && lp == 0 {
+			return 0
+		}
 	case wmEnterSizeMove:
 		b.enterSizeMove(w)
 	case wmExitSizeMove:
