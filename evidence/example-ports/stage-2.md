@@ -1,6 +1,6 @@
 # Example ports stage 2: fader gallery and wheel input
 
-Stage 2 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `4c1d62d`, built from the stage 1 acceptance tree (`ea1a7f8` plus the closeout edits). Built behavior is in [ui.md](../../docs/current/ui.md). It implements the wheel policy Michael approved on 2026-11-30, unchanged. Michael’s Linux hands-on audition found an unwanted click-to-jump behavior. The thumb-only correction is implemented, its affected checks pass, and Michael approved its feel on 2026-11-30. Confirmatory Terminus `bc230c99554c` is clean with its one documentation advisory now addressed; The Windows Alt/menu fix has returned as `51333b3`; its Linux return review is recorded below. Stage acceptance remains pending.
+Stage 2 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `4c1d62d`, built from the stage 1 acceptance tree (`ea1a7f8` plus the closeout edits). Built behavior is in [ui.md](../../docs/current/ui.md). It implements the wheel policy Michael approved on 2026-11-30, unchanged. Michael’s Linux hands-on audition found an unwanted click-to-jump behavior. The thumb-only correction is implemented, its affected checks pass, and Michael approved its feel on 2026-11-30. Confirmatory Terminus `bc230c99554c` is clean with its one documentation advisory now addressed; The Windows Alt/menu fix has returned as `51333b3`; its Linux return review is recorded below. Michael accepted stage 2 on 2026-11-30, after the Linux and Windows auditions and the Alt/menu fix, with the limits and deferrals recorded here.
 
 Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Every build, test and vet uses `CGO_ENABLED=0`.
 
@@ -77,7 +77,7 @@ Terminus `5ebcac930536` (on the tree before the handle colors changed) is not cl
 
 ## Review status
 
-Latest review `bc230c99554c`, covering the thumb-only correction, is **clean** with its one documentation advisory now addressed (see the final section). Earlier reviews `5ebcac930536` and `cd62a405e014` remain not clean with explicit dispositions; their deferred findings stay deferred. Michael’s Linux manual recheck passed. Windows native validation and stage acceptance remain pending.
+Latest review `bc230c99554c`, covering the thumb-only correction, is **clean** with its one documentation advisory now addressed (see the final section). Earlier reviews `5ebcac930536` and `cd62a405e014` remain not clean with explicit dispositions; their deferred findings stay deferred. Michael’s Linux manual recheck passed. The Windows return and its reviews are recorded below; Michael accepted the stage on 2026-11-30.
 
 Confirmatory Terminus `cd62a405e014`, on the tree with the three fixes above, is not clean, with three findings:
 
