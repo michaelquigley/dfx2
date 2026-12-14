@@ -170,6 +170,10 @@ type window struct {
 	surface                     uintptr
 	surfaceWidth, surfaceHeight int
 	reported                    platform.Surface
+	// Shortcut keys: whether actions are attached, and the hardware keycodes
+	// held down, because a GTK key press carries no repeat flag.
+	actions bool
+	held    map[uint16]bool
 
 	// Browser shells: the toplevel is the parent container a browser
 	// attachment fills. The backend draws nothing in it.
@@ -183,6 +187,7 @@ type Backend struct {
 	sink              func(platform.Event)
 	owner             int
 	context, token    uintptr
+	keymap            uintptr // the default display's keymap, for shortcut translation
 	windows           map[platform.ID]*window
 	retired           []platform.ID // backend refs released after native callbacks return
 	source            uint32
@@ -210,6 +215,9 @@ func (b *Backend) Open(sink func(platform.Event)) error {
 		return errors.New("GTK default main context is owned by another thread")
 	}
 	installCallbacks()
+	if display := n.displayDefault(); display != 0 {
+		b.keymap = n.keymapFor(display)
+	}
 	b.owner = syscall.Gettid()
 	b.context, b.sink = context, sink
 	b.windows = make(map[platform.ID]*window)
@@ -460,13 +468,19 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 	case gdkKeyPress, gdkKeyRelease:
 		var keyval uint32
 		n.eventKeyval(event, &keyval)
-		key, ok := gdkKeys[keyval]
-		if !ok {
-			return 0
-		}
-		in.Key, in.Kind = key, platform.KeyUp
+		in.Key = gdkKeys[keyval]
+		in.Kind = platform.KeyUp
 		if kind == gdkKeyPress {
 			in.Kind = platform.KeyDown
+			in.Repeat = b.hold(w, event, true)
+			if w.actions {
+				in.Chord = b.gdkChord(event, keyval, state)
+			}
+		} else {
+			b.hold(w, event, false)
+		}
+		if in.Key == 0 && in.Chord.Key == 0 {
+			return 0 // every other key keeps its native meaning and requests no frame
 		}
 	case gdkScroll:
 		if in.Scroll = gdkScrollAmount(event); in.Scroll == 0 {
@@ -530,6 +544,37 @@ func gdkButton(button uint32) platform.Button {
 	return 0
 }
 
+// hold tracks held hardware keycodes and reports whether a press repeats a
+// key already held: GTK synthesizes held-key repeats as presses without
+// releases. Focus loss forgets every hold, because the releases go elsewhere.
+func (b *Backend) hold(w *window, event uintptr, down bool) bool {
+	var keycode uint16
+	if n.eventKeycode(event, &keycode) == 0 {
+		return false
+	}
+	if !down {
+		delete(w.held, keycode)
+		return false
+	}
+	if w.held == nil {
+		w.held = make(map[uint16]bool)
+	}
+	repeat := w.held[keycode]
+	w.held[keycode] = true
+	return repeat
+}
+
+// SetActionKeys starts or stops delivering the shortcut key family. Without
+// actions those keys keep their native meaning, as before actions existed.
+func (b *Backend) SetActionKeys(id platform.ID, on bool) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if w := b.windows[id]; w != nil && w.area != 0 {
+		w.actions = on
+	}
+	return nil
+}
+
 // inputEdge reports a focus change or a lost grab.
 func (b *Backend) inputEdge(id platform.ID, kind platform.InputKind) {
 	b.mu.Lock()
@@ -537,6 +582,9 @@ func (b *Backend) inputEdge(id platform.ID, kind platform.InputKind) {
 	b.mu.Unlock()
 	if w == nil || w.closing || w.destroyed {
 		return
+	}
+	if kind == platform.FocusLost {
+		w.held = nil
 	}
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: kind}})
 }

@@ -19,7 +19,7 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"/usr/include/gtk-3.0/gtk/gtkmain.h", "/usr/include/gtk-3.0/gtk/gtkwindow.h", "/usr/include/gtk-3.0/gtk/gtkwidget.h",
 		"/usr/include/glib-2.0/glib/gmain.h", "/usr/include/glib-2.0/gobject/gsignal.h", "/usr/include/glib-2.0/gobject/gobject.h",
 		"/usr/include/gtk-3.0/gtk/gtkdrawingarea.h", "/usr/include/gtk-3.0/gtk/gtkcontainer.h", "/usr/include/gtk-3.0/gdk/gdkwindow.h",
-		"/usr/include/gtk-3.0/gdk/gdkevents.h",
+		"/usr/include/gtk-3.0/gdk/gdkevents.h", "/usr/include/gtk-3.0/gdk/gdkkeys.h", "/usr/include/gtk-3.0/gdk/gdkdisplay.h",
 		"/usr/include/cairo/cairo.h",
 	}
 	var corpus strings.Builder
@@ -58,6 +58,8 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"gdk_event_get_keyval": n.eventKeyval, "gdk_event_get_state": n.eventState,
 		"gdk_event_get_scroll_direction": n.eventScrollDirection, "gdk_event_get_scroll_deltas": n.eventScrollDeltas,
 		"gdk_event_get_pointer_emulated": n.eventEmulated,
+		"gdk_event_get_keycode":          n.eventKeycode, "gdk_display_get_default": n.displayDefault,
+		"gdk_keymap_get_for_display": n.keymapFor, "gdk_keymap_translate_keyboard_state": n.translateKey,
 	}
 	stripName := regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\s*$`)
 	for name, binding := range bindings {
@@ -101,7 +103,7 @@ func matchesC(ctype string, kind reflect.Kind) bool {
 	switch ctype {
 	case "int", "gint", "gboolean", "GtkWindowType", "GConnectFlags", "cairo_format_t", "cairo_status_t", "GdkEventType":
 		return kind == reflect.Int32
-	case "guint", "GdkWindowState":
+	case "guint", "GdkWindowState", "GdkModifierType":
 		return kind == reflect.Uint32
 	case "double":
 		return kind == reflect.Float64

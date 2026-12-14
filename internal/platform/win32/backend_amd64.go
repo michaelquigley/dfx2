@@ -32,12 +32,16 @@ type window struct {
 	content, shown, minimized bool
 	// Browser shells: the HWND is the parent a browser attachment fills. The
 	// backend draws nothing in it and delivers it no input but focus.
-	browser     bool
-	captured    bool // this window holds native pointer capture for a left press
-	reported    platform.Surface
-	image       retained
-	unfreed     [][]byte // allocations whose free failed; retirement waits for them
-	cleanupErrs []error  // each failed free's first error, kept for the acknowledgment
+	browser  bool
+	captured bool // this window holds native pointer capture for a left press
+	// Shortcuts: whether actions are attached, whether the window has keyboard
+	// focus, and the physical keys whose system-key gesture was claimed.
+	actions, focused bool
+	claims           map[uint32]bool
+	reported         platform.Surface
+	image            retained
+	unfreed          [][]byte // allocations whose free failed; retirement waits for them
+	cleanupErrs      []error  // each failed free's first error, kept for the acknowledgment
 }
 
 // Backend owns the message-only dispatch window until appcore authorizes
@@ -63,6 +67,10 @@ type Backend struct {
 	presents, paints, paintFailures   uint64
 	modal                             modalState
 	cleanup                           cleanupState
+	keys                              keyLayout // shortcut symbols under the current keyboard layout
+	// traceKeys, when set by a test, sees every keyboard message a pump path
+	// retrieves, labeled by that path, and whether it was translated.
+	traceKeys func(via string, m message, translated bool)
 }
 
 func text(s string) ([]uint16, error) {
@@ -313,7 +321,7 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 			return 0
 		}
 	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmRButtonDown, wmRButtonUp, wmMButtonDown, wmMButtonUp, wmMouseWheel,
-		wmKeyDown, wmKeyUp, wmSetFocus, wmKillFocus, wmCaptureChanged:
+		wmKeyDown, wmKeyUp, wmSysKeyDown, wmSysKeyUp, wmSysChar, wmSysDeadChar, wmSetFocus, wmKillFocus, wmCaptureChanged:
 		if w.content && !w.closing && !w.destroyed && b.input(w, msg, wp, lp) {
 			return 0
 		}
@@ -455,7 +463,7 @@ func (b *Backend) deliverReady() bool {
 				b.mu.Unlock()
 				break
 			}
-			b.api.dispatch(&m)
+			b.dispatchMessage(&m, "pre-dispatch")
 		}
 	}
 	return b.deliver(false)
@@ -517,7 +525,7 @@ func (b *Backend) Pump() error {
 		if result == 0 {
 			return fmt.Errorf("unexpected WM_QUIT (code %d) before terminal cleanup", m.wparam)
 		}
-		b.api.dispatch(&m)
+		b.dispatchMessage(&m, "pump")
 		if err := b.takeError(); err != nil {
 			return err
 		}

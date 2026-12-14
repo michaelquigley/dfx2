@@ -51,6 +51,12 @@ type native struct {
 	eventButton func(uintptr, *uint32) int32
 	eventKeyval func(uintptr, *uint32) int32
 	eventState  func(uintptr, *uint32) int32
+	// Shortcut keys: the hardware keycode, and the keymap that translates it
+	// with lock modifiers removed.
+	eventKeycode   func(uintptr, *uint16) int32
+	displayDefault func() uintptr
+	keymapFor      func(uintptr) uintptr
+	translateKey   func(keymap uintptr, keycode, state uint32, group int32, keyval *uint32, effective, level *int32, consumed *uint32) int32
 	// Scroll events: direction, smooth deltas, and whether GDK emulated a
 	// discrete step from smooth input it also delivers.
 	eventScrollDirection func(uintptr, *uint32) int32
@@ -115,6 +121,8 @@ func load() error {
 				"gdk_event_get_button": &n.eventButton, "gdk_event_get_keyval": &n.eventKeyval,
 				"gdk_event_get_state": &n.eventState, "gdk_event_get_scroll_direction": &n.eventScrollDirection,
 				"gdk_event_get_scroll_deltas": &n.eventScrollDeltas, "gdk_event_get_pointer_emulated": &n.eventEmulated,
+				"gdk_event_get_keycode": &n.eventKeycode, "gdk_display_get_default": &n.displayDefault,
+				"gdk_keymap_get_for_display": &n.keymapFor, "gdk_keymap_translate_keyboard_state": &n.translateKey,
 			}},
 			{"libcairo.so.2", map[string]any{
 				"cairo_image_surface_create": &n.imageSurfaceCreate, "cairo_image_surface_get_data": &n.imageSurfaceData,

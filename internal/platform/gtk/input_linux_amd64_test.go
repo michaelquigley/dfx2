@@ -11,11 +11,12 @@ import (
 // nativeEvent stands in for a GdkEvent read through GDK's accessors. Event
 // addresses are handed out by index, so nothing depends on struct layout.
 type nativeEvent struct {
-	kind   int32
-	x, y   float64
-	button uint32
-	keyval uint32
-	state  uint32
+	kind    int32
+	x, y    float64
+	button  uint32
+	keyval  uint32
+	state   uint32
+	keycode uint16
 	// Scroll: a discrete direction, or smooth deltas when smooth is set.
 	direction        uint32
 	smooth, emulated bool
@@ -30,6 +31,7 @@ func installEvents(t *testing.T, events ...nativeEvent) []uintptr {
 	n.eventButton = func(e uintptr, button *uint32) int32 { *button = at(e).button; return 1 }
 	n.eventKeyval = func(e uintptr, keyval *uint32) int32 { *keyval = at(e).keyval; return 1 }
 	n.eventState = func(e uintptr, state *uint32) int32 { *state = at(e).state; return 1 }
+	n.eventKeycode = func(e uintptr, keycode *uint16) int32 { *keycode = at(e).keycode; return 1 }
 	n.eventScrollDirection = func(e uintptr, direction *uint32) int32 {
 		if at(e).smooth {
 			return 0

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"fmt"
 	"image"
 	"math"
@@ -29,6 +30,7 @@ var (
 	faderBorder   = render.Mix(background, foreground, 0.18) // dfx's handle: a border just above its track-colored body
 	faderPressed  = render.Mix(background, accent, 0.35)
 	buttonPressed = render.Mix(background, accent, 0.55)
+	regionFace    = render.Mix(background, foreground, 0.05) // an action region's panel
 	meterZones    = []struct {
 		to    float64
 		color render.Color
@@ -58,6 +60,16 @@ type content struct {
 	releaseCapture            bool  // this frame ended a gesture without a button-up edge
 	hits                      []hit // the last completed layout's controls, in recorded order
 	hitScale                  float64
+
+	// Actions: the window's registry, the last completed layout's regions in
+	// recorded order (parents first), the region whose background has focus,
+	// whether this frame ran a handler, and the window's lifetime, checked
+	// after one.
+	fallback    *ActionRegistry
+	regions     []regionHit
+	regionFocus string
+	invoked     bool
+	window      context.Context
 }
 
 func newContent(draw func(*Frame)) *content {
@@ -74,6 +86,7 @@ type scene struct {
 	items    []item
 	rects    []image.Rectangle // physical pixels, parallel to items
 	hits     []hit
+	regions  []regionHit
 	commands []command
 	animate  bool
 }
@@ -109,10 +122,14 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		}
 		c.text = text.NewSystem(engine, c.budget)
 	}
-	c.releaseCapture = false
+	c.releaseCapture, c.invoked = false, false
 	consumed := c.advance(req.Input, req.InputLost)
+	if c.invoked && c.window != nil && c.window.Err() != nil {
+		// The handler closed the window or quit: no view, nothing to present.
+		return appcore.FrameResult{Consumed: consumed, ReleaseCapture: c.releaseCapture}, nil
+	}
 	root := &node{item: -1, main: axisY, layout: Layout{Padding: padding, Gap: gap}}
-	f := &Frame{c: c, now: req.Now, keys: make(map[string]bool), root: root, current: root}
+	f := &Frame{c: c, now: req.Now, keys: make(map[string]bool), regions: make(map[string]bool), root: root, current: root}
 	for _, m := range c.meters {
 		m.seen = false
 	}
@@ -125,6 +142,9 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		c.draw(f)
 	}()
 	c.activated = "" // an activation whose button left the view is never reported
+	if !f.regions[c.regionFocus] {
+		c.regionFocus = "" // a removed region keeps no focus; reintroducing it starts fresh
+	}
 	c.prune()
 	c.text.BeginFrame()
 	defer c.text.EndFrame()
@@ -147,13 +167,14 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		return appcore.FrameResult{}, err
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
-	c.hits, c.hitScale = s.hits, req.Surface.Scale
+	c.hits, c.regions, c.hitScale = s.hits, s.regions, req.Surface.Scale
 	if c.spaceHeld != "" && c.keyboardControl(c.spaceHeld) == nil {
 		// Clipping cancels the armed gesture, but keep spaceDown so a repeat
 		// cannot rearm it if a later layout makes the control visible again.
 		c.spaceHeld = ""
 	}
-	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed, ReleaseCapture: c.releaseCapture}, nil
+	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed,
+		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys()}, nil
 }
 
 // prune discards the state of every key this view left out; reintroducing the
@@ -192,6 +213,7 @@ func (c *content) Release() {
 	c.canvas.Release()
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
 	c.deferredWheel = nil
+	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
 // layout solves the recorded tree against the surface and emits draw commands
@@ -206,29 +228,36 @@ func (c *content) layout(f *Frame, width, height int, scale float64) (*scene, er
 	s.commands = append(s.commands, command{op: opClear, color: background})
 	surface := image.Rect(0, 0, width, height)
 	for _, child := range f.root.children {
-		c.emit(s, sv, child, image.Point{}, surface)
+		c.emit(s, sv, child, image.Point{}, surface, -1)
 	}
+	s.commands = append(s.commands, sv.regionCommands(s)...)
 	return s, nil
 }
 
 // emit places a node under its parent and records its commands. Every container
 // and widget clips to its own rectangle, so overflow never paints over a
 // neighbour; what a clip hides cannot be pressed either.
-func (c *content) emit(s *scene, sv *solver, n *node, origin image.Point, clip image.Rectangle) {
+// region is the innermost enclosing action region's index in s.regions, or -1.
+func (c *content) emit(s *scene, sv *solver, n *node, origin image.Point, clip image.Rectangle, region int) {
 	at := origin.Add(image.Pt(n.pos[axisX], n.pos[axisY]))
 	r := image.Rectangle{Min: at, Max: at.Add(image.Pt(n.size[axisX], n.size[axisY]))}
 	visible := r.Intersect(clip)
 	s.commands = append(s.commands, command{op: opClip, rect: r})
+	if n.region != nil {
+		s.regions = append(s.regions, regionHit{path: n.region.path, actions: n.region.actions, rect: r, visible: visible, parent: region})
+		region = len(s.regions) - 1
+		s.commands = append(s.commands, command{op: opFill, rect: r, color: regionFace})
+	}
 	if n.item < 0 {
 		for _, child := range n.children {
-			c.emit(s, sv, child, at, visible)
+			c.emit(s, sv, child, at, visible, region)
 		}
 	} else {
 		it := &s.items[n.item]
 		s.rects[n.item] = r
 		s.commands = append(s.commands, sv.widget(it, n, r)...)
 		if it.role.interactive() {
-			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible})
+			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, region: region})
 		}
 	}
 	s.commands = append(s.commands, command{op: opUnclip})

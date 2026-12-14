@@ -47,6 +47,9 @@ type FrameResult struct {
 	// ReleaseCapture asks the backend to end native pointer capture, because a
 	// gesture ended without a button-up edge.
 	ReleaseCapture bool
+	// ActionKeys reports whether actions are attached after this frame, so the
+	// backend delivers shortcut keys; see platform.Backend.SetActionKeys.
+	ActionKeys bool
 }
 
 // inputLimit bounds one window's queued input. Overflow cancels rather than
@@ -66,6 +69,7 @@ type attachment struct {
 	inputLent            int    // leading input events lent to the frame in progress
 	inputLost            bool   // overflow discarded events since the last frame
 	overflows, logged    uint64 // overflows, and how many the supervisor has reported
+	actionKeys           bool   // what the backend was last told by SetActionKeys
 }
 
 // OpenContent creates a window whose drawing surface is owned by content.
@@ -96,6 +100,65 @@ func Invalidate(w *Window) error {
 	// waking; visibility or render completion reschedules it.
 	if a.frameDueLocked(w, a.clock.Now()) {
 		a.notifyLocked()
+	}
+	return nil
+}
+
+// CheckContentCall reports whether a UI-thread content operation may run now:
+// ErrWrongThread off the UI thread, ErrClosed once the window is closing.
+func CheckContentCall(w *Window) error {
+	a := w.app
+	if !a.backend.IsOwner() {
+		return ErrWrongThread
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if w.state >= closing || w.ctx.Err() != nil {
+		return ErrClosed
+	}
+	return nil
+}
+
+// SetActionKeys tells the backend whether a drawn window has actions attached,
+// on the UI thread, before any input that depends on it. Unchanged state makes
+// no native call. A closing window returns ErrClosed; a native failure is
+// returned and fails the application, as SetTitle's does.
+func SetActionKeys(w *Window, on bool) error {
+	a := w.app
+	if !a.backend.IsOwner() {
+		return ErrWrongThread
+	}
+	err := a.setActionKeys(w, on)
+	if err != nil && !errors.Is(err, ErrClosed) {
+		a.mu.Lock()
+		a.failLocked(err)
+		a.notifyLocked()
+		a.mu.Unlock()
+	}
+	return err
+}
+
+// setActionKeys forwards a change of action attachment to the backend, on the
+// UI thread and outside the mutex, without latching a failure itself.
+func (a *App) setActionKeys(w *Window, on bool) error {
+	a.mu.Lock()
+	at := w.attachment
+	if at == nil {
+		a.mu.Unlock()
+		return errors.New("dfx2 actions: window has no UI content")
+	}
+	if w.state >= closing || w.ctx.Err() != nil {
+		a.mu.Unlock()
+		return ErrClosed
+	}
+	changed := at.actionKeys != on
+	at.actionKeys = on
+	a.mu.Unlock()
+	if !changed {
+		return nil
+	}
+	if err := a.backend.SetActionKeys(w.id, on); err != nil {
+		return fmt.Errorf("dfx2 actions: %w", err)
 	}
 	return nil
 }
@@ -284,6 +347,12 @@ func (a *App) frame(w *Window) {
 		if present {
 			if perr := a.backend.Present(w.id, result.Image); perr != nil {
 				err = fmt.Errorf("present: %w", perr)
+			}
+		}
+		if err == nil {
+			// The last completed layout decides which actions are attached.
+			if kerr := a.setActionKeys(w, result.ActionKeys); kerr != nil && !errors.Is(kerr, ErrClosed) {
+				err = kerr
 			}
 		}
 		if err == nil && result.ReleaseCapture {

@@ -29,7 +29,7 @@ func (f *systemModel) loop() {
 		if empty {
 			return
 		}
-		f.api.dispatch(&m)
+		f.api.dispatch(&m, true)
 	}
 }
 
@@ -48,7 +48,7 @@ func (f *systemModel) armed(t *testing.T) uintptr {
 func (f *systemModel) fire(t *testing.T) {
 	t.Helper()
 	id := f.armed(t)
-	f.api.dispatch(&message{hwnd: f.b.application.hwnd, id: wmTimer, wparam: id})
+	f.api.dispatch(&message{hwnd: f.b.application.hwnd, id: wmTimer, wparam: id}, true)
 	if _, still := f.timers[id]; still {
 		t.Fatal("one-shot timer survived its handler")
 	}
@@ -194,14 +194,14 @@ func TestPumpServicingThatEntersTheLoopDoesNotRepeatASpentWake(t *testing.T) {
 	// Pump's bounded servicing dispatches a nonclient press whose DefWindowProc
 	// runs the whole loop, inside which the timer spends the latched wake.
 	dispatch := f.api.dispatch
-	f.api.dispatch = func(m *message) {
+	f.api.dispatch = func(m *message, translate bool) {
 		if m.id == wmNCMouseFirst {
 			f.enter(w)
 			f.fire(t)
 			f.exit(w)
 			return
 		}
-		dispatch(m)
+		dispatch(m, translate)
 	}
 	f.enqueue(message{hwnd: w.hwnd, id: wmNCMouseFirst})
 	var woke bool
@@ -231,7 +231,7 @@ func TestLateTimerMessagesAreIgnored(t *testing.T) {
 	stale := f.armed(t)
 	f.exit(w)
 	late := message{hwnd: b.application.hwnd, id: wmTimer, wparam: stale}
-	f.api.dispatch(&late) // KillTimer does not remove a message already queued
+	f.api.dispatch(&late, true) // KillTimer does not remove a message already queued
 	if *turns != 0 || b.Counters().ModalRefusals != 0 {
 		t.Fatalf("late timer after exit: turns %d", *turns)
 	}
@@ -240,12 +240,12 @@ func TestLateTimerMessagesAreIgnored(t *testing.T) {
 	if current == stale {
 		t.Fatal("timer identity reused")
 	}
-	f.api.dispatch(&late)
+	f.api.dispatch(&late, true)
 	if *turns != 0 || f.armed(t) != current {
 		t.Fatalf("stale message consumed the live timer: turns %d", *turns)
 	}
 	f.fire(t)
-	f.api.dispatch(&message{hwnd: b.application.hwnd, id: wmTimer, wparam: current}) // duplicate
+	f.api.dispatch(&message{hwnd: b.application.hwnd, id: wmTimer, wparam: current}, true) // duplicate
 	if *turns != 1 {
 		t.Fatalf("turns %d", *turns)
 	}
@@ -253,7 +253,7 @@ func TestLateTimerMessagesAreIgnored(t *testing.T) {
 	if err := b.Destroy(7); err != nil {
 		t.Fatal(err)
 	}
-	f.api.dispatch(&late) // a late timer cannot resurrect anything about a dead window
+	f.api.dispatch(&late, true) // a late timer cannot resurrect anything about a dead window
 	if *turns != 1 {
 		t.Fatalf("turns %d", *turns)
 	}

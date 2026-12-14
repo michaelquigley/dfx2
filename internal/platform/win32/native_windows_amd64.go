@@ -45,7 +45,8 @@ func systemAPI() (*native, error) {
 				"GetDpiForWindow", "AdjustWindowRectExForDpi", "SetProcessDpiAwarenessContext",
 				"GetThreadDpiAwarenessContext", "GetAwarenessFromDpiAwarenessContext",
 				"BeginPaint", "EndPaint", "InvalidateRect", "FillRect", "SetTimer", "KillTimer",
-				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient"}},
+				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient",
+				"GetKeyboardLayout", "VkKeyScanExW", "MapVirtualKeyExW"}},
 			{kernel, []string{"GetCurrentThreadId", "GetModuleHandleW", "SetLastError", "RtlMoveMemory", "VirtualAlloc", "VirtualFree"}},
 			{gdi, []string{"SetDIBitsToDevice", "GetStockObject"}},
 		} {
@@ -146,8 +147,10 @@ func systemAPI() (*native, error) {
 			r, _, _ := proc["PeekMessageW"].Call(uintptr(unsafe.Pointer(m)), hwnd, uintptr(min), uintptr(max), 1) // PM_REMOVE
 			return int32(r) != 0
 		}
-		a.dispatch = func(m *message) {
-			proc["TranslateMessage"].Call(uintptr(unsafe.Pointer(m)))
+		a.dispatch = func(m *message, translate bool) {
+			if translate {
+				proc["TranslateMessage"].Call(uintptr(unsafe.Pointer(m)))
+			}
 			proc["DispatchMessageW"].Call(uintptr(unsafe.Pointer(m)))
 		}
 		a.postWake = func(hwnd uintptr) error {
@@ -274,6 +277,15 @@ func systemAPI() (*native, error) {
 				return callError("ScreenToClient", err)
 			}
 			return nil
+		}
+		a.keyboardLayout = func() uintptr { r, _, _ := proc["GetKeyboardLayout"].Call(0); return r } // this thread's layout
+		a.vkScan = func(char uint16, layout uintptr) int16 {
+			r, _, _ := proc["VkKeyScanExW"].Call(uintptr(char), layout)
+			return int16(r)
+		}
+		a.mapVirtualKey = func(code, mapType uint32, layout uintptr) uint32 {
+			r, _, _ := proc["MapVirtualKeyExW"].Call(uintptr(code), uintptr(mapType), layout)
+			return uint32(r)
 		}
 		// One process-lifetime callback for every window and every creation.
 		a.procedure = syscall.NewCallback(func(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {

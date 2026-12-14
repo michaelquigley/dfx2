@@ -54,6 +54,7 @@ type Backend struct {
 	released     bool
 	violations   []string
 	releases     map[platform.ID]int
+	actionKeys   map[platform.ID][]bool
 }
 
 func (b *Backend) Open(sink func(platform.Event)) error {
@@ -175,6 +176,24 @@ func (b *Backend) ReleaseCapture(id platform.ID) error {
 	}
 	b.releases[id]++
 	return b.ReleaseCaptureError
+}
+
+// SetActionKeys records each change of a window's shortcut key interest.
+func (b *Backend) SetActionKeys(id platform.ID, on bool) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.actionKeys == nil {
+		b.actionKeys = make(map[platform.ID][]bool)
+	}
+	b.actionKeys[id] = append(b.actionKeys[id], on)
+	return nil
+}
+
+// ActionKeys lists one window's SetActionKeys calls in order.
+func (b *Backend) ActionKeys(id platform.ID) []bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]bool(nil), b.actionKeys[id]...)
 }
 
 // CaptureReleases counts ReleaseCapture calls for one window.

@@ -29,6 +29,7 @@ import (
 // native resources.
 type Window struct {
 	w *dfx2.Window
+	c *content
 }
 
 // Open creates a content window on the UI thread. Creation follows
@@ -43,11 +44,32 @@ func Open(app *dfx2.App, options dfx2.WindowOptions, draw func(*Frame)) (*Window
 	if draw == nil {
 		return nil, errors.New("dfx2 ui.Open: nil draw function")
 	}
-	w, err := appcore.OpenContent(app, options, newContent(draw))
+	c := newContent(draw)
+	w, err := appcore.OpenContent(app, options, c)
 	if w == nil {
 		return nil, err
 	}
-	return &Window{w: w}, err
+	c.window = w.Context() // frames run in later dispatch turns, never during creation
+	return &Window{w: w, c: c}, err
+}
+
+// SetActions attaches actions as the window's fallback, replacing any
+// registry attached before; nil detaches it. A shortcut that no focused action
+// region handles tries these, so they serve the whole window. Shortcuts run
+// only in the window with native keyboard focus; one registry may serve
+// several windows. Handlers run on the UI thread, before the view evaluates,
+// and the window draws their result in the same frame. Attach the registry
+// during setup, after Open. SetActions requests a frame. It is a UI-thread
+// operation and returns dfx2.ErrClosed once the window is closing.
+func (w *Window) SetActions(actions *ActionRegistry) error {
+	if err := appcore.CheckContentCall(w.w); err != nil {
+		return err
+	}
+	w.c.fallback = actions
+	if err := appcore.SetActionKeys(w.w, w.c.actionKeys()); err != nil {
+		return err
+	}
+	return w.Invalidate()
 }
 
 // ErrUnsupportedContent reports a platform backend that cannot present UI

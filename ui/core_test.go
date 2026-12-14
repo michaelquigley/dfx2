@@ -51,7 +51,8 @@ func runCore(t *testing.T, draw func(*coreBench, *Frame)) *coreBench {
 			if err != nil {
 				return err
 			}
-			c.window = &Window{w: w}
+			content.window = w.Context()
+			c.window = &Window{w: w, c: content}
 			return nil
 		}, c.b)
 	}()

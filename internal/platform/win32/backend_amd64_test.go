@@ -323,7 +323,7 @@ func unopenedModel(t *testing.T) *systemModel {
 		}
 		return false
 	}
-	f.api.dispatch = func(m *message) {
+	f.api.dispatch = func(m *message, translate bool) {
 		switch m.id {
 		case wmPaint:
 			f.trace = append(f.trace, "paint")
@@ -484,7 +484,7 @@ func TestWakeInsideNativeCreationWaitsForPump(t *testing.T) {
 		if result, err := f.api.getMessage(&m); result != 1 || err != nil {
 			t.Fatalf("missing posted wake: %d %v", result, err)
 		}
-		f.api.dispatch(&m)
+		f.api.dispatch(&m, true)
 		if delivered != 0 {
 			t.Error("native creation delivered a public callback")
 		}

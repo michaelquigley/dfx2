@@ -57,6 +57,7 @@ const (
 	checkboxInset  = 3.0 // room for the focus ring, so it never covers the box
 	labelSize      = 14.0
 	focusRing      = 2.0
+	regionRing     = 1.0 // an action region's focus outline
 	checkboxStroke = 1.5
 	buttonPadX     = 12.0 // label inset, leaving room for the focus ring
 	buttonPadY     = 6.0
@@ -83,6 +84,7 @@ type node struct {
 	main       axis
 	layout     Layout
 	children   []*node
+	region     *regionMark // set for an ActionRegion's column
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
@@ -380,4 +382,5 @@ type hit struct {
 	path          string
 	role          role
 	rect, visible image.Rectangle
+	region        int // the innermost enclosing action region, or -1
 }

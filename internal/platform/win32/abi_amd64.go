@@ -21,6 +21,10 @@ const (
 	wmNCDestroy                   = 0x0082
 	wmKeyDown                     = 0x0100
 	wmKeyUp                       = 0x0101
+	wmSysKeyDown                  = 0x0104
+	wmSysKeyUp                    = 0x0105
+	wmSysChar                     = 0x0106
+	wmSysDeadChar                 = 0x0107
 	wmSysCommand                  = 0x0112
 	wmTimer                       = 0x0113
 	wmMouseMove                   = 0x0200
@@ -122,7 +126,9 @@ type native struct {
 	copyMemory  func(unsafe.Pointer, uintptr, uintptr)
 	getMessage  func(*message) (int32, error)
 	peekMessage func(*message, uintptr, uint32, uint32) bool
-	dispatch    func(*message)
+	// dispatch translates (TranslateMessage) only when asked, so a claimed
+	// Alt shortcut never generates the WM_SYSCHAR native menus act on.
+	dispatch    func(m *message, translate bool)
 	postWake    func(uintptr) error
 	setTitle    func(uintptr, *uint16) error
 	getDPI      func(uintptr) (uint32, error)
@@ -146,4 +152,11 @@ type native struct {
 	releaseCapture func() error
 	keyState       func(virtualKey int32) int16
 	screenToClient func(hwnd uintptr, p *point) error
+	// Shortcut symbols under the thread's keyboard layout: GetKeyboardLayout,
+	// VkKeyScanExW (-1 when the layout has no key for the character) and
+	// MapVirtualKeyExW, whose MAPVK_VK_TO_CHAR result has its high bit set for
+	// a dead key.
+	keyboardLayout func() uintptr
+	vkScan         func(char uint16, layout uintptr) int16
+	mapVirtualKey  func(code, mapType uint32, layout uintptr) uint32
 }

@@ -129,6 +129,9 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 		if !c.apply(in) {
 			return i
 		}
+		if c.invoked {
+			return i + 1 // the view evaluates a handler's result before later input
+		}
 	}
 	return len(events)
 }
@@ -221,6 +224,9 @@ func nudge(ctl *control, delta float64) bool {
 // press starts a gesture on the control under the pointer. A press never
 // edits, so it is never deferred. Only a fader's visible thumb starts its drag;
 // the rest of a fader is like empty space.
+// A press that no control takes focuses the background of the innermost
+// action region under it, clearing control focus; outside regions it changes
+// nothing.
 func (c *content) press(in platform.Input) bool {
 	h := c.hitAt(in.X, in.Y)
 	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
@@ -229,13 +235,16 @@ func (c *content) press(in platform.Input) bool {
 	c.cancelGesture()
 	c.releaseCapture = false // this press owns any native capture now
 	if h == nil {
+		if r := c.regionAt(in.X, in.Y); r >= 0 {
+			c.focus, c.regionFocus = "", c.regions[r].path
+		}
 		return true
 	}
 	if h.role == roleFader {
 		// The drag builds on the latest value, including an edit not yet shown.
 		c.grab = faderGrab{y: in.Y, value: c.controls[h.path].current()}
 	}
-	c.focus, c.capture = h.path, h.path
+	c.focus, c.capture, c.regionFocus = h.path, h.path, ""
 	return true
 }
 
@@ -294,52 +303,57 @@ func (c *content) activate(path string) bool {
 	return true
 }
 
+// keyDown gives a key to traversal or the focused control first. A key they
+// do not use, including any modified form they do not use, goes to shortcut
+// matching; a key with no Key, such as a Win32 Alt system key, goes there only.
 func (c *content) keyDown(in platform.Input) bool {
-	if in.Key == platform.KeyTab {
+	switch in.Key {
+	case 0:
+		return c.shortcut(in)
+	case platform.KeyTab:
 		c.cancelGesture()
 		c.traverse(in.Modifiers&platform.ModShift != 0)
 		return true
-	}
-	if in.Key == platform.KeySpace {
+	case platform.KeySpace:
 		// Only a fresh press arms a control. Repeats from a hold, including one
 		// begun before traversal or with nothing focused, never do.
 		repeat := c.spaceDown
 		c.spaceDown = true
-		if repeat {
-			return true
+		ctl := c.keyboardControl(c.focus)
+		if ctl == nil || ctl.role == roleFader {
+			return c.shortcut(in)
 		}
-	}
-	ctl := c.keyboardControl(c.focus)
-	if ctl == nil || c.capture != "" {
-		return true
-	}
-	switch ctl.role {
-	case roleFader:
-		value := ctl.current()
-		switch in.Key {
-		case platform.KeyArrowUp, platform.KeyArrowRight:
-			value += 0.01
-		case platform.KeyArrowDown, platform.KeyArrowLeft:
-			value -= 0.01
-		case platform.KeyPageUp:
-			value += 0.1
-		case platform.KeyPageDown:
-			value -= 0.1
-		case platform.KeyHome:
-			value = 0
-		case platform.KeyEnd:
-			value = 1
-		default:
-			return true
-		}
-		// Stepping stays on the decimal grid rather than accumulating binary error.
-		return ctl.set(math.Round(min(max(value, 0), 1)*1e6) / 1e6)
-	case roleCheckbox, roleButton:
-		if in.Key == platform.KeySpace {
+		if !repeat && c.capture == "" {
 			c.spaceHeld = c.focus
 		}
+		return true
 	}
-	return true
+	ctl := c.keyboardControl(c.focus)
+	if ctl == nil || ctl.role != roleFader {
+		return c.shortcut(in)
+	}
+	value := ctl.current()
+	switch in.Key {
+	case platform.KeyArrowUp, platform.KeyArrowRight:
+		value += 0.01
+	case platform.KeyArrowDown, platform.KeyArrowLeft:
+		value -= 0.01
+	case platform.KeyPageUp:
+		value += 0.1
+	case platform.KeyPageDown:
+		value -= 0.1
+	case platform.KeyHome:
+		value = 0
+	case platform.KeyEnd:
+		value = 1
+	default:
+		return c.shortcut(in)
+	}
+	if c.capture != "" {
+		return true // keyboard steps are ignored during a drag
+	}
+	// Stepping stays on the decimal grid rather than accumulating binary error.
+	return ctl.set(math.Round(min(max(value, 0), 1)*1e6) / 1e6)
 }
 
 func (c *content) keyUp(in platform.Input) bool {
@@ -382,8 +396,12 @@ func (c *content) keyboardControl(path string) *control {
 }
 
 // traverse moves focus through the controls in recorded order, wrapping. With
-// no eligible focused control, Tab starts at the first and Shift+Tab at the last.
+// no eligible focused control, Tab starts at the first and Shift+Tab at the
+// last, or within the action region whose background has focus.
 func (c *content) traverse(backward bool) {
+	if c.enterRegion(backward) {
+		return
+	}
 	var order []string
 	at := -1
 	for i := range c.hits {
@@ -407,7 +425,7 @@ func (c *content) traverse(backward bool) {
 	default:
 		at = (at + 1) % len(order)
 	}
-	c.focus = order[at]
+	c.focus, c.regionFocus = order[at], ""
 }
 
 // captured finds the gesture's target by identity in the last completed layout,

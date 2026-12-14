@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 )
 
 type ID uint64
@@ -117,8 +118,12 @@ const (
 	ButtonRight
 )
 
-// Key is a key a widget can use. Backends drop every other key, so typing does
-// not request frames and the native toolkit keeps its own shortcuts.
+// Key names a key. Tab through End are the keys widgets use; a backend
+// reports them in Input.Key for every drawn window. The rest exist only as
+// shortcut symbols in Input.Chord, delivered while a window has actions
+// attached. Printable symbols use their ASCII code: uppercase letters, digits
+// and the punctuation in IsShortcutSymbol. Backends drop every other key, so
+// typing does not request frames and the native toolkit keeps its own shortcuts.
 type Key uint8
 
 const (
@@ -132,7 +137,24 @@ const (
 	KeyPageDown
 	KeyHome
 	KeyEnd
+	KeyEnter
+	KeyEscape
+	KeyBackspace
+	KeyDelete
+	KeyF1 // through KeyF1+11 for F12
 )
+
+// shortcutPunctuation lists the standalone punctuation symbols shortcuts name.
+const shortcutPunctuation = "-=[];',./\\`"
+
+// IsShortcutSymbol reports whether k is a printable shortcut symbol: an
+// uppercase ASCII letter, a digit or supported punctuation.
+func IsShortcutSymbol(k Key) bool {
+	return k >= 'A' && k <= 'Z' || k >= '0' && k <= '9' || k < 0x80 && k > ' ' && strings.IndexByte(shortcutPunctuation, byte(k)) >= 0
+}
+
+// IsShortcutKey reports whether k can appear in a Chord.
+func IsShortcutKey(k Key) bool { return k >= KeyTab && k < KeyF1+12 || IsShortcutSymbol(k) }
 
 // Modifiers holds the modifier keys down when an edge happened.
 type Modifiers uint8
@@ -142,6 +164,16 @@ const (
 	ModControl
 	ModAlt
 )
+
+// Chord is a key event's shortcut identity: the logical key under the active
+// layout, with locks ignored, and the modifiers that remain after any Shift
+// used to produce a digit or punctuation symbol. A letter keeps its Shift.
+// Backends leave it zero for keys shortcuts cannot use: unsupported symbols,
+// keypad keys, AltGr and dead-key input, and any Super gesture.
+type Chord struct {
+	Key       Key
+	Modifiers Modifiers
+}
 
 // Input is one copied native event. X and Y are logical client coordinates:
 // physical pixels over the surface scale. They may lie outside the window while
@@ -156,6 +188,13 @@ type Input struct {
 	// wheel: positive is away from the user (up). Smooth devices report
 	// fractions in the same units.
 	Scroll float64
+	// Chord is a KeyDown's shortcut identity, set only while the window has
+	// actions attached. A key event with a Chord and no Key is a shortcut
+	// candidate only, such as a Win32 Alt system key: widgets never see it.
+	Chord Chord
+	// Repeat marks a KeyDown the native key repeat produced while the key
+	// stayed held. It is set for events with a Chord.
+	Repeat bool
 }
 
 // Event contains numeric routing IDs and Go-owned values, never borrowed native
@@ -237,6 +276,12 @@ type Backend interface {
 	// installed only after it was allocated successfully; retained storage is
 	// freed after the window's final native use. It never delivers events.
 	Present(ID, Image) error
+	// SetActionKeys tells a drawn window whether actions are attached to it.
+	// While they are, the backend also delivers the shortcut key family as
+	// KeyDown events with a Chord (Win32 also claims the supported Alt system
+	// keys from native menu handling); without them, those keys keep their
+	// native meaning. It never delivers events.
+	SetActionKeys(ID, bool) error
 	// ReleaseCapture ends the window's native pointer capture, if it holds one,
 	// because the gesture ended without a button-up edge. It reports no
 	// CaptureLost for this release. A toolkit whose implicit grab cannot be

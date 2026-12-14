@@ -63,21 +63,33 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 			Scroll: float64(delta) / wheelDelta, Modifiers: wheelModifiers(wp, b.modifiers())})
 		return true
 	case wmKeyDown, wmKeyUp:
-		key, ok := virtualKeys[wp]
-		if !ok {
+		in := platform.Input{Kind: platform.KeyUp, Key: virtualKeys[wp], Modifiers: b.modifiers()}
+		if msg == wmKeyDown {
+			in.Kind, in.Repeat = platform.KeyDown, lp&previouslyDown != 0
+			if w.actions {
+				in.Chord = b.chord(wp, lp)
+			}
+		}
+		if in.Key == 0 && in.Chord.Key == 0 {
 			return false // every other key keeps its native meaning and requests no frame
 		}
-		kind := platform.KeyDown
-		if msg == wmKeyUp {
-			kind = platform.KeyUp
-		}
-		b.send(w, platform.Input{Kind: kind, Key: key, Modifiers: b.modifiers()})
+		b.send(w, in)
 		return true
+	case wmSysKeyDown, wmSysKeyUp, wmSysChar, wmSysDeadChar:
+		// Only a claimed shortcut gesture is handled here; Alt+F4, the system
+		// menu, menu keys and every unclaimed key reach DefWindowProc.
+		if msg == wmSysChar || msg == wmSysDeadChar {
+			return w.claims[scanCode(lp)]
+		}
+		return b.systemKey(w, msg, wp, lp)
 	case wmSetFocus:
+		w.focused = true
 		b.send(w, platform.Input{Kind: platform.FocusGained})
 	case wmKillFocus:
 		// The core may not run a frame until the window is visible again, so
-		// the capture does not wait for the gesture's cancellation.
+		// the capture does not wait for the gesture's cancellation. Key
+		// releases now go elsewhere, so claimed gestures end here too.
+		w.focused, w.claims = false, nil
 		b.releaseCapture(w)
 		b.send(w, platform.Input{Kind: platform.FocusLost})
 	case wmCaptureChanged:

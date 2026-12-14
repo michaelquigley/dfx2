@@ -21,6 +21,7 @@ type Frame struct {
 	now     time.Time
 	items   []item
 	keys    map[string]bool
+	regions map[string]bool // action region paths recorded this frame
 	animate bool
 	done    bool
 	root    *node
@@ -104,18 +105,23 @@ func checkNormalized(what, key string, value float64) {
 }
 
 // Row places body's widgets left to right.
-func (f *Frame) Row(layout Layout, body func(*Frame)) { f.container("Row", axisX, layout, body) }
+func (f *Frame) Row(layout Layout, body func(*Frame)) {
+	f.check("Row")
+	f.container("Row", axisX, layout, nil, body)
+}
 
 // Column places body's widgets top to bottom.
-func (f *Frame) Column(layout Layout, body func(*Frame)) { f.container("Column", axisY, layout, body) }
+func (f *Frame) Column(layout Layout, body func(*Frame)) {
+	f.check("Column")
+	f.container("Column", axisY, layout, nil, body)
+}
 
-func (f *Frame) container(what string, main axis, layout Layout, body func(*Frame)) {
-	f.check(what)
+func (f *Frame) container(what string, main axis, layout Layout, region *regionMark, body func(*Frame)) {
 	if body == nil {
 		panic(fmt.Sprintf("dfx2 ui: %s requires a body", what))
 	}
 	layout.validate(what)
-	n := &node{item: -1, main: main, layout: layout}
+	n := &node{item: -1, main: main, layout: layout, region: region}
 	parent := f.current
 	parent.children = append(parent.children, n)
 	f.current = n
