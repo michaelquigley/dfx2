@@ -1,0 +1,51 @@
+driver 14:26:26.973 started pid 4848: C:/Cygwin64/tmp/dfx2-actions.exe  (trace=false)
+driver 14:26:28.514 window 0x110041e "Actions" dpi 96 foreground=true
+driver 14:26:28.515 step no region: Ctrl+R then Ctrl+=
+driver 14:26:28.589 ok   Ctrl+R with no region runs the window's reset
+driver 14:26:29.161 ok   Ctrl+= with no region does nothing
+driver 14:26:29.161 step background clicks route
+driver 14:26:29.214 ok   two region panels found
+driver 14:26:29.647 ok   Ctrl+= after a background click on A counts A
+driver 14:26:29.681 ok   A is outlined and B is not
+driver 14:26:30.110 ok   Ctrl+- after a background click on B counts B
+driver 14:26:30.150 ok   B is outlined and A is not
+driver 14:26:30.150 step repeat: held Ctrl+= and held Ctrl+E in B
+driver 14:26:32.203 ok   held Ctrl+= repeats (at least 10 increments in 1.6 s)
+driver 14:26:34.256 ok   held Ctrl+E toggles once
+driver 14:26:34.630 step fallback: Ctrl+R with the local reset unchecked, then checked
+driver 14:26:34.704 ok   disabled local Ctrl+R falls through to the window
+driver 14:26:36.133 ok   enabled local Ctrl+R resets only B (checkbox via Tab and Space)
+driver 14:26:36.565 step Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A
+driver 14:26:37.222 ok   Space on A's first button (decrement) runs it
+driver 14:26:37.296 ok   Ctrl+= with A's button focused still routes to A
+driver 14:26:37.296 step Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S
+driver 14:26:37.757 ok   Alt+H in B hides B
+driver 14:26:38.086 ok   one panel remains after Alt+H
+driver 14:26:38.087 ok   A's fader found
+driver 14:26:38.714 ok   three wheel notches after Alt+H raise A's fader (no menu mode)
+driver 14:26:39.093 ok   Tab after Alt+H changes the display (focus moved, no menu mode)
+driver 14:26:39.985 ok   Ctrl+= right after a lone Alt release still works (no menu mode)
+driver 14:26:40.416 ok   F10 alone prints nothing
+driver 14:26:40.490 ok   Ctrl+= right after F10 still works (no menu mode)
+driver 14:26:40.563 ok   Alt+S shows both
+driver 14:26:40.901 ok   two panels after Alt+S
+driver 14:26:40.901 step Hide and Show buttons through focused Space
+driver 14:26:41.814 ok   Space on B's Hide button hides B
+driver 14:26:42.246 ok   one panel after the Hide button, without further input
+driver 14:26:43.105 ok   Space on the Show button shows B
+driver 14:26:43.560 ok   two panels after the Show button, without further input
+driver 14:26:43.560 step Alt+Space opens the system menu; two Escapes return
+driver 14:26:45.392 ok   Ctrl+= works again after Alt+Space and two Escapes
+driver 14:26:45.392 step fader: Tab to A's fader, Alt+Home leaves it, Home resets it
+driver 14:26:47.281 ok   Alt+Home on a focused fader changes nothing and prints nothing
+driver 14:26:47.748 ok   plain Home moves the focused fader to 0 (fill gone)
+driver 14:26:47.748 step layouts: US Ctrl+Shift+=
+driver 14:26:48.744 ok   US Ctrl+Shift on the = key does not match Ctrl+=
+driver 14:26:48.818 ok   US plain Ctrl+= matches again
+driver 14:26:48.818 step resize: 520 and 1000 wide
+driver 14:26:49.458 ok   at outer width 520 the two regions share the client width 504
+driver 14:26:50.098 ok   at outer width 1000 the two regions share the client width 984
+driver 14:26:50.098 step Ctrl+Q
+driver 14:26:50.171 ok   Ctrl+Q prints the quit note
+driver 14:26:50.172 ok   exit code 0
+driver 14:26:50.172 ok   stderr empty apart from trace lines

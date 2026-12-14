@@ -1,0 +1,162 @@
+{
+ "example": "C:/Cygwin64/tmp/dfx2-faders.exe",
+ "args": null,
+ "sequence": "main",
+ "trace": false,
+ "window": "0x2eb03ce \"Faders\"",
+ "foreground": true,
+ "hover_logical": [
+  18,
+  155
+ ],
+ "steps": [
+  {
+   "name": "plain-1 (wheel up)",
+   "at": "14:29:18.882"
+  },
+  {
+   "name": "alt-down",
+   "at": "14:29:19.383"
+  },
+  {
+   "name": "alt-wheel (wheel up, Alt held)",
+   "at": "14:29:19.583"
+  },
+  {
+   "name": "alt-up",
+   "at": "14:29:19.784"
+  },
+  {
+   "name": "plain-2 (wheel up after Alt release)",
+   "at": "14:29:20.585"
+  },
+  {
+   "name": "plain-3 (wheel down after Alt release)",
+   "at": "14:29:21.085"
+  },
+  {
+   "name": "tab-1",
+   "at": "14:29:21.586"
+  },
+  {
+   "name": "plain-4 (wheel up after first Tab)",
+   "at": "14:29:22.087"
+  },
+  {
+   "name": "tab-2",
+   "at": "14:29:22.588"
+  },
+  {
+   "name": "plain-5 (wheel up after second Tab)",
+   "at": "14:29:23.089"
+  },
+  {
+   "name": "close",
+   "at": "14:29:23.589"
+  }
+ ],
+ "exit_code": 0,
+ "per_step": [
+  {
+   "at": "14:29:18.882",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-1 (wheel up)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:19.383",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-down",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:19.583",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-wheel (wheel up, Alt held)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:19.784",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "alt-up",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:20.585",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-2 (wheel up after Alt release)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:21.085",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-3 (wheel down after Alt release)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:21.586",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "tab-1",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:22.087",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-4 (wheel up after first Tab)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:22.588",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "tab-2",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:23.089",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "plain-5 (wheel up after second Tab)",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  },
+  {
+   "at": "14:29:23.589",
+   "edits": 0,
+   "keys_to_core": 0,
+   "menu_loops_entered": 0,
+   "step": "close",
+   "syscommand_returns": 0,
+   "wheel_to_core": 0
+  }
+ ],
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-12-14T14:29:16-05:00"
+}

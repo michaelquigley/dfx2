@@ -1,0 +1,710 @@
+{
+ "case": "altgr",
+ "checks": [
+  {
+   "check": "Ctrl+R with no region runs the window's reset",
+   "ok": true
+  },
+  {
+   "check": "Ctrl+= with no region does nothing",
+   "ok": true
+  },
+  {
+   "check": "two region panels found",
+   "ok": true,
+   "detail": "[(16,61)-(374,271) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Ctrl+= after a background click on A counts A",
+   "ok": true
+  },
+  {
+   "check": "A is outlined and B is not",
+   "ok": true,
+   "detail": "[(17,62)-(373,270) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Ctrl+- after a background click on B counts B",
+   "ok": true
+  },
+  {
+   "check": "B is outlined and A is not",
+   "ok": true,
+   "detail": "[(16,61)-(374,271) (387,62)-(743,270)]"
+  },
+  {
+   "check": "held Ctrl+= repeats (at least 10 increments in 1.6 s)",
+   "ok": true,
+   "detail": "36 increments"
+  },
+  {
+   "check": "held Ctrl+E toggles once",
+   "ok": true,
+   "detail": "1 toggles: Region B: extra button shown"
+  },
+  {
+   "check": "disabled local Ctrl+R falls through to the window",
+   "ok": true
+  },
+  {
+   "check": "enabled local Ctrl+R resets only B (checkbox via Tab and Space)",
+   "ok": true,
+   "detail": "Region B: reset"
+  },
+  {
+   "check": "Space on A's first button (decrement) runs it",
+   "ok": true,
+   "detail": "Region A: count -1"
+  },
+  {
+   "check": "Ctrl+= with A's button focused still routes to A",
+   "ok": true,
+   "detail": "Region A: count 0"
+  },
+  {
+   "check": "Alt+H in B hides B",
+   "ok": true
+  },
+  {
+   "check": "one panel remains after Alt+H",
+   "ok": true,
+   "detail": "[(16,61)-(374,271)]"
+  },
+  {
+   "check": "A's fader found",
+   "ok": true
+  },
+  {
+   "check": "three wheel notches after Alt+H raise A's fader (no menu mode)",
+   "ok": true,
+   "detail": "fill top 188 -\u003e 184"
+  },
+  {
+   "check": "Tab after Alt+H changes the display (focus moved, no menu mode)",
+   "ok": true
+  },
+  {
+   "check": "Ctrl+= right after a lone Alt release still works (no menu mode)",
+   "ok": true
+  },
+  {
+   "check": "F10 alone prints nothing",
+   "ok": true
+  },
+  {
+   "check": "Ctrl+= right after F10 still works (no menu mode)",
+   "ok": true
+  },
+  {
+   "check": "Alt+S shows both",
+   "ok": true
+  },
+  {
+   "check": "two panels after Alt+S",
+   "ok": true,
+   "detail": "[(17,62)-(373,270) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Space on B's Hide button hides B",
+   "ok": true
+  },
+  {
+   "check": "one panel after the Hide button, without further input",
+   "ok": true,
+   "detail": "[(16,61)-(374,271)]"
+  },
+  {
+   "check": "Space on the Show button shows B",
+   "ok": true
+  },
+  {
+   "check": "two panels after the Show button, without further input",
+   "ok": true,
+   "detail": "[(16,61)-(374,271) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Ctrl+= works again after Alt+Space and two Escapes",
+   "ok": true
+  },
+  {
+   "check": "Alt+Home on a focused fader changes nothing and prints nothing",
+   "ok": true
+  },
+  {
+   "check": "plain Home moves the focused fader to 0 (fill gone)",
+   "ok": true,
+   "detail": "interior fill pixels after Home: 0"
+  },
+  {
+   "check": "German Ctrl+Shift+7 acts as Ctrl+/ (Shift absorbed)",
+   "ok": true,
+   "detail": "window: diagnostic Ctrl+/"
+  },
+  {
+   "check": "US Ctrl+Shift on the / key (?) does not match Ctrl+/",
+   "ok": true
+  },
+  {
+   "check": "US plain Ctrl+/ matches the diagnostic binding",
+   "ok": true
+  },
+  {
+   "check": "US Ctrl+Shift on the = key does not match Ctrl+=",
+   "ok": true
+  },
+  {
+   "check": "US plain Ctrl+= matches again",
+   "ok": true
+  },
+  {
+   "check": "left Ctrl+left Alt+E runs the diagnostic Ctrl+Alt+E binding",
+   "ok": true,
+   "detail": "window: diagnostic Ctrl+Alt+E"
+  },
+  {
+   "check": "AltGr+E runs nothing (no diagnostic, no count)",
+   "ok": true
+  },
+  {
+   "check": "at outer width 520 the two regions share the client width 504",
+   "ok": true,
+   "detail": "[(17,79)-(245,287) (258,78)-(488,288)]"
+  },
+  {
+   "check": "at outer width 1000 the two regions share the client width 984",
+   "ok": true,
+   "detail": "[(17,62)-(485,270) (498,61)-(968,271)]"
+  },
+  {
+   "check": "Ctrl+Q prints the quit note",
+   "ok": true
+  },
+  {
+   "check": "exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty apart from trace lines",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-actions-diag.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; layouts loaded with LoadKeyboardLayout for the session",
+ "started_at": "2026-12-14T14:26:52-05:00",
+ "stderr_other": null,
+ "steps": [
+  {
+   "name": "no region: Ctrl+R then Ctrl+=",
+   "at": "14:26:53.919"
+  },
+  {
+   "name": "background clicks route",
+   "at": "14:26:54.565"
+  },
+  {
+   "name": "repeat: held Ctrl+= and held Ctrl+E in B",
+   "at": "14:26:55.524"
+  },
+  {
+   "name": "fallback: Ctrl+R with the local reset unchecked, then checked",
+   "at": "14:27:00.025"
+  },
+  {
+   "name": "Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A",
+   "at": "14:27:02.548"
+  },
+  {
+   "name": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S",
+   "at": "14:27:04.423"
+  },
+  {
+   "name": "Hide and Show buttons through focused Space",
+   "at": "14:27:12.904"
+  },
+  {
+   "name": "Alt+Space opens the system menu; two Escapes return",
+   "at": "14:27:18.935"
+  },
+  {
+   "name": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it",
+   "at": "14:27:23.025"
+  },
+  {
+   "name": "layouts: US Ctrl+Shift+=",
+   "at": "14:27:27.902"
+  },
+  {
+   "name": "German: Ctrl+Shift+0 and Ctrl+Shift+7 against the diagnostic Ctrl+/ binding",
+   "at": "14:27:28.568"
+  },
+  {
+   "name": "US-International: left Ctrl+Alt+E against the diagnostic binding, then AltGr+E",
+   "at": "14:27:33.050"
+  },
+  {
+   "name": "resize: 520 and 1000 wide",
+   "at": "14:27:34.669"
+  },
+  {
+   "name": "Ctrl+Q",
+   "at": "14:27:36.780"
+  }
+ ],
+ "system_key_trace": [
+  {
+   "at": "14:27:01.069",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.069",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.099",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.179",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.179",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.210",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.290",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.290",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.321",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.401",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.401",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.432",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.512",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.512",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:01.542",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fallback: Ctrl+R with the local reset unchecked, then checked"
+  },
+  {
+   "at": "14:27:04.068",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A"
+  },
+  {
+   "at": "14:27:04.068",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A"
+  },
+  {
+   "at": "14:27:04.098",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A"
+  },
+  {
+   "at": "14:27:05.944",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:05.964",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=false alt=true translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:05.995",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:09.279",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:09.279",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:09.310",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:09.934",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:09.964",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x12 scan=0x38 repeat=true alt=false translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:10.847",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x79 scan=0x44 repeat=false alt=false translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:10.878",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x79 scan=0x44 repeat=true alt=false translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:11.359",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:11.379",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x53 scan=0x1f repeat=false alt=true translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:11.409",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x53 scan=0x1f repeat=true alt=true translated=false",
+   "step": "Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S"
+  },
+  {
+   "at": "14:27:14.411",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.411",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.441",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.522",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.522",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.552",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.632",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.633",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.663",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.743",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.743",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:14.774",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.495",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.496",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.526",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.606",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.607",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.637",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.717",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.717",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.748",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.828",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.828",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.859",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.940",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.940",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:16.970",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.051",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.051",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.081",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.162",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.162",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:17.192",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "Hide and Show buttons through focused Space"
+  },
+  {
+   "at": "14:27:18.935",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "Alt+Space opens the system menu; two Escapes return"
+  },
+  {
+   "at": "14:27:18.956",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x20 scan=0x39 repeat=false alt=true translated=true",
+   "step": "Alt+Space opens the system menu; two Escapes return"
+  },
+  {
+   "at": "14:27:18.956",
+   "line": "via=pump msg=WM_SYSCHAR wp=0x20 scan=0x39 repeat=false alt=true translated=true",
+   "step": "Alt+Space opens the system menu; two Escapes return"
+  },
+  {
+   "at": "14:27:24.531",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.531",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.561",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.641",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.641",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.672",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.752",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.753",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.783",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.863",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.863",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.894",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.974",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:24.974",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:25.005",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:25.085",
+   "line": "via=pump msg=WM_KEYDOWN wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:25.085",
+   "line": "via=pump msg=WM_CHAR wp=0x9 scan=0xf repeat=false alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:25.116",
+   "line": "via=pump msg=WM_KEYUP wp=0x9 scan=0xf repeat=true alt=false translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:26.561",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:26.582",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x24 scan=0x147 repeat=false alt=true translated=false",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:26.612",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x24 scan=0x147 repeat=true alt=true translated=false",
+   "step": "fader: Tab to A's fader, Alt+Home leaves it, Home resets it"
+  },
+  {
+   "at": "14:27:33.666",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x11 scan=0x1d repeat=true alt=true translated=true",
+   "step": "US-International: left Ctrl+Alt+E against the diagnostic binding, then AltGr+E"
+  }
+ ],
+ "trace": true,
+ "untested": [
+  "German Ctrl+Shift+0 as Ctrl+=: the key-down never reached the example's queue: only its key-up was retrieved, as the system's IME hotkey 00000104 (Ctrl+Shift+0) consumes it"
+ ],
+ "window": "0x3ced0338 \"Actions\""
+}

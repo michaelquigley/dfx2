@@ -1,0 +1,17 @@
+driver 14:27:37.034 started pid 3844: C:/Cygwin64/tmp/dfx2-actions-diag.exe -region-only (trace=true)
+driver 14:27:38.576 window 0x3cee0338 "Actions" dpi 96 foreground=true
+driver 14:27:38.576 step hide A with Alt+H
+driver 14:27:38.620 ok   two region panels found
+driver 14:27:39.048 ok   Alt+H in A hides A
+driver 14:27:39.387 screen copy 1 was all black; retrying
+driver 14:27:40.025 step hold Alt+H in B through a repeat, then release
+driver 14:27:41.481 ok   held Alt+H hides B exactly once
+driver 14:27:41.512 screen copy 1 was all black; retrying
+driver 14:27:41.792 screen copy 2 was all black; retrying
+driver 14:27:42.075 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:42.369 ok   no panel remains
+driver 14:27:42.369 step fresh Alt+H with no registry
+driver 14:27:43.041 ok   a fresh Alt+H prints nothing
+driver 14:27:43.373 step Alt+F4
+driver 14:27:43.446 ok   exit code 0
+driver 14:27:43.457 ok   stderr empty apart from trace lines

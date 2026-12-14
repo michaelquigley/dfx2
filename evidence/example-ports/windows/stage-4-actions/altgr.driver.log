@@ -1,0 +1,119 @@
+driver 14:26:52.384 started pid 3664: C:/Cygwin64/tmp/dfx2-actions-diag.exe  (trace=true)
+driver 14:26:53.919 window 0x3ced0338 "Actions" dpi 96 foreground=true
+driver 14:26:53.919 step no region: Ctrl+R then Ctrl+=
+driver 14:26:53.993 ok   Ctrl+R with no region runs the window's reset
+driver 14:26:54.565 ok   Ctrl+= with no region does nothing
+driver 14:26:54.565 step background clicks route
+driver 14:26:54.592 ok   two region panels found
+driver 14:26:55.016 ok   Ctrl+= after a background click on A counts A
+driver 14:26:55.058 ok   A is outlined and B is not
+driver 14:26:55.485 ok   Ctrl+- after a background click on B counts B
+driver 14:26:55.524 ok   B is outlined and A is not
+driver 14:26:55.524 step repeat: held Ctrl+= and held Ctrl+E in B
+driver 14:26:57.586 ok   held Ctrl+= repeats (at least 10 increments in 1.6 s)
+driver 14:26:59.644 ok   held Ctrl+E toggles once
+driver 14:27:00.025 step fallback: Ctrl+R with the local reset unchecked, then checked
+driver 14:27:00.108 ok   disabled local Ctrl+R falls through to the window
+driver 14:27:00.139 screen copy 1 was all black; retrying
+driver 14:27:00.422 screen copy 2 was all black; retrying
+driver 14:27:02.117 ok   enabled local Ctrl+R resets only B (checkbox via Tab and Space)
+driver 14:27:02.548 step Tab from A's background enters its first button; Space runs it; Ctrl+= still routes to A
+driver 14:27:02.575 screen copy 1 was all black; retrying
+driver 14:27:02.854 screen copy 2 was all black; retrying
+driver 14:27:03.137 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:03.423 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:04.341 ok   Space on A's first button (decrement) runs it
+driver 14:27:04.423 ok   Ctrl+= with A's button focused still routes to A
+driver 14:27:04.423 step Alt+H hides B; the wheel and Tab still work; a lone Alt tap; Alt+S
+driver 14:27:04.450 screen copy 1 was all black; retrying
+driver 14:27:04.730 screen copy 2 was all black; retrying
+driver 14:27:05.013 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:05.293 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:06.025 ok   Alt+H in B hides B
+driver 14:27:06.357 screen copy 1 was all black; retrying
+driver 14:27:06.637 screen copy 2 was all black; retrying
+driver 14:27:06.917 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:07.201 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:07.500 ok   one panel remains after Alt+H
+driver 14:27:07.501 ok   A's fader found
+driver 14:27:08.136 screen copy 1 was all black; retrying
+driver 14:27:08.419 screen copy 2 was all black; retrying
+driver 14:27:08.700 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:08.983 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:09.279 ok   three wheel notches after Alt+H raise A's fader (no menu mode)
+driver 14:27:09.637 screen copy 1 was all black; retrying
+driver 14:27:09.933 ok   Tab after Alt+H changes the display (focus moved, no menu mode)
+driver 14:27:10.847 ok   Ctrl+= right after a lone Alt release still works (no menu mode)
+driver 14:27:11.278 ok   F10 alone prints nothing
+driver 14:27:11.358 ok   Ctrl+= right after F10 still works (no menu mode)
+driver 14:27:11.438 ok   Alt+S shows both
+driver 14:27:11.762 screen copy 1 was all black; retrying
+driver 14:27:12.043 screen copy 2 was all black; retrying
+driver 14:27:12.323 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:12.609 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:12.904 ok   two panels after Alt+S
+driver 14:27:12.904 step Hide and Show buttons through focused Space
+driver 14:27:12.916 screen copy 1 was all black; retrying
+driver 14:27:13.199 screen copy 2 was all black; retrying
+driver 14:27:13.480 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:13.764 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:14.945 ok   Space on B's Hide button hides B
+driver 14:27:15.356 screen copy 1 was all black; retrying
+driver 14:27:15.637 screen copy 2 was all black; retrying
+driver 14:27:15.917 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:16.201 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:16.495 ok   one panel after the Hide button, without further input
+driver 14:27:17.362 ok   Space on the Show button shows B
+driver 14:27:17.793 screen copy 1 was all black; retrying
+driver 14:27:18.073 screen copy 2 was all black; retrying
+driver 14:27:18.355 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:18.638 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:18.935 ok   two panels after the Show button, without further input
+driver 14:27:18.935 step Alt+Space opens the system menu; two Escapes return
+driver 14:27:19.637 screen copy 1 was all black; retrying
+driver 14:27:19.919 screen copy 2 was all black; retrying
+driver 14:27:20.201 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:20.483 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:21.448 screen copy 1 was all black; retrying
+driver 14:27:21.729 screen copy 2 was all black; retrying
+driver 14:27:22.011 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:22.294 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:23.025 ok   Ctrl+= works again after Alt+Space and two Escapes
+driver 14:27:23.025 step fader: Tab to A's fader, Alt+Home leaves it, Home resets it
+driver 14:27:23.044 screen copy 1 was all black; retrying
+driver 14:27:23.324 screen copy 2 was all black; retrying
+driver 14:27:23.608 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:23.887 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:25.422 screen copy 1 was all black; retrying
+driver 14:27:25.698 screen copy 2 was all black; retrying
+driver 14:27:25.979 screen copy 3 was all black; retrying through PrintWindow
+driver 14:27:26.263 screen copy 4 was all black; retrying through PrintWindow
+driver 14:27:27.045 screen copy 1 was all black; retrying
+driver 14:27:27.438 ok   Alt+Home on a focused fader changes nothing and prints nothing
+driver 14:27:27.902 ok   plain Home moves the focused fader to 0 (fill gone)
+driver 14:27:27.902 step layouts: US Ctrl+Shift+=
+driver 14:27:27.917 screen copy 1 was all black; retrying
+driver 14:27:28.568 step German: Ctrl+Shift+0 and Ctrl+Shift+7 against the diagnostic Ctrl+/ binding
+driver 14:27:28.972 layout 00000407 -> hkl 0x4070407 (loaded here: true); the example's thread now has 0x4070407
+driver 14:27:31.118 UNTESTED German Ctrl+Shift+0 as Ctrl+= -- the key-down never reached the example's queue: only its key-up was retrieved, as the system's IME hotkey 00000104 (Ctrl+Shift+0) consumes it
+driver 14:27:31.257 ok   German Ctrl+Shift+7 acts as Ctrl+/ (Shift absorbed)
+driver 14:27:31.659 layout 00000409 -> hkl 0x4090409 (loaded here: false); the example's thread now has 0x4090409
+driver 14:27:32.272 ok   US Ctrl+Shift on the / key (?) does not match Ctrl+/
+driver 14:27:32.352 ok   US plain Ctrl+/ matches the diagnostic binding
+driver 14:27:32.966 ok   US Ctrl+Shift on the = key does not match Ctrl+=
+driver 14:27:33.050 ok   US plain Ctrl+= matches again
+driver 14:27:33.050 step US-International: left Ctrl+Alt+E against the diagnostic binding, then AltGr+E
+driver 14:27:33.453 layout 00020409 -> hkl 0xfffffffff0010409 (loaded here: true); the example's thread now has 0xfffffffff0010409
+driver 14:27:33.574 ok   left Ctrl+left Alt+E runs the diagnostic Ctrl+Alt+E binding
+driver 14:27:34.267 ok   AltGr+E runs nothing (no diagnostic, no count)
+driver 14:27:34.669 layout 00000409 -> hkl 0x4090409 (loaded here: false); the example's thread now has 0x4090409
+driver 14:27:34.669 step resize: 520 and 1000 wide
+driver 14:27:35.293 screen copy 1 was all black; retrying
+driver 14:27:35.573 screen copy 2 was all black; retrying
+driver 14:27:35.864 ok   at outer width 520 the two regions share the client width 504
+driver 14:27:36.483 screen copy 1 was all black; retrying
+driver 14:27:36.780 ok   at outer width 1000 the two regions share the client width 984
+driver 14:27:36.780 step Ctrl+Q
+driver 14:27:36.862 ok   Ctrl+Q prints the quit note
+driver 14:27:36.862 ok   exit code 0
+driver 14:27:36.873 ok   stderr empty apart from trace lines

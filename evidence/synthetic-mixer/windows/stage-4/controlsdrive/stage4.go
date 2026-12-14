@@ -587,7 +587,7 @@ func (d *driver) closeFirstWindow(_, b uintptr) error {
 			return err
 		}
 		cmark := len(d.commands())
-		if err := click(fader(w.hwnd, w.strip, w.value)); err != nil {
+		if err := d.dragTo(w.hwnd, w.strip, w.value); err != nil { // a drag edits; the old track click jumped
 			return err
 		}
 		if err := d.settle(); err != nil {

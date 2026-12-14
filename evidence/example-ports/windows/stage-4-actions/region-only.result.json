@@ -1,0 +1,233 @@
+{
+ "case": "region-only",
+ "checks": [
+  {
+   "check": "two region panels found",
+   "ok": true,
+   "detail": "[(16,61)-(374,271) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Alt+H in A hides A",
+   "ok": true
+  },
+  {
+   "check": "held Alt+H hides B exactly once",
+   "ok": true,
+   "detail": "1: Region B: hidden"
+  },
+  {
+   "check": "no panel remains",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "a fresh Alt+H prints nothing",
+   "ok": true
+  },
+  {
+   "check": "exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty apart from trace lines",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-actions-diag.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; layouts loaded with LoadKeyboardLayout for the session",
+ "started_at": "2026-12-14T14:27:37-05:00",
+ "stderr_other": null,
+ "steps": [
+  {
+   "name": "hide A with Alt+H",
+   "at": "14:27:38.576"
+  },
+  {
+   "name": "hold Alt+H in B through a repeat, then release",
+   "at": "14:27:40.025"
+  },
+  {
+   "name": "fresh Alt+H with no registry",
+   "at": "14:27:42.369"
+  },
+  {
+   "name": "Alt+F4",
+   "at": "14:27:43.373"
+  }
+ ],
+ "system_key_trace": [
+  {
+   "at": "14:27:38.975",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "hide A with Alt+H"
+  },
+  {
+   "at": "14:27:38.995",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=false alt=true translated=false",
+   "step": "hide A with Alt+H"
+  },
+  {
+   "at": "14:27:39.025",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hide A with Alt+H"
+  },
+  {
+   "at": "14:27:40.025",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.045",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=false alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.079",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.112",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.146",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.179",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.213",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.246",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.291",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.338",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.384",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.431",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.478",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.525",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.572",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.619",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.666",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.713",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.759",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.806",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.853",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.900",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.947",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:40.947",
+   "line": "via=pre-dispatch msg=WM_SYSKEYUP wp=0x48 scan=0x23 repeat=true alt=true translated=false",
+   "step": "hold Alt+H in B through a repeat, then release"
+  },
+  {
+   "at": "14:27:42.370",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "fresh Alt+H with no registry"
+  },
+  {
+   "at": "14:27:42.390",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x48 scan=0x23 repeat=false alt=true translated=true",
+   "step": "fresh Alt+H with no registry"
+  },
+  {
+   "at": "14:27:42.390",
+   "line": "via=pump msg=WM_SYSCHAR wp=0x68 scan=0x23 repeat=false alt=true translated=true",
+   "step": "fresh Alt+H with no registry"
+  },
+  {
+   "at": "14:27:42.421",
+   "line": "via=pump msg=WM_SYSKEYUP wp=0x48 scan=0x23 repeat=true alt=true translated=true",
+   "step": "fresh Alt+H with no registry"
+  },
+  {
+   "at": "14:27:43.373",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x12 scan=0x38 repeat=false alt=true translated=true",
+   "step": "Alt+F4"
+  },
+  {
+   "at": "14:27:43.394",
+   "line": "via=pump msg=WM_SYSKEYDOWN wp=0x73 scan=0x3e repeat=false alt=true translated=true",
+   "step": "Alt+F4"
+  }
+ ],
+ "trace": true,
+ "untested": null,
+ "window": "0x3cee0338 \"Actions\""
+}

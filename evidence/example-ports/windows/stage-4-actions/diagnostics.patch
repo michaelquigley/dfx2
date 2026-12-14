@@ -1,0 +1,62 @@
+diff --git a/examples/dfx2_example_actions/main.go b/examples/dfx2_example_actions/main.go
+index b46c11d..b359488 100644
+--- a/examples/dfx2_example_actions/main.go
++++ b/examples/dfx2_example_actions/main.go
+@@ -104,6 +104,8 @@ func main() {
+ 		window.MustRegister("quit", "Ctrl+Q", func() { d.note("window: quit"); d.quit() })
+ 		window.MustRegister("reset-all", "Ctrl+R", d.resetAll)
+ 		window.MustRegister("show-all", "Alt+S", d.showAll)
++		window.MustRegister("diag-ctrl-alt-e", "Ctrl+Alt+E", func() { d.note("window: diagnostic Ctrl+Alt+E") }) // TEMPORARY DIAGNOSTICS
++		window.MustRegister("diag-ctrl-slash", "Ctrl+/", func() { d.note("window: diagnostic Ctrl+/") }) // TEMPORARY DIAGNOSTICS
+ 
+ 		w, err := ui.Open(app, dfx2.WindowOptions{Title: "Actions", Width: 760, Height: 520}, d.view)
+ 		if err != nil {
+diff --git a/internal/platform/win32/backend_amd64.go b/internal/platform/win32/backend_amd64.go
+index dec28a6..b9948aa 100644
+--- a/internal/platform/win32/backend_amd64.go
++++ b/internal/platform/win32/backend_amd64.go
+@@ -114,6 +114,7 @@ func (b *Backend) Open(sink func(platform.Event)) error {
+ 		return err
+ 	}
+ 	b.windows = make(map[platform.ID]*window)
++	b.installKeyTrace() // TEMPORARY DIAGNOSTICS
+ 	w := b.record(0, true)
+ 	b.application = w
+ 	empty := []uint16{0}
+diff --git a/internal/platform/win32/tracekeys_amd64.go b/internal/platform/win32/tracekeys_amd64.go
+new file mode 100755
+index 0000000..55af8f6
+--- /dev/null
++++ b/internal/platform/win32/tracekeys_amd64.go
+@@ -0,0 +1,31 @@
++package win32
++
++// TEMPORARY DIAGNOSTICS for the stage 4 Windows validation: with
++// DFX2_WIN32_TRACEKEYS set, every keyboard message a pump path retrieves is
++// logged through the existing traceKeys hook. Removed before the return.
++
++import (
++	"fmt"
++	"os"
++	"time"
++)
++
++var keyMessageNames = map[uint32]string{
++	0x0100: "WM_KEYDOWN", 0x0101: "WM_KEYUP", 0x0102: "WM_CHAR", 0x0103: "WM_DEADCHAR",
++	0x0104: "WM_SYSKEYDOWN", 0x0105: "WM_SYSKEYUP", 0x0106: "WM_SYSCHAR", 0x0107: "WM_SYSDEADCHAR",
++}
++
++func (b *Backend) installKeyTrace() {
++	if os.Getenv("DFX2_WIN32_TRACEKEYS") == "" {
++		return
++	}
++	b.traceKeys = func(via string, m message, translated bool) {
++		name, ok := keyMessageNames[m.id]
++		if !ok {
++			name = fmt.Sprintf("0x%x", m.id)
++		}
++		fmt.Fprintf(os.Stderr, "trace %s keys via=%s msg=%s wp=0x%x scan=0x%x repeat=%t alt=%t translated=%t\n",
++			time.Now().Format("15:04:05.000"), via, name, m.wparam, scanCode(m.lparam),
++			m.lparam&previouslyDown != 0, m.lparam&altDown != 0, translated)
++	}
++}

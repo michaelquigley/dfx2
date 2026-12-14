@@ -70,9 +70,10 @@ const (
 const (
 	stripX, stripStep = 16.0, 122.0
 	faderX, faderY    = 18.0, 16.0
-	faderH, thumb     = 160.0, 12.0
+	faderH, thumb     = 160.0, 18.0 // the handle since example-port stage 2: 18 high, 2 reserved at each end
 	checkX, checkY    = 24.0, 195.0
-	travel            = faderH - thumb
+	reserve           = 2.0
+	travel            = faderH - thumb - 2*reserve
 )
 
 type rect struct{ left, top, right, bottom int32 }
@@ -360,7 +361,7 @@ func at(hwnd uintptr, x, y float64) point {
 }
 
 func fader(hwnd uintptr, strip int, value float64) point {
-	return at(hwnd, stripX+float64(strip)*stripStep+faderX, faderY+thumb/2+(1-value)*travel)
+	return at(hwnd, stripX+float64(strip)*stripStep+faderX, faderY+reserve+thumb/2+(1-value)*travel)
 }
 
 func checkbox(hwnd uintptr, strip int) point {
@@ -609,7 +610,7 @@ func (d *driver) dragOutside(a, _ uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := press(fader(a, 0, 0.5)); err != nil {
+	if err := d.grab(a, 0); err != nil {
 		return err
 	}
 	defer release()
@@ -732,7 +733,7 @@ func (d *driver) keyboard(a, _ uintptr) error {
 	if _, err := d.expect("snapshot", 15*time.Second, nil); err != nil {
 		return err
 	}
-	if err := click(fader(a, 0, 0.5)); err != nil {
+	if err := d.clickThumb(a, 0); err != nil {
 		return err
 	}
 	mark, err := d.mark()
@@ -821,13 +822,20 @@ func (d *driver) independentFocus(a, b uintptr) error {
 	if err := d.activate("A"); err != nil {
 		return err
 	}
-	if err := click(fader(a, 0, 0.5)); err != nil {
+	// Both faders start mid-travel, so an Up on each is an edit. A thumb
+	// click no longer jumps the value, which the old track click relied on.
+	for _, line := range []string{"gain a 0.5", "gain c 0.5"} {
+		if err := d.external(line); err != nil {
+			return err
+		}
+	}
+	if err := d.clickThumb(a, 0); err != nil {
 		return err
 	}
 	if err := d.activate("B"); err != nil {
 		return err
 	}
-	if err := click(fader(b, 2, 0.5)); err != nil {
+	if err := d.clickThumb(b, 2); err != nil {
 		return err
 	}
 	mark, err := d.mark()
@@ -884,7 +892,7 @@ func (d *driver) externalDuringDrag(a, _ uintptr) error {
 	if edits := d.since(mark); len(edits) != 0 {
 		return fmt.Errorf("an external change echoed: %v", edits)
 	}
-	if err := press(fader(a, 1, 0.9)); err != nil {
+	if err := d.grab(a, 1); err != nil {
 		return err
 	}
 	defer release()
@@ -924,7 +932,7 @@ func (d *driver) reorderDuringDrag(a, _ uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := press(fader(a, 0, 0.8)); err != nil {
+	if err := d.grab(a, 0); err != nil {
 		return err
 	}
 	defer release()
@@ -965,7 +973,7 @@ func (d *driver) reorderDuringDrag(a, _ uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := click(fader(a, 0, 0.2)); err != nil {
+	if err := d.dragTo(a, 0, 0.2); err != nil {
 		return err
 	}
 	if err := d.settle(); err != nil {
@@ -986,7 +994,7 @@ func (d *driver) removeDuringDrag(a, _ uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := press(fader(a, 0, 0.7)); err != nil {
+	if err := d.grab(a, 0); err != nil {
 		return err
 	}
 	defer release()
@@ -1031,7 +1039,7 @@ func (d *driver) removeDuringDrag(a, _ uintptr) error {
 	if err := require(len(d.since(mark)) == 0, "the reinserted fader inherited the gesture"); err != nil {
 		return err
 	}
-	if err := click(fader(a, 5, 0.2)); err != nil {
+	if err := d.dragTo(a, 5, 0.2); err != nil {
 		return err
 	}
 	if err := d.settle(); err != nil {
@@ -1055,7 +1063,7 @@ func (d *driver) focusLossDuringDrag(a, _ uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := press(fader(a, 1, 0.8)); err != nil {
+	if err := d.grab(a, 1); err != nil {
 		return err
 	}
 	defer release()
@@ -1085,7 +1093,7 @@ func (d *driver) focusLossDuringDrag(a, _ uintptr) error {
 		return err
 	}
 	mark = len(d.edits())
-	if err := click(fader(a, 1, 0.2)); err != nil {
+	if err := d.dragTo(a, 1, 0.2); err != nil {
 		return err
 	}
 	if err := d.settle(); err != nil {
@@ -1141,7 +1149,7 @@ func (d *driver) closeDuringDrag(_, b uintptr) error {
 	if err := d.activate("B"); err != nil {
 		return err
 	}
-	if err := press(fader(b, 2, 0.5)); err != nil {
+	if err := d.grab(b, 2); err != nil {
 		return err
 	}
 	defer release()
@@ -1166,11 +1174,57 @@ func (d *driver) closeDuringDrag(_, b uintptr) error {
 	if err != nil {
 		return err
 	}
-	if err := click(fader(c, 2, 0.9)); err != nil {
+	if err := d.dragTo(c, 2, 0.9); err != nil {
 		return err
 	}
 	if err := d.settle(); err != nil {
 		return err
 	}
 	return require(len(d.since(mark)) > 0, "the surviving window stopped responding")
+}
+
+// shown is a strip's value as drawn: its pending edit if one is shown, else
+// the device's value, from the fixture's status.
+func (d *driver) shown(strip int) (float64, error) {
+	s, err := d.status()
+	if err != nil {
+		return 0, err
+	}
+	return shown(s, strip), nil
+}
+
+// grab presses a strip's thumb where it is drawn. Since example-port stage 2
+// a fader press off the thumb takes the empty-space path, so a press at an
+// assumed value no longer focuses or drags the fader; the Linux driver's grab
+// does the same.
+func (d *driver) grab(hwnd uintptr, strip int) error {
+	v, err := d.shown(strip)
+	if err != nil {
+		return err
+	}
+	return press(fader(hwnd, strip, v))
+}
+
+// clickThumb clicks a strip's thumb where it is drawn, which focuses the
+// fader without editing it.
+func (d *driver) clickThumb(hwnd uintptr, strip int) error {
+	v, err := d.shown(strip)
+	if err != nil {
+		return err
+	}
+	return click(fader(hwnd, strip, v))
+}
+
+// dragTo grabs a strip's thumb where it is drawn and drags it to value,
+// which edits the strip; the old track click did the same by jumping.
+func (d *driver) dragTo(hwnd uintptr, strip int, value float64) error {
+	if err := d.grab(hwnd, strip); err != nil {
+		return err
+	}
+	time.Sleep(30 * time.Millisecond)
+	if err := moveTo(fader(hwnd, strip, value)); err != nil {
+		return err
+	}
+	time.Sleep(30 * time.Millisecond)
+	return release()
 }
