@@ -13,7 +13,7 @@ dfx2 drops Dear ImGui and cgo. It draws native UI itself and shows web UI in the
 
 **Programming model and first application.** Source compatibility with dfx or dfw is not a goal. Preserve the immediate-mode programming model, with a smoother, more idiomatic Go API. Sessionmixer is the first real application that will guide the native UI work.
 
-Before Sessionmixer integration, adapt a handful of representative dfx examples to exercise the native API: counter, composition, faders and meters. The [draft design](example-ports.md) and [work order](example-ports-work-order.md) describe this bounded arc. Then return to a parallel, read-only Sessionmixer frontend without coupling device dependencies to the framework. Choices not recorded under Decisions below remain proposals.
+The [first example ports](example-ports.md) are accepted through the meter gallery. The [second pass](example-ports-extended.md) continues with actions, dash, filetree, workspace and nodecanvas. The [actions work order](example-ports-actions-work-order.md) is ready to build. After the second pass, revisit a parallel, read-only Sessionmixer frontend while keeping device dependencies out of the framework. Choices outside the recorded decisions remain proposals.
 
 ## Decisions
 

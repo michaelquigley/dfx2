@@ -1,6 +1,6 @@
 # Example ports stage 3: meter gallery
 
-Stage 3 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `c9932e2`, built from `d048366`, where stage 2 is accepted. It adds `examples/dfx2_example_meters` and no framework change. Terminus `0c3c5d3a8f0f` is clean; Michael reported both the Linux and Windows hands-on auditions looked good. Stage acceptance remains pending; no Windows-host automated test results were supplied.
+Stage 3 of the [work order](../../docs/future/example-ports-work-order.md) is committed as `c9932e2`, built from `d048366`, where stage 2 is accepted. It adds `examples/dfx2_example_meters` and no framework change. Terminus `0c3c5d3a8f0f` is clean; Michael reported both the Linux and Windows hands-on auditions looked good. Stage 3 is accepted on that evidence, with return record `58c17fa`; no Windows-host automated test results were supplied.
 
 Host: Linux 7.0.0-44-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -66,4 +66,4 @@ The checkboxes were toggled by keyboard only: Tab, Shift+Tab and Space. No point
 
 ## Review status
 
-Terminus `0c3c5d3a8f0f`, using the project rubric over all 26 changed paths with ten qualities selected, is **clean**: no findings, and coverage found no uncovered files. The text-data/cache quality was not selected; this stage changes no text code. Michael reported both the Linux and Windows hands-on auditions looked good. Stage acceptance remains pending; no Windows-host automated test results were supplied.
+Terminus `0c3c5d3a8f0f`, using the project rubric over all 26 changed paths with ten qualities selected, is **clean**: no findings, and coverage found no uncovered files. The text-data/cache quality was not selected; this stage changes no text code. Michael reported both the Linux and Windows hands-on auditions looked good. Stage 3 is accepted on that evidence, with return record `58c17fa`; no Windows-host automated test results were supplied.

@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The next proposed arc is [representative dfx example ports](example-ports.md), with a [staged work order](example-ports-work-order.md). Counter and composition test the programming model; faders and meters prepare the native controls for Sessionmixer. This is a small selection, not a commitment to port the full gallery.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. Start with the reviewed [stage 4 actions work order](example-ports-actions-work-order.md). Dash, filetree, workspace and nodecanvas each need their own work order.
 
 ## Sessionmixer integration plan
 
