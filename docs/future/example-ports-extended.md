@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**[Stage 6](#stage-6-file-tree) is in design.** Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**[Stage 6](#stage-6-file-tree)'s design is settled and its [work order](example-ports-filetree-work-order.md) is ready to build.** Implementation waits for Michael's go-ahead. Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -386,7 +386,7 @@ So whenever a panel is unconstrained, the dimension being resized equals the pre
 
 ## Stage 6: file tree
 
-Michael approved this division of responsibilities on 2026-12-15. The public API and interaction details are open.
+Michael approved this division of responsibilities on 2026-12-15. The nine decisions below and the [work order](example-ports-filetree-work-order.md) are approved, and the order [passed plan review](example-ports-filetree-work-order.md#plan-review-status). Implementation waits for his go-ahead.
 
 - **Scroll area.** Provide reusable scrolling, clipping, scrollbars and wheel routing for ordinary UI content. A single wheel event must have one consumer, including when a fader sits inside the area.
 - **Tree control.** Present application-owned data with stable node IDs. Support expansion, row selection, arrow navigation and activation by double-click or keyboard. Keep the focused row visible during keyboard navigation.
@@ -396,12 +396,424 @@ Michael approved this division of responsibilities on 2026-12-15. The public API
 
 In `../dfx` at `92848de`, `fileTree.go` separates `BuildTree` from `NewFileTree`. The former walks a directory recursively. The latter draws inside an ImGui scrolling child, with a separate disclosure arrow and callbacks for selection and double-click. `examples/dfx_example_filetree/main.go` sets up the filter and callbacks once. The themes gallery builds its tree entirely in memory. In `../baab/studio/hiveBrowser.go`, the application decides what activating a `.baab` file means.
 
-### Design questions
+dfx's click handling is not a reference. `FileTree` checks an open directory's click after drawing its children, so ImGui answers for the last child. Clicking the last row of an open directory leaves the directory selected. A wheel notch over a fader in an ImGui child also moves the fader and scrolls the child.
 
-1. Start with the application code. How does it supply a hierarchy, identify a node and observe selection and activation? Show setup and view code for the same small tree, including two files named `main.go` in different directories. Establish who owns expansion, selection, focus and scroll position.
-2. Work through scrolling with a column of ordinary controls as well as a tree. Decide how the viewport measures and clips content, which axes need scrollbars, who takes the wheel over a fader and how keyboard navigation reveals a row.
-3. Specify what the arrow, row, double-click and keyboard do. Check the input path on both hosts. Today Enter reaches shortcut handling only, and `platform.Input` carries neither click count nor event time. A tree should work without an application shortcut registry.
-4. Choose a simple traversal policy, including symlinks, errors and whether to read directories on expansion. Use a modest fixture for repeatable checks and a real directory for hands-on use. Revisit virtualization only if ordinary use shows a need.
+### Decision 1: application API and state ownership
+
+Approved by Michael on 2026-12-15. Keep dfx's shape: build the nodes, configure a tree and its callbacks once, then draw it. As with `DashManager`, the application owns the configured struct.
+
+```go
+// Setup.
+b.tree = &ui.Tree{
+    Roots: []*ui.TreeNode{
+        {ID: "cmd", Label: "cmd", Children: []*ui.TreeNode{
+            {ID: "cmd/main.go", Label: "main.go"},
+        }},
+        {ID: "tools", Label: "tools", Children: []*ui.TreeNode{
+            {ID: "tools/main.go", Label: "main.go"},
+        }},
+    },
+    Expanded:   map[string]bool{"cmd": true},
+    OnActivate: func(n *ui.TreeNode) { b.opened = n.ID },
+}
+
+// View.
+f.Label("Opened: " + b.opened)
+f.Tree("files", ui.Layout{Flex: 1}, b.tree)
+f.Label("Selected: " + b.tree.Selected)
+```
+
+The filesystem example supplies nodes from its own traversal. Replacing them keeps selection and expansion:
+
+```go
+func (e *explorer) reload() error {
+    roots, err := readTree(e.dir, keep) // example code; IDs are paths below e.dir
+    if err != nil {
+        return err
+    }
+    e.tree.Roots = roots
+    return nil
+}
+```
+
+Proposed surface, completed by the later decisions:
+
+```go
+type Tree struct {
+    Roots      []*TreeNode
+    Selected   string          // node ID; empty means none
+    Expanded   map[string]bool // by node ID; nil means none
+    OnSelect   func(*TreeNode)
+    OnActivate func(*TreeNode)
+    Scroll     Scroll // position, shared with the scroll area; see decision 3
+}
+
+func (f *Frame) Tree(key string, layout Layout, t *Tree)
+```
+
+**Ownership.**
+
+| State | Owner |
+| --- | --- |
+| Nodes, labels, filtering and the effect of activation | Application |
+| Selection, expansion and scroll position | The application's `Tree`, updated by user input before the view runs |
+| Keyboard focus, presses and scrollbar drags | Framework, per window |
+
+- **Persistence.** Selection, expansion and scroll position survive hiding and restoring the tree. dfx2 discards a hidden dash panel's control state, so the framework cannot hold them.
+- **Identity.** IDs are authoritative. A node pointer is a convenient callback argument, but identity survives rebuilding the nodes. Path-based IDs are fine.
+- **Expansion map.** The application never has to initialize an empty map; the framework allocates one when the user first opens a node.
+- **Scrolling.** `Frame.Tree` scrolls itself, as dfx's does. It is built on the general scroll area and holds the same state type.
+
+**Callbacks.** They follow stage 4's handler rules: on the UI thread, outside the view and before it runs, so the view always draws their result.
+
+- `OnSelect` fires only when user input changes the selection. `Selected` is updated first. Assignments by the application and ordinary redraws never call it.
+- `OnActivate` covers double-click and keyboard activation, so it replaces dfx's `OnDoubleClick`.
+
+**Other departures from dfx.**
+
+- **Expansion is visible.** ImGui hides it, so a dfx tree always starts as one collapsed row. Here the application can open, save and restore nodes.
+- **`Roots` is a list.** The application chooses whether the top directory has its own row.
+- **No `Filter`.** The application supplies only the nodes it wants shown.
+
+**Alternatives set aside.** Rows declared in the view would repeat the per-frame clutter rejected for actions, and their results would arrive after part of the view was drawn. A provider interface suits huge or lazy trees, which are deferred.
+
+### Decision 2: tree data
+
+Approved by Michael on 2026-12-15. Keep the data model to one plain struct, without provider interfaces or virtualization.
+
+```go
+type TreeNode struct {
+    ID       string      // unique within the tree, never displayed
+    Label    string
+    Children []*TreeNode
+    Branch   bool        // a branch even with no children
+}
+
+// IsBranch reports n.Branch || len(n.Children) > 0.
+func (n *TreeNode) IsBranch() bool
+
+// Node returns the node with id anywhere in the tree, or nil.
+func (t *Tree) Node(id string) *TreeNode
+```
+
+**Identity.**
+
+- IDs are opaque strings, unique across the whole tree. The framework never parses them or composes them from parents, and never substitutes the label. Trees in one window may reuse each other's IDs.
+- A node whose label changes but whose ID doesn't is the same node. The filesystem example uses paths as IDs, so there a renamed file is a new node.
+- An empty ID, a duplicate ID or a nil node panics, like other key mistakes. Check every row of the expanded hierarchy, including rows scrolled out of view. Collapsed descendants go unchecked until they are expanded, which keeps the cost in proportion to what is shown.
+
+**Branches.** A branch gets a disclosure arrow. An empty one opens to nothing, as in dfx. Applications and the framework both use `IsBranch`, so the two definitions cannot drift. The filesystem example sets `Branch` on every directory.
+
+**Changing data.** The application may replace `Roots` or edit nodes at any time on the UI thread, then call `Invalidate`. A background read hands its result over with `Post`. The framework writes `Selected` and `Expanded` only on user input.
+
+| Change | Result |
+| --- | --- |
+| Siblings added or reordered | Selection and expansion follow their IDs |
+| Selected node disappears | No row is highlighted. `Selected` keeps its value and `OnSelect` does not fire. The highlight returns with the node |
+| Open branch disappears, then returns | It is still open |
+| Input queued for a node that has since been removed | Discarded |
+
+- **Stale input.** Resolve an event's ID against the current data, and drop the event if the node is gone. Callbacks therefore never receive a node from a replaced tree. Add no change tracking.
+- **`Node`** searches the entire supplied hierarchy with a plain traversal, collapsed descendants included. An application that would rather drop a missing selection clears it when `Node(Selected)` is nil.
+- **Another directory.** When the example changes its root directory it resets selection, expansion and scroll position, because relative paths can match by coincidence.
+
+**Left out.** `Parent`, because the ID already carries what dfx's `Path` needed and a tree can then be written as one literal. An application `Data` field, because the ID is enough for the reference cases. An expansion callback, which matters only if decision 8 reads directories on demand.
+
+### Decision 3: the scroll area
+
+Approved by Michael on 2026-12-15. One container scrolls ordinary content, with an application-owned position.
+
+```go
+// Scroll is a scroll position, in logical units from the content's top left.
+type Scroll struct{ X, Y float64 }
+
+func (f *Frame) Scroll(key string, layout Layout, s *Scroll, body func(*Frame))   // vertical
+func (f *Frame) ScrollXY(key string, layout Layout, s *Scroll, body func(*Frame)) // both ways
+```
+
+The body is a column, and `key` scopes its controls, as in `ActionRegion`. A scroll area is not an action region. `Tree` holds the same `Scroll` type and always scrolls both ways.
+
+**Composition.** Dash panels keep clipping. An application puts a fixed header in the panel and a scroll area below it, as baab does with an ImGui child:
+
+```go
+func (d *devices) drawPanel(f *ui.Frame) {
+    f.Row(ui.Layout{Padding: 8, Gap: 8}, d.drawButtons)
+    f.Scroll("list", ui.Layout{Padding: 8, Gap: 8}, &d.scroll, func(f *ui.Frame) {
+        for _, dev := range d.items {
+            f.Scope(dev.ID, func(f *ui.Frame) { drawDevice(f, dev) })
+        }
+    })
+}
+```
+
+This departs from dfx, whose edge panels scroll their own content with a 5-unit bar; only its center does not scroll. A dfx2 panel that scrolled itself would offer its body unlimited height, so an area below a header could no longer fill the rest of the panel. The original proposal wrongly said dfx turns panel scrolling off. Michael confirmed clipping with this reason on 2026-12-15.
+
+Two areas in a row scroll independently. A strip of faders, like Sessionmixer's cue mix, is a `ScrollXY` with a fixed `Height` around a `Row`.
+
+**Size and measurement.**
+
+- **Implicit fill.** With no size given along its container's main axis (`Width` or `Height`, its maximum, or `Flex`), the area takes the room left, as if `Flex: 1` were set. dfx's zero-size child and `SizeDebugger` do the same. Explicit dimensions and limits keep their meaning, and `Layout` is unchanged for everything else.
+- **Bounds.** The area fills a bounded axis. On an unbounded one it takes its content's size, up to its maximum. So `MaxHeight` in a column lets it grow and then scroll, and an unsized area inside another takes its full height and leaves the scrolling to the outer one.
+- **Wrapping.** `Scroll` bounds the body's width, so text wraps. `ScrollXY` bounds neither axis, so text keeps its natural width.
+- **Padding** scrolls with the content.
+- **Scrollbar lane.** `Scroll` always reserves a narrow lane on the right, even when everything fits. The content's width then never depends on its height, so a frame still measures once and text does not rewrap as a bar comes and goes. `ScrollXY` does not wrap, so its bars take space only when needed.
+
+**Position.** Distinguish the requested position, which `Scroll` stores, from the displayed one, as dash panels do with sizes.
+
+- The wheel and scrollbars write the stored position before the view runs, starting from the displayed position. Each axis stands alone: scrolling one leaves the stored value of the other as it was.
+- Bringing something into view, for Tab, a key or `Tree.Reveal`, writes it in the same frame, after the layout is solved and before content is placed and painted, because it needs that frame's sizes. A view that displays the raw position sees that change on its next evaluation. Michael approved this refinement on 2026-12-15.
+- The application may set it at any time on the UI thread. Out-of-range values are clamped for display and never rewritten, so clearing a filter that shortened a list returns to the same place. A very large `Y` shows the end, and keeps showing it as content grows, until the user scrolls.
+- NaN panics, as does a nil `*Scroll`.
+
+**Controls scrolled out of view.** Ordinary clipping outside a scroll area keeps its existing behavior. A control hidden only by scrolling differs:
+
+| Situation | Behavior |
+| --- | --- |
+| Tab or Shift+Tab | Reaches the control and reveals it with the least movement, through every enclosing area |
+| Focused control is scrolled away | Keeps focus. Its action region stays active while any of the region is visible |
+| Its region is scrolled completely out of view | Stage 4's exclusion applies: the region receives no shortcuts |
+| A key the control would use | Reveals it without an edit. The next press acts |
+| A press on a partly visible control | Behaves normally and does not scroll, which would move the control from under the pointer |
+
+The revealing key's whole gesture is consumed: it runs no shortcut, its release activates nothing, and its held repeats do nothing. A browser would apply the key at once, but a fader that drives hardware should not move while it is out of sight.
+
+**Limits.** The body is evaluated and measured in full every frame. Only the tree can skip text that is out of view, because its rows share one height. There is no animated scrolling and no further public configuration. An area without controls cannot be scrolled from the keyboard; decision 7 revisits that.
+
+**Alternatives set aside.** Scrolling built into dash panels, for the reason above. A `Horizontal` field on `Scroll` would mean nothing to a tree, and whether text wraps belongs with the view's layout. A vertical lane that appears on demand needs a second measurement or lets the layout jump.
+
+### Decision 4: scrollbars
+
+Approved by Michael on 2026-12-15, after comparing screenshots of dfx's Classic and Faceplate bars with a mock in dfx2's palette. Follow Faceplate.
+
+**Appearance.**
+
+- **Size.** The lane is 12 units wide and the thumb 8, centered, with corners of radius 2. There is one size everywhere, without dfx's 5-unit dash version.
+- **Color.** There is no trough. The thumb is a neutral gray (a 25% mix of the foreground into the background) and takes the pressed-button blue while dragged. It has no hover highlight, because hover never reaches the core.
+- **Length.** The thumb's share of the track is the viewport's share of the content, with a minimum of 24 units, capped by the track's length. dfx's minimum of 12 is a small target in a long tree.
+- **When content fits,** no thumb is drawn. `Scroll` keeps its blank lane, and `ScrollXY` gives the space back to the content. Where both bars show, the corner stays empty.
+
+**Interaction.**
+
+- **Hit area.** The thumb takes presses across the full 12-unit lane along its length, so a near miss beside it does not page the content.
+- **Dragging** keeps the grab offset and holds capture outside the bar, like faders and dash gutters. The drag anchors at the displayed position, and returning to the press point restores it exactly. A press and release without movement writes nothing, so a stored position past the end survives.
+- **Track.** A press beyond the thumb moves one page toward the pointer, once per press. A page is 90% of the viewport. dfx's full page splits a row cut off at one edge across both pages, so it is never seen whole.
+- **Focus.** Pressing a bar leaves control and region focus alone. A bar is not a Tab stop. A blank lane is ordinary background, so pressing it focuses the enclosing region.
+- **Cancellation** follows the gutters: native focus loss, capture loss, Tab, queue overflow, or the area leaving the view or no longer needing the bar. Positions already written stay.
+- **Dispatch.** Position writes are immediate, before the view, and do not join the one-edit-per-evaluation deferral. The wheel is ignored during a drag.
+
+**Left out.** Repeating while the track is held, Shift+press to jump, and overlay bars that fade. They can be added without changing the API.
+
+### Decision 5: wheel routing
+
+Approved by Michael on 2026-12-15. dfx is not a reference here. Scrolling a list with the pointer at rest changed five of eight faders as they passed beneath it, because dfx's fader reads the wheel without claiming it.
+
+**One consumer.** A wheel event goes to the innermost thing under the pointer that uses its axis, and stops there. Reaching a limit does not pass it on: a fader at its limit consumes the event, and so does a scroll area at its end. An area whose content fits has no claim on that axis. Consider a page that scrolls vertically, holding a sideways-scrolling bank of faders and a short list with its own height:
+
+| Pointer over | Plain wheel | Sideways, or Shift+wheel |
+| --- | --- | --- |
+| A fader | Edits the fader | Scrolls the bank |
+| A fader at its limit | Nothing | Scrolls the bank |
+| A gap between strips | Scrolls the page | Scrolls the bank |
+| The list | Scrolls the list | Nothing |
+| The list at its end | Nothing | Nothing |
+| The list when its content fits | Scrolls the page | Nothing |
+
+**The hold.** An area that starts scrolling keeps the wheel, so faders and nested areas that slide under a resting pointer do not take over.
+
+- It keeps its area and starting point until it ends. An enclosing area that scrolls meanwhile does not take it over.
+- It lasts until a wheel event arrives more than 6 units from where the hold began. A pointer press, window focus loss or removal of the area also clears it. There is no timeout: pausing to read and scrolling on must not change a fader.
+- While it lasts, every wheel event is routed from the held area outward for the axis it asks for. Reversing direction, or pressing or releasing Shift, therefore never reaches a fader beneath the pointer. Neither does Control or Alt, which areas ignore.
+- Wheel events carry their own position, so the hold needs no hover tracking. ImGui's similar lock lasts at most 0.7 seconds, and dfx's faders ignore it.
+
+**Axes and modifiers.**
+
+- **Shift** makes the wheel sideways everywhere. It supersedes stage 2, where Shift+wheel edited a fader. The existing test and `docs/current/ui.md` change with it.
+- **Control and Alt** stay the fader's coarse and fine modifiers. They never scroll an area.
+- **Native sideways scrolling.** Both backends report it in a new `platform.Input` field: GTK from the scroll event's horizontal delta and discrete left/right steps, Win32 from `WM_MOUSEHWHEEL`.
+- **Diagonal events** use only their larger axis.
+
+**Amounts.** One notch scrolls 70 logical units on either axis, capped at two thirds of the viewport. That is five lines of text, dfx's vertical step. Smooth devices move in proportion. A notch that cannot move the area writes nothing, and the wheel never moves focus.
+
+**Validation.** Include a regression that scrolls past several faders, pauses, then continues without moving the pointer; no fader changes. Prove sideways direction and routing in the native auditions on both hosts.
+
+**Limit.** The system's lines-per-notch setting is not consulted.
+
+**Alternatives set aside.** Passing the wheel outward at a limit would carry a fast scroll through a list on into the page. Turning a plain wheel sideways over an area that scrolls only that way would stop a page whenever the pointer crossed a fader bank.
+
+### Decision 6: disclosure, selection and double-click
+
+Approved by Michael on 2026-12-15, after comparing rendered rows with dfx's. Keep dfx's press behavior and fix its faults.
+
+Everything happens on press. A row takes presses across its full width, with no gaps between rows. Its arrow has its own 20-unit box.
+
+| Press on | Single | Double |
+| --- | --- | --- |
+| Arrow | Opens or closes the branch; neither selects nor calls back | Toggles twice |
+| Leaf row | Selects | Calls `OnActivate` |
+| Branch row | Selects; does not toggle | Toggles, then calls `OnActivate` |
+| Blank space | Focuses the tree; keeps the selection | Nothing |
+
+```go
+OnActivate: func(n *ui.TreeNode) {
+    if !n.IsBranch() {
+        openFile(n.ID)
+    }
+},
+```
+
+- **Selection.** Double-clicking an unselected file calls `OnSelect` once, then `OnActivate`; dfx calls its `OnSelect` for both presses. A selected branch is highlighted like a leaf, which dfx omits.
+- **Activation target.** Both presses must hit the same tree, the same node ID and the row body. An arrow press never contributes to an activation, even when the second press lands beside the arrow within the system's double-click distance.
+- **Collapsing over the selection.** `Selected` stays and `OnSelect` is not called. Expanding the branch again shows the highlight.
+- **Expansion writes.** Opening sets `Expanded[id]`; closing deletes the entry, so a saved map lists only open branches.
+- **Modifiers and buttons.** A left press means the same with Shift or Control held. There is no multiple selection. Other buttons do nothing.
+
+**Native double-click.** Both backends use the system's detection, so its time and distance settings apply. A new `DoubleClick` input kind follows the second ordinary press, which every control still receives.
+
+- **GTK** already sends the event after the second press; dfx2 drops it today. Confirmed on Wayland and X11.
+- **Win32** needs `CS_DBLCLKS` on the window class. The message then replaces the second press, so the backend supplies that press itself, with the same delivery and capture as before, for all three buttons. This is documented behavior, to be proven on the Windows host.
+
+**Rows.** Each is 22 units high and indented 16 units per level, with a label on one line. Long labels scroll sideways. The arrow is a thin chevron drawn with the existing line primitive. The highlight spans the full width: blue while the tree has focus, gray otherwise. There is no hover highlight.
+
+**Text cost.** Each expanded label's width is measured once and remembered; only rows in view are shaped and drawn. A remembered width is for one label at one display scale, so it is measured again when a label changes under the same ID or the scale changes. Shaping all of 1,500 rows took about 26 ms a frame.
+
+**Alternatives set aside.** Toggling a branch without activating it would stop an application from acting on folders. Moving the selection to a collapsing branch, as Windows Explorer does, would call `OnSelect` and change what the application shows. Timing presses inside `ui` needs event times and system settings carried through the platform layer.
+
+### Decision 7: keyboard, focus indication and programmatic selection
+
+Approved by Michael on 2026-12-15, after comparing rendered focus options. dfx's tree has no keyboard support. The reference is baab's library list, which binds Up, Down and Return itself, moves the selection directly and scrolls it into view. The tree builds that in and needs no action registry.
+
+**Keys.** The selected row is the current row; there is no separate cursor.
+
+| Key | Effect |
+| --- | --- |
+| Up, Down | Select the previous or next shown row |
+| Page Up, Page Down | Move by the rows in view, less one |
+| Home, End | Select the first or last shown row |
+| Right | Open a closed branch; on an open one, select its first child |
+| Left | Close an open branch; otherwise select the parent |
+| Enter | Same as a double-click: toggle a branch first, then call `OnActivate` |
+
+- **Callbacks.** `OnSelect` runs for each change of selection. At either end nothing happens.
+- **Held keys** repeat, except Enter: one activation per fresh press.
+- **Scrolling.** The new row is shown with the least movement. The tree moves sideways only when the start of the row's label is out of view, so stepping past long names does not shift it. Keys are ignored during a scrollbar drag.
+- **Ownership.** A focused tree always takes these plain keys, even when they do nothing, so they never run a shortcut there. Space, Escape, letters and any key with Control, Shift or Alt go to shortcuts. Faders keep taking arrows with any modifier.
+
+**When the selected row is not shown.** Keys never open, close or activate a row the user cannot see.
+
+| Selected row | Next key |
+| --- | --- |
+| Scrolled out of view | Up, Down, paging, Home and End work normally. Left, Right and Enter only bring the row back into view |
+| Inside a closed branch | Selects the nearest shown ancestor, without opening or activating it. Home and End work normally |
+| None, or missing from the data | Selects the first row, or the last for End. Enter does nothing |
+
+**Scrolled sideways.** The highlight spans the tree, so it can show while the row's label and arrow are both scrolled off to the side. For Left, Right and Enter such a row is out of view, and they only bring it back. Any visible part of the label or arrow is enough for them to act. The highlight and focus ring do not change. Michael approved this on 2026-12-15, because the strip shows that something is selected but not what.
+
+A key that only reveals consumes its held repeats until a fresh press, as in decision 3. That decision also applies when the whole tree is scrolled out of an enclosing area.
+
+**Focus.**
+
+- The tree is one Tab stop. Tabbing in brings the selected row into view if it is shown. It never selects a row or opens a branch. Pressing a row, an arrow or blank space also focuses the tree.
+- A blue row means keys go to this tree. The row is gray when focus is elsewhere or the window is inactive.
+- The usual focus ring appears only when no selected row is in view. An always-on ring adds a second outline inside a dash panel's own.
+
+**Selecting from code.**
+
+```go
+// Select a file, open the branches above it and scroll to it.
+func (e *explorer) show(id string) {
+    e.tree.Selected = id
+    e.tree.Reveal(id)
+}
+
+func (t *Tree) Reveal(id string)
+```
+
+- **`Selected`** only moves the highlight. It does not scroll, open branches or call `OnSelect`, so restoring a saved selection leaves the view alone.
+- **`Reveal`** is a one-shot request. It opens the branches above the node at once, not the node itself, and scrolls the next time the tree is drawn, so it works while the tree is hidden. A row already in full view does not move; otherwise it lands in the middle, as in baab. An unknown ID does nothing. It never changes the selection, takes focus or calls back.
+
+**Platform change.** Enter, ordinary or keypad, becomes a key that controls receive, with or without a registry. Both backends already mark held repeats on every key press; the `platform.Input` contract should say so. Buttons still ignore Enter.
+
+**Left out.** Typing to find a row needs the text input of stage 7. No dfx2 control can be focused from code yet. Keyboard scrolling of an area without controls waits for a concrete example, such as a text or log viewer. On Windows, the known [input-order defect](roadmap/preserve-win32-click-and-key-order-in-the-pre-dispatch-pass.md) remains: if a click and Enter are queued together, Enter can act on the previous selection.
+
+**Alternatives set aside.** Scrolling to `Selected` automatically would fight the user. baab's Performance lens asks for it every frame, so its list appears impossible to scroll away from the selected row. One `Select` method doing both jobs could not restore a selection quietly.
+
+### Decision 8: the example's directory reading
+
+Approved by Michael on 2026-12-15. All of this belongs to `dfx2_example_filetree`; the framework learns nothing about files. dfx's `BuildTree` follows links and fails entirely on one broken link, unreadable folder or link loop, confirmed with a probe of each.
+
+```go
+// readTree lists the folders and the .go and .md files in dir/rel. IDs are
+// paths below dir.
+func readTree(dir, rel string) ([]*ui.TreeNode, error) {
+    entries, err := os.ReadDir(filepath.Join(dir, rel))
+    var folders, files []*ui.TreeNode
+    for _, entry := range entries {
+        name := entry.Name()
+        node := &ui.TreeNode{ID: filepath.Join(rel, name), Label: name}
+        switch ext := filepath.Ext(name); {
+        case strings.HasPrefix(name, "."):
+            // hidden: .git above all
+        case entry.IsDir():
+            children, err := readTree(dir, node.ID)
+            if err != nil {
+                log.Print(err)
+                node.Label += " (couldn't read)"
+            }
+            node.Branch, node.Children = true, children
+            folders = append(folders, node)
+        case ext == ".go" || ext == ".md":
+            files = append(files, node)
+        }
+    }
+    return append(folders, files...), err
+}
+```
+
+| Case | Result |
+| --- | --- |
+| Order | Folders first, then files, each in `os.ReadDir`'s order |
+| Names starting with a dot | Skipped. The README documents the whole filter |
+| Folder with nothing to show, empty or filtered | Kept as a branch |
+| Unreadable folder | Kept, with "(couldn't read)" in its label; the reason goes to the log |
+| Link to a folder, or a Windows junction | Not followed, so there are no loops; Go does not report either as a directory |
+| Link to a `.go` or `.md` file | An ordinary leaf, even if broken, because the example only reports its path |
+
+**Starting.** `dfx2_example_filetree [directory]` defaults to the current directory. It reads everything before opening the window. If that directory cannot be read, the program prints the error and exits. The directory's contents are the top rows, its path is in a label, and a label says so when there is nothing to show. dfx2's 991 folders took 19 ms, and the 31,000 folders under `~/Repos/q` took 0.6 s.
+
+**Reload.** A button reads the directory again and replaces `Roots`. Selection, open folders and scroll position survive, which demonstrates the API's separation of nodes and state. The scan runs in a `Window.Go` task and its result returns through `Window.Post`, because a long scan is noticeable during interaction. One reload runs at a time, and the current tree stays visible and usable. A failed read keeps the current rows and shows the error in a label. There is no progress report.
+
+**Left out.** Changing directory while running needs a text field or folder picker. The example therefore never needs decision 2's reset for a changed root; the advice stands for applications. There is no reading on expansion and no watching.
+
+### Decision 9: example composition and validation
+
+Approved by Michael on 2026-12-15 with two adjustments: keep the existing view-ordering convention, and review once.
+
+**The window.** `dfx2_example_filetree` is one 800 × 600 window, dfx's size, with two scrolling panes:
+
+```
+[Reload]  /home/michael/Repos/q/products/dfx2
+┌───────────────────────────────┐ ┌──────────────┐
+│ ⌄ ui                          │ │ Opened       │
+│     action.go                 │ │ [ui/dash.go] │
+│     dash.go                   │ │ [README.md]  │
+│ › webview                     │ │              │
+└───────────────────────────────┘ └──────────────┘
+Selected: ui/dash.go
+```
+
+- **The tree** scrolls itself.
+- **Opened** is an ordinary `Scroll` area of buttons, newest first, with each file once. Pressing one sets `Selected` and calls `Reveal`. The pane gives `Reveal` a practical purpose and shows an independently scrolling collection of controls.
+- **Left out:** a dash, shortcuts and file contents. With no action registry, the example also shows that Enter works without one.
+
+**View ordering.** `Frame.Tree` follows the immediate-mode convention and reads the tree when it is called. An Opened button is recorded after the tree, so it calls `Invalidate` for a follow-up frame, as the composition example does. Michael declined a special late-reading contract for the tree.
+
+**Faders in a scroll area.** The file tree has no faders, so the existing fader gallery demonstrates decision 5. Its dfx source is a "Horizontal Scrollable Mixer", and stage 2 dropped that scrolling. Wrapping the gallery's row in `ScrollXY` restores it.
+
+**Validation.** Automated tests cover the decided rules. Native runs on both hosts use a small generated folder and the gallery. Each host gets a hands-on checklist against the dfx2 repository. Rerun the wheel, controls and dash scripts. Record frame times for large trees as observations only: they gate nothing, and virtualization stays deferred.
+
+**Order of work.** One work order, two implementation phases and one Terminus review. Build and validate scrolling and the fader gallery first, so scrolling problems surface early. Then build the tree and its example, and review the integrated candidate.
+
+The [work order](example-ports-filetree-work-order.md) holds the resulting contract.
 
 ## Stage 7: workspace
 
