@@ -172,6 +172,228 @@ The source also animates panel visibility and routes local actions through the f
 
 Choose a reusable split/panel primitive based on this example. Do not introduce docking, floating tool windows, saved desktop layouts or a second component tree. Any scrolling needed for panel content should share the viewport work used by filetree rather than acquire a separate wheel dispatcher.
 
+The source survey (`../dfx` at `92848de`: `dash.go`, `dashManager.go`, `examples/dfx_example_dash`, `allocation_test.go`, and baab studio's `shell.go` and `editor.go`) found that dfx positions each panel as an overlapping ImGui child window. dfx does not resolve constrained space, so dfx2 must decide that itself. The original example already demonstrates panel-local routing: every panel's `SizeDebugger` registers `Shift+Alt+D`, and the window registers `Alt+L/R/T/B/P`.
+
+### Decision 1: primitive shape and ownership
+
+Approved by Michael on 2026-12-14. Keep dfx's dash manager as the public primitive:
+
+- **Four slots.** There are four fixed edge slots around a center.
+- **Setup.** Visibility, size, limits, precedence and per-panel registries are configured once, during setup, in application-owned structs.
+- **View.** The view call supplies only the draw functions.
+
+```go
+d.dash = &ui.DashManager{
+    Left:   &ui.Dash{Visible: true, Size: 300, MinSize: 120, Actions: d.left.actions},
+    Bottom: &ui.Dash{Visible: true, Size: 150, MinSize: 80, Actions: d.bottom.actions},
+    // Right, Top ...
+}
+
+f.Dash("dash", ui.Layout{Flex: 1}, d.dash, ui.DashViews{
+    Left: d.left.draw, Bottom: d.bottom.draw, Center: d.center.draw,
+})
+```
+
+- **Names.** Keep `Dash`, `DashManager`, `DashViews` and `Frame.Dash`.
+- **Resizing.** `Fixed bool` opts a panel out of resizing; panels are resizable by default.
+- **Precedence.** `HorizontalPrecedence` is the zero value.
+- **Draw functions.** They stay in `DashViews`, not in the structs, so they can capture the current frame's application data. This matches `ActionRegion`: registry at setup, body in the view.
+- **Optional slots.** A nil slot or missing draw function is absent. A hidden panel's draw function is not called.
+- **Edge identity.** Each edge has a stable identity, independent of precedence and visibility.
+- **Framework state.** The framework keeps only the drag gesture, the animated displayed size and focus.
+- **General split.** A general-purpose split primitive is deferred until another example needs one. Build the dash on an internal resizable-edge node.
+
+### Decision 2: resize edits write `Dash.Size`
+
+Approved by Michael on 2026-12-14, following dfx. A panel's size is a layout preference the application keeps, not a device command awaiting acknowledgment, so the fader's value/change convention does not apply. The application owns the `Dash` struct. The framework may update only `Size`, on the UI thread, during a resize gesture.
+
+- **When the write happens.** A handle drag writes `Size` while queued input is processed, before the view runs, where stage 4 runs shortcut handlers. The whole frame, and any shortcut queued after the drag, sees the new value. The write goes to the `*Dash` recorded at that edge in the last completed frame, as regions retain their registries.
+- **Anchor and motion.** The drag anchors at the displayed size, not the stored preference: a panel preferring 300 but shown at 200, dragged inward by 10, becomes 190. A press and release without movement writes nothing, so the stored 300 survives. Use the solved pixel extent before clipping, divided by the press scale and clamped to the effective logical limits. Use the already logical coordinates in `platform.Input`. Add displacement from the press on Left and Top and subtract it on Right and Bottom, with positive axes rightward and downward. Round to whole logical units before clamping. Preserve fractional limits and the exact bounded anchor when returning to it. Compare successive targets in press-scale pixels so pushing against a stop preserves the stored preference. Compare release with the last processed coordinate, initially the press, so release alone can carry the return.
+- **Nothing else is written.** `Visible`, `Precedence` and the limits are never written. Neither is `Size` because of lack of room or animation: the displayed size can be smaller, and the stored size returns when room does.
+- **Clamping.** Written values are clamped to the panel's limits and the available space; see decision 3.
+- **During a drag.** The gesture owns `Size`. If it differs from the value seen at press or last written by the gesture, the next motion reapplies the gesture target even at an unchanged pixel limit. Hiding the panel or removing the dash cancels the drag.
+- **Sharing.** A `DashManager` shared by several windows needs the application to invalidate the other windows, as with any shared model.
+- **No notification.** `Frame.Dash` returns nothing. There are no callbacks, change notifications or persistence machinery; the application reads `Size` when it saves.
+
+### Decision 3: geometry and constrained space
+
+Approved by Michael on 2026-12-14.
+
+**Layout.**
+
+- **Horizontal precedence**, the zero value, gives Top and Bottom the dash's full width. Left, Center and Right share the band between them.
+- **Vertical precedence** is the transpose.
+- **Gutters.** A gutter separates each shown panel from the band. Hidden panels take no space and no gutter. Gutter thickness belongs to decision 4.
+- **Two axes.** Each axis solves independently as leading panel, gutter, center, gutter, trailing panel. The outer axis treats the band as its center.
+- **Switching precedence** re-nests immediately, without touching sizes or edge identities.
+- **Center bodies** receive exact sizes on both axes and lay out inside with the existing containers.
+
+**Shrink order.** When space on an axis runs short, the parts give way in this order:
+
+1. The center, down to `MinCenter`.
+2. The trailing panel (Right or Bottom), down to its `MinSize`.
+3. The leading panel (Left or Top), down to its `MinSize`.
+4. The center, down to zero.
+5. Panel minimums then hold, and the dash clips at its trailing edge under the existing overflow rule.
+
+Growth reverses that order. Stored sizes are never rewritten, so each panel returns to its preference when room allows.
+
+Worked example, horizontal axis: Left is 300 with minimum 120, Right is 250 with minimum 120, `MinCenter` is 80 and gutters are 6.
+
+| Dash width | Left | Center | Right |
+| --- | --- | --- | --- |
+| 1000 | 300 | 438 | 250 |
+| 642 | 300 | 80 | 250 |
+| 600 | 300 | 80 | 208 |
+| 512 | 300 | 80 | 120 |
+| 450 | 238 | 80 | 120 |
+| 332 | 120 | 80 | 120 |
+| 252 | 120 | 0 | 120 |
+| 200 | 120 | 0 | 68 visible of 120 |
+
+**Drag limits.** A drag is clamped to `[MinSize, MaxSize]`. It may also grow only into the center's room above `MinCenter`, never taking space from the opposite panel. At press, add the center's spare pixels above its pixel minimum to the solved panel pixels, then convert and clamp as for the anchor. That fixes the upper bound for the gesture. The user can therefore always reverse a drag to where it began. At width 600, Left at 300 drags in to 290 and Right recovers from 208 to 218; dragging back to 300 is allowed, and Right returns to 208. If the window shrinks mid-drag, the shrink order above governs what is displayed.
+
+Freed space returns to a compressed panel before the center. The leading panel gives way last, so a dragged panel always displays exactly the value written. Proportional shrinking would break that.
+
+**Defaults and validation.**
+
+- `MinSize` zero defaults to 40 logical units, capped by any smaller nonzero `MaxSize`. A panel whose `Size` is below its effective minimum shows at that minimum.
+- `MaxSize` zero means unbounded.
+- `MinCenter` zero means 80.
+- Negative or non-finite values, or a minimum above a maximum, panic like other layout mistakes.
+- `Fixed` removes only the handle. A fixed panel still gives way down to its `MinSize`; one that must never shrink sets `MinSize` equal to `Size`.
+- The dash fills bounded room within its layout constraints. On an unbounded axis it measures at the displayed panel preferences plus `MinCenter` and gutters.
+
+**Clipping and focus** reuse the existing framework behavior. A panel clipped to nothing still has its draw function called, so its controls keep their state and focus identity. A fully clipped panel leaves routing under stage 4's rule. This differs deliberately from dfx, which skipped exhausted panels and dropped their focus.
+
+### Decision 4: gutter handles and resize cursors
+
+Approved by Michael on 2026-12-14.
+
+**The handle.** Each shown, resizable panel's gutter is its handle, replacing dfx's corner grip and the 27-unit handle row it reserved.
+
+- **Placement.** The gutter runs the full length of the panel's inner edge. It is 6 logical units thick, both as drawn and as hit area, and its thickness is not configurable yet.
+- **Appearance.** A grip mark about 24 units long sits centered in the gutter and turns the accent color while pressed.
+- **Press.** A live gutter takes capture before an enclosing region can treat the press as a background click. It preserves control and region focus and edits nothing until motion, per decisions 2 and 3.
+- **Inert gutters.** The gutters of `Fixed` panels, and of panels in a visibility transition, are inert spacing.
+- **No keyboard.** There is no keyboard resizing and no extra Tab stop.
+
+**Cursors.** Resize cursors are part of stage 5. dfx2 adds an internal mechanism of backend-owned cursor zones, following the `FrameResult.ActionKeys` → `Backend.SetActionKeys` pattern. The UI publishes zones only; hover never reaches the core and requests no frames. The platform layer imports no UI types.
+
+- **Internal API.** The cursor API is internal: a `Cursor` enum with `Default`, `ResizeHorizontal` and `ResizeVertical`, plus `CursorZone{Rect, Cursor}` in physical pixels. `Backend.SetCursorZones` is called only when the list changes, and the fake backend records it. New shapes, such as stage 7's I-beam, are added when needed.
+- **Zone geometry.** Zones come from the same clipped geometry as hit testing: the live gutters of the last completed layout.
+- **Drag and release.** Resolve the cursor at the press even without prior hover. Hold the resize cursor throughout the drag, including outside the gutter. On release or cancellation refresh the cursor at the pointer without waiting for motion.
+- **GTK.** Bind `gdk_cursor_new_from_name` (`ew-resize`, `ns-resize`), `gdk_window_set_cursor` and `gtk_widget_get_window`, caching the cursors once. The backend switches cursors on motion without button 1 and never queues that motion.
+  - Hover tracking: `gtk_widget_set_events` needs an unrealized widget, and `gtk_widget_add_events` (used today, before realization) only adds events. Investigate `gdk_window_set_events` to enable and disable hover motion while a window has zones. If that becomes complicated, it is acceptable to enable motion once for each window that participates and filter it internally.
+- **Win32.** Load `IDC_SIZEWE` and `IDC_SIZENS` once. Handle `WM_SETCURSOR` for `HTCLIENT` with `GetCursorPos` and the existing `ScreenToClient`, falling through to `DefWindowProc` outside zones. Use the same zone lookup at capture boundaries.
+- **Zone updates.** Button-up can precede the final layout. When changed zones arrive outside capture, refresh the shape under the stationary pointer if it is over this window's client area. This needs no extra frame.
+
+### Decision 5: visibility transitions
+
+Approved by Michael on 2026-12-14. Keep dfx's short animation, using the existing elapsed-time mechanism. There is no new scheduler or animation framework.
+
+**Timing.**
+
+- **Progress.** Each edge keeps a framework record under its stable edge path: progress `p`, from 0 (hidden) to 1 (shown).
+- **Start and pace.** A transition starts when `Frame.Dash` first observes a change in `Dash.Visible`: it records the starting progress and `f.now`. Progress then moves linearly over 100 ms from that start time.
+- **After idle.** The time elapsed since the previous frame must not count. After ten idle seconds, Alt+R still animates over the next 100 ms.
+- **Reversal.** A reversal mid-flight starts again from the current progress at the frame that observes it.
+- **Frames.** `f.animate` is set only while some edge is in transition; a settled dash requests no frames.
+- **Hidden windows.** A window hidden mid-transition completes it on return.
+- **Pruning.** Drop an edge's record when its slot or draw function disappears or the dash leaves the view. A visibility toggle keeps the record.
+- **Fixed for now.** The 100 ms linear duration is not configurable. There is no `TransitionMs` field until an application needs one.
+
+**Geometry.** Scale the panel's preferred size after clamping it to its own limits, its effective minimum and its gutter by `p` before decision 3's space solve. This keeps the endpoints consistent with the settled layout.
+
+At width 600, with Left at 300, showing Right grows it into the center's slack first. Once the center reaches its minimum, Right gives way, settling at 208 while still preferring 250. Left never moves.
+
+**Content.** The empty panel face and inert gutter animate. The draw function is called only once the panel has settled shown, and stops at once when hiding starts, so decision 1's rule that a hidden panel is not drawn holds literally. A focused panel that starts hiding leaves routing in that frame. Its control state is discarded under the existing removal rule.
+
+**Edges.**
+
+- The first frame that records a dash or an edge starts settled at the current `Visible`.
+- Only `Visible` changes animate. Nil slots and missing draw functions are simply absent. Precedence switches and drags are immediate.
+- A drag is cancelled when its panel starts hiding.
+- Reduced-motion system settings are not consulted. That limitation is recorded and deferred.
+
+**Tests.** Use fake-clock frames to check:
+
+- progress at 0, 50 and 100 ms;
+- a transition that starts after a long idle gap and still takes 100 ms;
+- no animation request once settled;
+- reversal mid-flight;
+- the constrained show sequence;
+- no transition on first appearance;
+- no draw-function call while hiding, or before the panel settles shown.
+
+### Decision 6: focus and routing
+
+Approved by Michael on 2026-12-14. This preserves dfx's routing: the focused panel's actions run first, and with no panel focused, the center's actions (`Inner`) apply.
+
+**Regions.** Each edge panel and the center is an action region, recorded under stable paths below the dash key: `left`, `right`, `top`, `bottom` and `center`. Stage 4's behavior applies unchanged:
+
+- A background press focuses the region.
+- A focused child control activates its region.
+- Tab enters the region from a focused background.
+- An outline marks the active region and dims without native focus.
+- A clipped-out or removed region leaves routing.
+- A region with a nil registry can still take focus.
+
+The registries are `Dash.Actions` for each edge and `DashManager.CenterActions` for the center. There is no manager-wide registry. For dash-wide actions, the application wraps the dash in an `ActionRegion`, whose registry encloses all five regions.
+
+**Default route.** When no region is active, shortcuts route through the dash's center and its enclosing regions, then the window fallback. "No region active" means nothing is focused, or focus is on a control outside every region. The center is outlined while it holds the default.
+
+This is a deliberate dash-specific extension of stage 4's rule; plain `ActionRegion`s are unchanged. The center is the dash's declared default when nothing is active, not a redirect chosen because a target vanished.
+
+- **Routing is not focus.** The default route is distinct from keyboard focus: the center can receive shortcuts without holding focus. Keep the default lookup separate from `focusedRegion()`, which `enterRegion()` uses, so Tab from an unfocused window follows ordinary traversal. A focused test pins this.
+- **A default, not a fallback.** The center is a default, not an additional fallback. With Left focused, an unbound or disabled shortcut goes through Left's enclosing regions and then the window, never the center.
+- **Several dashes.** The first recorded dash owns the default, chosen before visiting its children. If its center is clipped out and there is no focused route, shortcuts go to the window. Other dashes are not searched for a replacement.
+- **Focus moves on hiding.** When the focused panel hides or is clipped out, the next key routes to the center, as in dfx. If a clipped panel's focused control becomes visible again, routing returns to it.
+
+**Order and focus.**
+
+- Draw functions run in reading order for the current precedence, and that order sets Tab order. Horizontal precedence runs Top, Left, Center, Right, Bottom; vertical runs Left, Top, Center, Bottom, Right.
+- Showing a panel does not focus it.
+- A gutter press preserves focus.
+
+**Tests.**
+
+- Routing with nothing focused, with focus outside the dash, and with edge focus.
+- An unbound or disabled chord with Left focused skips the center.
+- A focused panel hiding, and clipping out then returning.
+- The center clipped to zero.
+- The first-dash default rule.
+- Tab order under both precedences.
+- Initial Tab traversal from an unfocused window with the center default active.
+
+### Decision 7: example composition and SizeDebugger
+
+Approved by Michael on 2026-12-14.
+
+**SizeDebugger.** `Frame.SizeDebugger(showLabel bool)` ports dfx's exported `SizeDebugger`. It is a stateless, keyless widget, independent of `Dash`, useful beyond this example. It knows its allocated size at layout time, so no layout introspection API is needed.
+
+- **Fill.** It fills the room left in its row or column as if it had `Flex: 1`, and takes the container's full cross size. Its intrinsic extent on an unbounded axis is 120 wide or 80 high.
+- **Drawing.** It draws a 4-unit inset outline and both diagonals in a muted accent.
+- **Label.** With `showLabel`, it centers `( x: W, y: H )`, clipped, giving its own allocated dimensions in whole logical units. dfx kept the label flag inside the component; dfx2 keeps it in application code.
+
+**Panel bodies.** Panel and center bodies are columns with no padding and a 10-unit gap. An application that wants an inset wraps its content.
+
+**The example.** Each part holds a "Size label  Shift+Alt+D" checkbox and a SizeDebugger, laid out according to the panel's resize axis.
+
+- **Left and Right:** the checkbox sits above the debugger, so the debugger keeps the full width.
+- **Top and Bottom:** the checkbox sits beside the debugger, in a row with `Flex: 1`, so the debugger keeps the full height.
+- **Center:** the checkbox sits above.
+
+So whenever a panel is unconstrained, the dimension being resized equals the preference shown in the status line. All five size labels start visible. Each label flag is toggled by its part's local `Shift+Alt+D` and by its checkbox, which call the same operation.
+
+- **Toolbar.** A toolbar row above the dash holds the visibility checkboxes (`Alt+L/R/T/B`) and a "Swap precedence  Alt+P" button. Because these are recorded before `Frame.Dash`, their edits take effect in the same frame, with no `Invalidate`.
+- **Status line.** The status line below shows the precedence and the four stored preferences. It is recorded after the dash, and drags write before the view runs, so it is always current.
+- **Window.** The window is 1200 × 800 with horizontal precedence.
+- **Panel sizes.** Left is 300, Right 250, Top 200 and Bottom 150. Minimums are 120 for Left and Right and 80 for Top and Bottom.
+- **Bindings.** The window registers `Alt+L/R/T/B/P` and `Ctrl+Q`, and `CenterActions` registers the center's `Shift+Alt+D`.
+
+The [Dash work order](example-ports-dash-work-order.md#plan-review-status) reached `ready_to_build` in Mercurius round 4 on 2026-12-14. Implementation awaits Michael's go-ahead.
+
 ## Stage 6: file tree
 
 Provide a reusable hierarchical presentation over application-owned data: stable node IDs, expansion, row selection, activation and scrolling. The example reads a chosen directory and filters to directories plus `.go` and `.md` files, following the source. Activating a file reports its path; opening an editor, modifying files and filesystem watching are outside this port.
