@@ -1,0 +1,308 @@
+{
+  "cases": [
+    {
+      "case": "drag_outside_window",
+      "ok": true,
+      "seconds": 2.2637704
+    },
+    {
+      "case": "checkbox",
+      "ok": true,
+      "seconds": 1.113067
+    },
+    {
+      "case": "keyboard",
+      "ok": true,
+      "seconds": 3.7424607
+    },
+    {
+      "case": "independent_focus",
+      "ok": true,
+      "seconds": 1.5553567
+    },
+    {
+      "case": "external_during_drag",
+      "ok": true,
+      "seconds": 1.5230527999999999
+    },
+    {
+      "case": "reorder_during_drag",
+      "ok": true,
+      "seconds": 1.8189641
+    },
+    {
+      "case": "remove_during_drag",
+      "ok": true,
+      "seconds": 2.0312889
+    },
+    {
+      "case": "focus_loss_during_drag",
+      "ok": true,
+      "seconds": 1.9060122000000002
+    },
+    {
+      "case": "hover_is_idle",
+      "ok": true,
+      "seconds": 4.2988166
+    },
+    {
+      "case": "delayed_commands",
+      "latencies_ms": [
+        700.553,
+        1390.96,
+        2087.877,
+        2563.289
+      ],
+      "ok": true,
+      "seconds": 3.7334171
+    },
+    {
+      "case": "rejected_commands",
+      "last_error": "#33 d gain 0.56 rejected: device refused",
+      "ok": true,
+      "seconds": 3.5660759
+    },
+    {
+      "accepted": 65,
+      "case": "overloaded_commands",
+      "ok": true,
+      "refused": 5,
+      "seconds": 2.0043801
+    },
+    {
+      "case": "external_while_pending",
+      "ok": true,
+      "seconds": 1.4359701999999999
+    },
+    {
+      "case": "timing",
+      "churn": {
+        "cpu_percent": 36.8,
+        "evaluations_per_s": 119.3,
+        "frames_per_s": 119.3,
+        "presents_per_s": 119.3,
+        "seconds": 5.0009738,
+        "ticks": 150
+      },
+      "ok": true,
+      "quiet": {
+        "cpu_percent": 0,
+        "evaluations_per_s": 0,
+        "frames_per_s": 0,
+        "presents_per_s": 0,
+        "seconds": 3.0011032,
+        "ticks": 0
+      },
+      "running": {
+        "cpu_percent": 27.8,
+        "evaluations_per_s": 119.5,
+        "frames_per_s": 119.5,
+        "presents_per_s": 119.5,
+        "seconds": 5.0012888,
+        "ticks": 150
+      },
+      "seconds": 16.7697181,
+      "text": {
+        "A": {
+          "glyph_bytes": 94752,
+          "glyph_entries": 588,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 988696,
+          "paragraph_entries": 199,
+          "paragraph_evictions": 1640,
+          "rasterized": 588,
+          "shapes": 2795,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 956
+        },
+        "B": {
+          "glyph_bytes": 94752,
+          "glyph_entries": 588,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 987775,
+          "paragraph_entries": 198,
+          "paragraph_evictions": 1631,
+          "rasterized": 588,
+          "shapes": 2779,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 950
+        }
+      }
+    },
+    {
+      "case": "close_first_window",
+      "ok": true,
+      "seconds": 1.8784185
+    },
+    {
+      "case": "close_during_drag",
+      "ok": true,
+      "seconds": 1.2507038
+    },
+    {
+      "canceled": [
+        108,
+        109,
+        110,
+        111,
+        112
+      ],
+      "case": "shutdown_outstanding",
+      "ok": true,
+      "seconds": 0.9551227
+    }
+  ],
+  "clean": true,
+  "commands": {
+    "accepted": 107,
+    "applied": 100,
+    "canceled": 5,
+    "delay_ms": 60000,
+    "outstanding": 0,
+    "refused": 5,
+    "reject_next": 0,
+    "rejected": 2
+  },
+  "commands_conserved": true,
+  "edits": 112,
+  "exit": 0,
+  "first_surface": "760x520@1 visible=true",
+  "ownership_problems": [],
+  "passed": true,
+  "returned": "\u003cnil\u003e",
+  "stderr": "",
+  "text": [
+    {
+      "a_matches_fresh_c": true,
+      "budget": "small",
+      "budget_limits": {
+        "glyph_bytes": 49152,
+        "glyph_entries": 0,
+        "glyph_evictions": 0,
+        "paragraph_bytes": 65536,
+        "paragraph_entries": 48,
+        "paragraph_evictions": 0,
+        "rasterized": 0,
+        "shapes": 0,
+        "transient_glyphs": 0,
+        "transient_paragraphs": 0
+      },
+      "exit_error": "\u003cnil\u003e",
+      "final": {
+        "A": {
+          "glyph_bytes": 48879,
+          "glyph_entries": 311,
+          "glyph_evictions": 8856,
+          "paragraph_bytes": 51316,
+          "paragraph_entries": 20,
+          "paragraph_evictions": 1051,
+          "rasterized": 17990,
+          "shapes": 1595,
+          "transient_glyphs": 8823,
+          "transient_paragraphs": 524
+        },
+        "B": {
+          "glyph_bytes": 49074,
+          "glyph_entries": 312,
+          "glyph_evictions": 8921,
+          "paragraph_bytes": 51316,
+          "paragraph_entries": 20,
+          "paragraph_evictions": 1056,
+          "rasterized": 18120,
+          "shapes": 1604,
+          "transient_glyphs": 8887,
+          "transient_paragraphs": 528
+        },
+        "C": {
+          "glyph_bytes": 36041,
+          "glyph_entries": 232,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 51316,
+          "paragraph_entries": 20,
+          "paragraph_evictions": 0,
+          "rasterized": 232,
+          "shapes": 21,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 1
+        }
+      },
+      "flag": "49152:65536:48",
+      "glyph_evictions": 8856,
+      "over_budget": null,
+      "paragraph_evictions": 1051,
+      "passed": true,
+      "returned": "\u003cnil\u003e",
+      "scale": 1,
+      "size": [
+        760,
+        520
+      ]
+    },
+    {
+      "a_matches_fresh_c": true,
+      "budget": "default",
+      "budget_limits": {
+        "glyph_bytes": 16777216,
+        "glyph_entries": 0,
+        "glyph_evictions": 0,
+        "paragraph_bytes": 1048576,
+        "paragraph_entries": 256,
+        "paragraph_evictions": 0,
+        "rasterized": 0,
+        "shapes": 0,
+        "transient_glyphs": 0,
+        "transient_paragraphs": 0
+      },
+      "exit_error": "\u003cnil\u003e",
+      "final": {
+        "A": {
+          "glyph_bytes": 90342,
+          "glyph_entries": 560,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 1037435,
+          "paragraph_entries": 196,
+          "paragraph_evictions": 654,
+          "rasterized": 560,
+          "shapes": 1135,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 285
+        },
+        "B": {
+          "glyph_bytes": 90342,
+          "glyph_entries": 560,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 1036514,
+          "paragraph_entries": 195,
+          "paragraph_evictions": 659,
+          "rasterized": 560,
+          "shapes": 1140,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 286
+        },
+        "C": {
+          "glyph_bytes": 33562,
+          "glyph_entries": 217,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 64272,
+          "paragraph_entries": 21,
+          "paragraph_evictions": 0,
+          "rasterized": 217,
+          "shapes": 21,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 0
+        }
+      },
+      "flag": "default",
+      "glyph_evictions": 0,
+      "over_budget": null,
+      "paragraph_evictions": 654,
+      "passed": true,
+      "returned": "\u003cnil\u003e",
+      "scale": 1,
+      "size": [
+        760,
+        520
+      ]
+    }
+  ]
+}

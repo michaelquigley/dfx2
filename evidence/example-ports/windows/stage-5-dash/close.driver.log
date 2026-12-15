@@ -1,0 +1,4 @@
+driver 11:16:33.069 started pid 288: C:/Cygwin64/tmp/dfx2-dash.exe 
+driver 11:16:34.588 window 0xb7021c "Dash" dpi 96 foreground=true
+driver 11:16:35.111 ok   closing the window: exit code 0 -- exit 0
+driver 11:16:35.112 ok   stderr empty -- 

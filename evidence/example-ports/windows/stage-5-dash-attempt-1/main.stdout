@@ -1,0 +1,146 @@
+sizes: left 300 right 250 top 200 bottom 150
+center: size label off
+center: size label on
+left: size label off
+left: size label on
+right: size label off
+right: size label on
+top: size label off
+top: size label on
+bottom: size label off
+bottom: size label on
+right: hidden
+center: size label off
+center: size label on
+right: shown
+left: hidden
+center: size label off
+center: size label on
+left: shown
+top: hidden
+top: shown
+bottom: hidden
+bottom: shown
+right: hidden
+right: shown
+precedence: vertical
+left: size label off
+left: size label on
+precedence: horizontal
+sizes: left 280 right 250 top 200 bottom 150
+sizes: left 260 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 210 right 250 top 200 bottom 150
+sizes: left 120 right 250 top 200 bottom 150
+sizes: left 210 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 230 top 200 bottom 150
+sizes: left 300 right 210 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 185 top 200 bottom 150
+sizes: left 300 right 120 top 200 bottom 150
+sizes: left 300 right 185 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 180 bottom 150
+sizes: left 300 right 250 top 160 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 140 bottom 150
+sizes: left 300 right 250 top 80 bottom 150
+sizes: left 300 right 250 top 140 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 130
+sizes: left 300 right 250 top 200 bottom 110
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 115
+sizes: left 300 right 250 top 200 bottom 80
+sizes: left 300 right 250 top 200 bottom 115
+sizes: left 300 right 250 top 200 bottom 150
+left: hidden
+left: shown
+right: hidden
+right: shown
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 270 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 295 right 250 top 200 bottom 150
+sizes: left 290 right 250 top 200 bottom 150
+sizes: left 295 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+window: quit

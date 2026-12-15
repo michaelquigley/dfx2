@@ -1,0 +1,8 @@
+driver 11:16:35.493 started pid 3672: C:/Cygwin64/tmp/dfx2-dash-diag.exe -two
+driver 11:16:37.025 window 0x3fd03ec "Dash" dpi 96 foreground=true
+driver 11:16:43.202 ok   A's drag holds its cursor over B while B's zones change -- over A's gutter sizewe; WindowFromPoint is B: true; cursors [sizewe sizewe sizewe sizewe sizewe]; B toggled 3 times; sizes: left 654 right 250 top 200 bottom 150 | sizes: left 826 right 250 top 200 bottom 150 | B right: shown | B right: hidden | B right: shown | B right: hidden
+driver 11:16:43.202 ok   after the release over B, the next pointer movement shows B's own cursor -- right after the release arrow, after a 1 px move arrow
+driver 11:16:43.455 ok   B's left gutter shows sizewe after A's drag -- cursor sizewe
+driver 11:16:43.945 ok   Ctrl+Q quits both windows -- window: quit
+driver 11:16:43.945 ok   Ctrl+Q: exit code 0 -- exit 0
+driver 11:16:43.945 ok   stderr empty -- 

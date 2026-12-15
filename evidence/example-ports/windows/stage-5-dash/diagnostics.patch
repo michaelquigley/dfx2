@@ -1,0 +1,70 @@
+diff --git a/examples/dfx2_example_dash/main.go b/examples/dfx2_example_dash/main.go
+index d9beae8..b5f134a 100644
+--- a/examples/dfx2_example_dash/main.go
++++ b/examples/dfx2_example_dash/main.go
+@@ -6,10 +6,12 @@ package main
+ 
+ import (
+ 	"context"
++	"flag"
+ 	"fmt"
+ 	"os"
+ 	"os/signal"
+ 	"syscall"
++	"time"
+ 
+ 	"github.com/michaelquigley/dfx2"
+ 	"github.com/michaelquigley/dfx2/ui"
+@@ -91,6 +93,8 @@ func (d *demo) precedence() string {
+ func main() {
+ 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+ 	defer stop()
++	two := flag.Bool("two", false, "diagnostic: open a second dash window, B, whose right panel toggles every second")
++	flag.Parse()
+ 
+ 	err := dfx2.Run(ctx, dfx2.Options{}, func(app *dfx2.App) error {
+ 		d := newDemo(app.Quit)
+@@ -98,7 +102,13 @@ func main() {
+ 		if err != nil {
+ 			return err
+ 		}
+-		return w.SetActions(d.windowActions())
++		if err := w.SetActions(d.windowActions()); err != nil {
++			return err
++		}
++		if *two {
++			return openSecond(app)
++		}
++		return nil
+ 	})
+ 	// Quit and closing the window end Run. Signal cancellation alone is also a clean exit.
+ 	if err != nil && !(cancellationOnly(err) && ctx.Err() != nil) {
+@@ -176,3 +186,28 @@ func (p *sizePanel) labelBox(f *ui.Frame) {
+ 		p.toggleLabel()
+ 	}
+ }
++
++// openSecond is a temporary diagnostic: a second dash window whose right
++// panel toggles every second, for the two-window cursor check.
++func openSecond(app *dfx2.App) error {
++	b := newDemo(app.Quit)
++	w, err := ui.Open(app, dfx2.WindowOptions{Title: "Dash B", Width: 1200, Height: 800}, b.view)
++	if err != nil {
++		return err
++	}
++	if err := w.SetActions(b.windowActions()); err != nil {
++		return err
++	}
++	return w.Go("toggle", func(ctx context.Context) error {
++		t := time.NewTicker(time.Second)
++		defer t.Stop()
++		for {
++			select {
++			case <-ctx.Done():
++				return nil
++			case <-t.C:
++				w.Post(func() { b.toggle("B right", b.dash.Right) })
++			}
++		}
++	})
++}

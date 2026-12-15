@@ -1,0 +1,12 @@
+sizes: left 300 right 250 top 200 bottom 150
+sizes: left 300 right 250 top 200 bottom 150
+B right: hidden
+B right: shown
+B right: hidden
+sizes: left 654 right 250 top 200 bottom 150
+sizes: left 826 right 250 top 200 bottom 150
+B right: shown
+B right: hidden
+B right: shown
+B right: hidden
+window: quit

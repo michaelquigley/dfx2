@@ -1,0 +1,45 @@
+{
+ "case": "two",
+ "checks": [
+  {
+   "check": "A's drag holds its cursor over B while B's zones change",
+   "ok": true,
+   "detail": "over A's gutter sizewe; WindowFromPoint is B: true; cursors [sizewe sizewe sizewe sizewe sizewe]; B toggled 3 times; sizes: left 654 right 250 top 200 bottom 150 | sizes: left 826 right 250 top 200 bottom 150 | B right: shown | B right: hidden | B right: shown | B right: hidden"
+  },
+  {
+   "check": "after the release over B, the next pointer movement shows B's own cursor",
+   "ok": true,
+   "detail": "right after the release arrow, after a 1 px move arrow"
+  },
+  {
+   "check": "B's left gutter shows sizewe after A's drag",
+   "ok": true,
+   "detail": "cursor sizewe"
+  },
+  {
+   "check": "Ctrl+Q quits both windows",
+   "ok": true,
+   "detail": "window: quit"
+  },
+  {
+   "check": "Ctrl+Q: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-dash-diag.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; cursor shapes from GetCursorInfo against LoadCursorW handles",
+ "started_at": "2026-12-15T11:16:35-05:00",
+ "stderr": null,
+ "steps": null,
+ "untested": null,
+ "window": "0x3fd03ec \"Dash\""
+}

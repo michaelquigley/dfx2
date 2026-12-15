@@ -61,10 +61,10 @@ var (
 	pGetDC                    = user32.NewProc("GetDC")
 	pReleaseDC                = user32.NewProc("ReleaseDC")
 	pCreateCompatibleDC       = gdi32.NewProc("CreateCompatibleDC")
-	pCreateCompatibleBitmap   = gdi32.NewProc("CreateCompatibleBitmap")
 	pSelectObject             = gdi32.NewProc("SelectObject")
 	pBitBlt                   = gdi32.NewProc("BitBlt")
-	pGetDIBits                = gdi32.NewProc("GetDIBits")
+	pCreateDIBSection         = gdi32.NewProc("CreateDIBSection")
+	pGdiFlush                 = gdi32.NewProc("GdiFlush")
 	pDeleteObject             = gdi32.NewProc("DeleteObject")
 	pDeleteDC                 = gdi32.NewProc("DeleteDC")
 )
@@ -453,25 +453,59 @@ func (r *run) shot(name string) *image.RGBA {
 	return img
 }
 
-func (r *run) copyClient() *image.RGBA {
-	w, h := r.clientSize()
+// copyClient copies the client area from the screen with BitBlt.
+func (r *run) copyClient() *image.RGBA { return r.capture(false) }
+
+// capture draws into a DIB section and reads GDI's own bits. Until stage 5
+// this driver read a compatible bitmap back with GetDIBits into a Go heap
+// slice, and GDI set no lines into such a slice some of the time (every time
+// for the dash's 3.84 MB): the black copies the stage 4 run blamed on Remote
+// Desktop. A VirtualAlloc buffer and a DIB section both work; see the stage 5
+// record.
+func (r *run) capture(print bool) *image.RGBA {
+	cw, ch := r.clientSize()
 	o := r.origin()
+	w, h, ox, oy := cw, ch, int32(0), int32(0)
+	if print {
+		var wr rect
+		pGetWindowRect.Call(r.hwnd, uintptr(unsafe.Pointer(&wr)))
+		w, h = wr.right-wr.left, wr.bottom-wr.top
+		ox, oy = o.x-wr.left, o.y-wr.top
+	}
+	img := image.NewRGBA(image.Rect(0, 0, int(cw), int(ch)))
+	if w <= 0 || h <= 0 {
+		return img
+	}
 	screen, _, _ := pGetDC.Call(0)
 	mem, _, _ := pCreateCompatibleDC.Call(screen)
-	bmp, _, _ := pCreateCompatibleBitmap.Call(screen, uintptr(w), uintptr(h))
-	old, _, _ := pSelectObject.Call(mem, bmp)
-	pBitBlt.Call(mem, 0, 0, uintptr(w), uintptr(h), screen, uintptr(o.x), uintptr(o.y), srcCopy)
-	pSelectObject.Call(mem, old)
 	hdr := bitmapInfoHeader{size: uint32(unsafe.Sizeof(bitmapInfoHeader{})), width: w, height: -h, planes: 1, bitCount: 32}
-	buf := make([]byte, int(w)*int(h)*4)
-	pGetDIBits.Call(mem, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&hdr)), 0)
-	pDeleteObject.Call(bmp)
+	var bits *byte
+	dib, _, _ := pCreateDIBSection.Call(screen, uintptr(unsafe.Pointer(&hdr)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	if dib == 0 || bits == nil {
+		pDeleteDC.Call(mem)
+		pReleaseDC.Call(0, screen)
+		return img
+	}
+	old, _, _ := pSelectObject.Call(mem, dib)
+	if print {
+		pPrintWindow.Call(r.hwnd, mem, 2) // PW_RENDERFULLCONTENT
+	} else {
+		pBitBlt.Call(mem, 0, 0, uintptr(w), uintptr(h), screen, uintptr(o.x), uintptr(o.y), srcCopy)
+	}
+	pGdiFlush.Call()
+	buf := unsafe.Slice(bits, int(w)*int(h)*4)
+	for y := 0; y < int(ch); y++ {
+		for x := 0; x < int(cw); x++ {
+			i := ((y+int(oy))*int(w) + x + int(ox)) * 4
+			if i >= 0 && i+3 < len(buf) {
+				img.SetRGBA(x, y, color.RGBA{buf[i+2], buf[i+1], buf[i], 255})
+			}
+		}
+	}
+	pSelectObject.Call(mem, old)
+	pDeleteObject.Call(dib)
 	pDeleteDC.Call(mem)
 	pReleaseDC.Call(0, screen)
-	img := image.NewRGBA(image.Rect(0, 0, int(w), int(h)))
-	for i := 0; i+3 < len(buf); i += 4 {
-		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = buf[i+2], buf[i+1], buf[i], 255
-	}
 	return img
 }
 
@@ -1124,36 +1158,7 @@ func (r *run) keyDownSeen(vk uint16) bool {
 	return false
 }
 
-// printClient renders the window through PrintWindow with
+// printClient renders the whole window through PrintWindow with
 // PW_RENDERFULLCONTENT and crops its client area: the fallback when the
-// screen copy keeps coming back black in the Remote Desktop session.
-func (r *run) printClient() *image.RGBA {
-	var wr rect
-	pGetWindowRect.Call(r.hwnd, uintptr(unsafe.Pointer(&wr)))
-	w, h := wr.right-wr.left, wr.bottom-wr.top
-	o := r.origin()
-	cw, ch := r.clientSize()
-	screen, _, _ := pGetDC.Call(0)
-	mem, _, _ := pCreateCompatibleDC.Call(screen)
-	bmp, _, _ := pCreateCompatibleBitmap.Call(screen, uintptr(w), uintptr(h))
-	old, _, _ := pSelectObject.Call(mem, bmp)
-	pPrintWindow.Call(r.hwnd, mem, 2) // PW_RENDERFULLCONTENT
-	pSelectObject.Call(mem, old)
-	hdr := bitmapInfoHeader{size: uint32(unsafe.Sizeof(bitmapInfoHeader{})), width: w, height: -h, planes: 1, bitCount: 32}
-	buf := make([]byte, int(w)*int(h)*4)
-	pGetDIBits.Call(mem, bmp, 0, uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&hdr)), 0)
-	pDeleteObject.Call(bmp)
-	pDeleteDC.Call(mem)
-	pReleaseDC.Call(0, screen)
-	img := image.NewRGBA(image.Rect(0, 0, int(cw), int(ch)))
-	ox, oy := int(o.x-wr.left), int(o.y-wr.top)
-	for y := 0; y < int(ch); y++ {
-		for x := 0; x < int(cw); x++ {
-			i := ((y+oy)*int(w) + x + ox) * 4
-			if i+3 < len(buf) {
-				img.SetRGBA(x, y, color.RGBA{buf[i+2], buf[i+1], buf[i], 255})
-			}
-		}
-	}
-	return img
-}
+// screen copy comes back black.
+func (r *run) printClient() *image.RGBA { return r.capture(true) }

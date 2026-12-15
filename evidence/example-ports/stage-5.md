@@ -1,6 +1,6 @@
 # Example ports stage 5: dash
 
-Stage 5 of the [extended example ports](../../docs/future/example-ports-extended.md#stage-5-dash) follows its [work order](../../docs/future/example-ports-dash-work-order.md). The candidate is based on `7b9957f`. It adds `Frame.Dash`, `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. The corrected candidate passed the automated Linux checks and Michael's hands-on audition. Native Windows validation and acceptance are pending.
+Stage 5 of the [extended example ports](../../docs/future/example-ports-extended.md#stage-5-dash) follows its [work order](../../docs/future/example-ports-dash-work-order.md). The candidate is based on `7b9957f`. It adds `Frame.Dash`, `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. The corrected candidate passed the automated Linux checks and Michael's hands-on audition. The scripted native Windows checks passed, with the stage 4 actions and mixer controls regressions; Michael's Windows hands-on pass is reported clean; acceptance is pending ([Windows results](#windows-results)).
 
 Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -84,7 +84,7 @@ These ran before the review fixes and were not repeated. The fixes change dash d
 
 ## Known limits
 
-- **Windows:** nothing has run there. The cursor code is modeled from documented API behavior.
+- **Windows:** the scripted native checks below passed, including the cursor paths that were modeled only, and Michael's hands-on pass there is reported clean. Physical devices and other DPIs remain untested on Windows.
 - **Physical devices and scales:** virtual devices at scale 1 only. Other scales are portable tests.
 - **Release-only movement:** the compositor always sends motion before a release, so a release that alone carries movement is covered by portable tests.
 - **Cursor shape:** the driver tells the arrow from a resize cursor, not horizontal from vertical. That is in the hands-on list.
@@ -121,7 +121,68 @@ Stage 4's Remote Desktop capture limits apply. Keep native results, operator rep
 
 ## Windows results
 
-Pending.
+Run on the Windows host at **`8023c0250c7c486daf53f940f46d35308dd39d1a`** (the committed candidate), clean tree before the runs, `CGO_ENABLED=0` throughout, no production code changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#11` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout. Input is **synthetic `SendInput` in the interactive session** from a new driver, [`windows/dash/`](windows/dash/), adapted from the stage 4 actions driver and following [`linux/dash_drive.py`](linux/dash_drive.py) operation for operation; no physical mouse or keyboard. The cursor is read with `GetCursorInfo` and compared with the `LoadCursorW` handles of the stock cursors, so unlike the Linux driver this one tells `IDC_SIZEWE` from `IDC_SIZENS`. The dash and its parts are measured in client pixels from their colors; the toolbar and the status line never count. Michael's hands-on pass, below, is reported clean. Evidence: [`windows/stage-5-dash/`](windows/stage-5-dash/), the binaries' SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** `dfx2_example_dash` from the clean tree, `34771d01…05acd` (`vcs.modified=false`); a diagnostic build, `faeb0d7a…1e173`, from [`diagnostics.patch`](windows/stage-5-dash/diagnostics.patch): a `-two` flag that opens a second window, `Dash B`, whose right panel toggles every second through `Window.Go` and `Post`. The patch was removed before the final suite run. The regression binaries were built from the same tree while untracked evidence files existed, so their stamps read `vcs.modified=true`; no tracked file differed.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 19 packages and `go vet ./...` is clean, both before the driver work and after the diagnostic came out. The Win32 model tests ran here as part of the suite.
+
+**The dash example, scripted** (`main.result.json`, clean build, **85 of 85** checks; `close.result.json`, 2 of 2; `two.result.json`, diagnostic build, 6 of 6). Stored sizes come from the example's stdout, the dash from screenshots of the client area, the cursor from the desktop. The window is 1200×800 logical at scale 1.
+
+| Check | Result |
+| --- | --- |
+| Start, stored sizes 300, 250, 200, 150 | the dash measures 1168 × 700 from (16, 56) in the client; across 300, 606, 250 and down 200, 338, 150; the center is outlined |
+| `Shift+Alt+D`, nothing focused | only the center's label |
+| Each edge focused by a background click | only that edge's label; Left's outline replaces the center's |
+| Left focused, then the toolbar's Right checkbox | Right hides, Left stays at 300, the shortcut goes to the center; the checkbox shows Right again at 250 |
+| Focused Left hidden by `Alt+L` | the shortcut goes to the center; `Alt+L` shows it |
+| `Alt+T`, `Alt+B` | two bands while hidden, three again |
+| `Alt+R` after 3 idle seconds | Right's width in screen copies: 207 at 54 ms, 36 at 114 ms, 0 from 175 ms; showing: 42 at 52 ms, 217 at 114 ms, 250 from 174 ms; every mid-transition capture is an empty face |
+| `Alt+P`, then the toolbar button | Left and Right take the full height at 300 and 250, Left keeps focus; the button swaps back |
+| A 40-unit drag on each gutter, and back | size and panel follow the pointer, the stored sizes line prints on the way, the grip mark is accent; motion along the gutter's own axis changes nothing |
+| Cursor for each gutter | arrow in the center, `IDC_SIZEWE` over Left's and Right's gutters, `IDC_SIZENS` over Top's and Bottom's |
+| A release whose final position puts the gutter back under the pointer | the resize cursor stays, with no further motion |
+| Each gutter dragged 40 units past its panel's minimum | the gutter stops at 120 (Left, Right) or 80 (Top, Bottom) and the pointer goes on, 37 pixels inside the panel and clear of every gutter; the resize cursor holds there and the release alone restores the arrow |
+| Held press on Left's gutter, then `Alt+L` | the arrow returns with the pointer still; `IDC_SIZEWE` comes back when Left does |
+| Click on a gutter | nothing printed |
+| Pointer placed on Left's gutter and pressed in one `SendInput` batch, from the center | `IDC_SIZEWE` at once; the pointer landed at x 319 inside the gutter's 316 to 322 |
+| The window's own frame | `IDC_SIZEWE` at the left edge, `IDC_SIZENS` at the bottom edge, arrow on the caption |
+| A second process's dash window, topmost, its center over this window's Left gutter; `Alt+R` twice to this window | the arrow throughout the other window's zone changes; after the second window closes, the gutter under the pointer shows `IDC_SIZEWE` at the next motion |
+| 80 hover moves across a gutter against 80 drag moves | 0.0 ms against 1375 ms of process CPU (`GetProcessTimes`): hover enters no frame |
+| Dash widths 1000, 642, 600, 512, 450, 332, 252, 200 and back | the design's table exactly, as on Linux, with 68 of Right's 120 visible at 200; no stored size printed. The dash loses 17 then 34 pixels of height from 512 down, where the status line wraps |
+| Dash heights 442, 372, 252 and back | 200/80/150, 200/80/80, 80/80/80, then 200/347/150 |
+| Reversal at dash width 600, from 300 and 250 | 290/80/218, then 300/80/208; stored sizes 290 and back to 300 |
+| Settled window | 0.0 ms of CPU over 3 s |
+| `Ctrl+Q`; `WM_CLOSE` | exit 0, empty stderr, each |
+
+**Two dash windows in one process** (`two.result.json`, the diagnostic build, the optional check of the handoff). With B beside A and A in the foreground, a press on A's Left gutter was dragged until the pointer stood over B's center. All five cursor samples over two seconds were `IDC_SIZEWE` while B's right panel toggled three times, each toggle replacing B's zones; A's Left grew to its allowance, 826. Right after the release, with no motion, the desktop already showed the arrow: Windows re-asks the window under the pointer when capture ends, which is sooner than the model's "at the next pointer movement". A 1 px move kept the arrow, and B's own Left gutter then showed `IDC_SIZEWE`. `Ctrl+Q` closed both and the process exited 0.
+
+**Regressions.** Press, capture and the window procedure changed, so both Windows drivers ran again on clean builds:
+- **The stage 4 actions driver** ([`actions-regression/`](windows/stage-5-dash/actions-regression/)) on `dfx2_example_actions` `f44a5d2a…`: `main` 37 of 37, `f4` 2 of 2, `region-only` 7 of 7, without the trace diagnostics. No screen copy came back black.
+- **The mixer controls regression** ([`mixer-controls/`](windows/stage-5-dash/mixer-controls/)) on the mixer `efc6fb22…`: 17 of 17 cases, 112 edits, commands conserved, clean drain, exit 0; `text-small` and `text-default` pass.
+
+**Driver findings, not product findings.**
+- **The stage 4 "Remote Desktop black copies" were `GetDIBits` writing no lines into a Go heap slice.** The dash's 1200×800 client needs 3.84 MB and every copy came back black, through `BitBlt` and `PrintWindow` alike, while a `VirtualAlloc` buffer and a DIB section both read the same bitmap correctly. The mixer controls driver has used `VirtualAlloc` for this since stage 2 and says why in `capture.go`; the actions driver did not know and attributed its intermittent black copies to the session. Both the dash and actions drivers now draw into a DIB section and read GDI's own bits. The stage 4 results stand; only their explanation changes.
+- **The first full run** ([`stage-5-dash-attempt-1/`](windows/stage-5-dash-attempt-1/), 84 of 85) failed only the other-window check: the driver passed `WindowFromPoint`'s by-value `POINT` as two arguments instead of one packed 64-bit value, so it never found B under the pointer. The product's cursors were the arrow throughout in that run too. The run is kept as it was.
+- The status line's anti-aliased text has up to 18 pixels in a row of exactly the panel color, so the dash's bounds need 40 such pixels per row or column, not the Linux driver's 12.
+
+**Not covered here.** Physical mouse and keyboard, other DPIs and display scales, touchpad scrolling, the Alt chords with more than one keyboard layout installed (Windows' own Left Alt+Shift layout hotkey may claim `Shift+Alt+D` there), and the modeled release-only movement, which Windows never sends on its own either. Keyboard resizing and reduced motion are absent by design.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux audition, and the Windows cursor paths that were modeled only (press without hover, capture across windows, zone changes under another window) behaved as modeled or better.
+
+### Windows hands-on checklist (completed by Michael, 2026-12-15)
+
+Michael worked through this list by hand on the Windows host the same day and reported that everything worked fine: an operator report, with no further measurement.
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-dash.exe`, SHA-256 `34771d01…`) and a physical mouse and keyboard:
+
+1. The README's eight hands-on steps.
+2. Cursors (step 5), by eye: left–right arrows over the two upright gutters, up–down over the two flat ones, the arrow back off them; the shape held through a drag that leaves the gutter; hold Left's gutter still and press `Alt+L`: the arrow should return before you move or release.
+3. `Alt+L`, `Alt+R`, `Alt+T`, `Alt+B` and `Alt+P`: no menu mode (the wheel and Tab still work right after) and no beep. If you have more than one keyboard layout installed, say whether `Shift+Alt+D` switched layouts instead.
+4. Feel: whether the 6-unit gutter is easy to hit and the tenth-of-a-second slide looks right (step 3).
+5. Narrowing by the window frame (steps 6 and 7): the center gives way first, then Right, then Left, and every panel returns.
+
+Report what differed, if anything; no logs are needed.
 
 ## Review status
 
