@@ -1,6 +1,6 @@
 # Example ports stage 5: dash
 
-Stage 5 of the [extended example ports](../../docs/future/example-ports-extended.md#stage-5-dash) follows its [work order](../../docs/future/example-ports-dash-work-order.md). The candidate is based on `7b9957f`. It adds `Frame.Dash`, `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. The corrected candidate passed the automated Linux checks and Michael's hands-on audition. The scripted native Windows checks passed, with the stage 4 actions and mixer controls regressions; Michael's Windows hands-on pass is reported clean; acceptance is pending ([Windows results](#windows-results)).
+Stage 5 of the [extended example ports](../../docs/future/example-ports-extended.md#stage-5-dash) follows its [work order](../../docs/future/example-ports-dash-work-order.md). Candidate `8023c02` adds `Frame.Dash`, `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. The corrected candidate passed the automated checks and Michael's hands-on auditions on Linux and [Windows](#windows-results). Acceptance is pending.
 
 Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -84,10 +84,9 @@ These ran before the review fixes and were not repeated. The fixes change dash d
 
 ## Known limits
 
-- **Windows:** the scripted native checks below passed, including the cursor paths that were modeled only, and Michael's hands-on pass there is reported clean. Physical devices and other DPIs remain untested on Windows.
-- **Physical devices and scales:** virtual devices at scale 1 only. Other scales are portable tests.
-- **Release-only movement:** the compositor always sends motion before a release, so a release that alone carries movement is covered by portable tests.
-- **Cursor shape:** the driver tells the arrow from a resize cursor, not horizontal from vertical. That is in the hands-on list.
+- **Input and scale.** The automated native runs used synthetic input at scale 1, with one 96 DPI display on Windows. Other scales have portable test coverage. The hands-on results are separate operator reports.
+- **Release-only movement.** The native runs delivered motion before release. Portable tests cover movement reported only on release.
+- **Cursor shape.** The Linux driver distinguishes the arrow from a resize cursor. The Windows driver also verified the horizontal and vertical shapes and capture across two windows.
 - **By design:** no keyboard resizing, a fixed 100 ms transition, and no reduced-motion setting.
 
 ## Linux hands-on checklist
@@ -117,7 +116,7 @@ On the Windows host, after the Linux candidate is committed, with `CGO_ENABLED=0
 4. Michael works through the README's hands-on list, including `Alt+L`, `Alt+R`, `Alt+T`, `Alt+B` and `Alt+P` with no menu mode and no beep.
 5. Rerun the stage 4 actions driver and the mixer controls regression natively. The window procedure and the capture paths changed.
 
-Stage 4's Remote Desktop capture limits apply. Keep native results, operator reports and modeled tests distinct in the section below.
+For screen capture, see the [Windows driver findings](#windows-results) on bitmap readback. Keep native results, operator reports and modeled tests distinct in the section below.
 
 ## Windows results
 
@@ -166,7 +165,7 @@ Run on the Windows host at **`8023c0250c7c486daf53f940f46d35308dd39d1a`** (the c
 - **The first full run** ([`stage-5-dash-attempt-1/`](windows/stage-5-dash-attempt-1/), 84 of 85) failed only the other-window check: the driver passed `WindowFromPoint`'s by-value `POINT` as two arguments instead of one packed 64-bit value, so it never found B under the pointer. The product's cursors were the arrow throughout in that run too. The run is kept as it was.
 - The status line's anti-aliased text has up to 18 pixels in a row of exactly the panel color, so the dash's bounds need 40 such pixels per row or column, not the Linux driver's 12.
 
-**Not covered here.** Physical mouse and keyboard, other DPIs and display scales, touchpad scrolling, the Alt chords with more than one keyboard layout installed (Windows' own Left Alt+Shift layout hotkey may claim `Shift+Alt+D` there), and the modeled release-only movement, which Windows never sends on its own either. Keyboard resizing and reduced motion are absent by design.
+**Outside the scripted Windows run.** Physical mouse and keyboard, other DPIs and display scales, touchpad scrolling, the Alt chords with more than one keyboard layout installed (Windows' own Left Alt+Shift layout hotkey may claim `Shift+Alt+D` there), and movement reported on release alone. The native run delivered motion before release. Keyboard resizing and reduced motion are absent by design.
 
 **Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux audition, and the Windows cursor paths that were modeled only (press without hover, capture across windows, zone changes under another window) behaved as modeled or better.
 
@@ -189,7 +188,7 @@ Report what differed, if anything; no logs are needed.
 Terminus `f901c257058a` (project rubric, 11 qualities, all 125 starting-point files covered) was **not clean**: four blocking findings and one advisory, each confirmed against the code. On 2026-12-15 Michael approved fixing the four and deferring the advisory, with no further Terminus round. The fixes are in the corrected candidate.
 
 - **`dash-drag-retargets-replaced-panel` (blocking, fixed).** A drag was matched by path only, so swapping the `*Dash` in a slot let the next motion write to the replacement, below its minimum. The drag now remembers the panel that was pressed and is canceled when the slot holds another. The stable edge identity still serves layout and focus. The regression test fails without the check.
-- **`win32-cursor-refresh-overrides-capture` (blocking, fixed, modeled).** New zones in one window could change the cursor during another window's drag. No window refreshes the cursor while any of them has capture, and new zones are still stored. The two-window model test fails without the check.
+- **`win32-cursor-refresh-overrides-capture` (blocking, fixed, verified in the model and the Windows two-window diagnostic).** New zones in one window could change the cursor during another window's drag. No window refreshes the cursor while any of them has capture, and new zones are still stored. The two-window model test fails without the check.
 - **`linux-cursor-audition-does-not-test-capture-boundaries` (blocking, fixed).** The gutter followed the pointer, so the driver never sampled the cursor away from it, and it moved before sampling the arrow. It now drags past each panel's minimum, checks from the capture that the pointer is clear of every gutter, and samples before and after the release at one point.
 - **`dash-transition-captures-can-be-stale` (blocking, fixed).** The driver could read captures left by an earlier run in the same directory. It now needs a fresh directory and every capture to succeed. The earlier archived runs used emptied directories, so their captures are their own.
 - **`implemented-dash-design-remains-in-future` (advisory, deferred).** The planning documents stay until acceptance.

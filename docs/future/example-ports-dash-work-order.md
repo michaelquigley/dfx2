@@ -1,6 +1,6 @@
 # Example ports stage 5: dash work order
 
-Mercurius round 4 returned `ready_to_build` on 2026-12-14. The corrected candidate passed the automated Linux checks and Michael's hands-on audition. Native Windows validation and acceptance are pending ([evidence](../../evidence/example-ports/stage-5.md)). This order covers the seven [stage 5 dash decisions](example-ports-extended.md#stage-5-dash) approved on 2026-12-14. If the order conflicts with the design, follow the design and report the conflict.
+Mercurius round 4 returned `ready_to_build` on 2026-12-14. The corrected candidate passed automated and hands-on checks on Linux and Windows. Acceptance is pending ([evidence](../../evidence/example-ports/stage-5.md)). This order covers the seven [stage 5 dash decisions](example-ports-extended.md#stage-5-dash) approved on 2026-12-14. If the order conflicts with the design, follow the design and report the conflict.
 
 ## Outcome and reference
 

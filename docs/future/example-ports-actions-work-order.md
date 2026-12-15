@@ -1,6 +1,6 @@
 # Example ports stage 4: actions work order
 
-Mercurius round 7 returned `ready_to_build` on 2026-12-13. This order covers the approved [stage 4 actions design](example-ports-extended.md#stage-4-actions) only. Stage 4 is implemented and passed automated and hands-on checks on Linux. Windows validation and acceptance remain pending ([evidence](../../evidence/example-ports/stage-4.md)).
+Mercurius round 7 returned `ready_to_build` on 2026-12-13. This order covers the approved [stage 4 actions design](example-ports-extended.md#stage-4-actions) only. Stage 4 completed native and hands-on checks on Linux and Windows with the recorded keyboard layout limits. Acceptance is pending ([evidence](../../evidence/example-ports/stage-4.md)).
 
 ## Outcome and reference
 
