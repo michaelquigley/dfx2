@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. Start with the reviewed [stage 4 actions work order](example-ports-actions-work-order.md). Dash, filetree, workspace and nodecanvas each need their own work order.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md) and [dash](../../evidence/example-ports/stage-5.md) are accepted with their recorded limits. Design [scrolling and the file tree](example-ports-extended.md#stage-6-file-tree) next. Prepare separate work orders for that stage, workspace and node canvas.
 
 ## Sessionmixer integration plan
 

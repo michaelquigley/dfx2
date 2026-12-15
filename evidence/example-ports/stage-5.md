@@ -1,6 +1,6 @@
 # Example ports stage 5: dash
 
-Stage 5 of the [extended example ports](../../docs/future/example-ports-extended.md#stage-5-dash) follows its [work order](../../docs/future/example-ports-dash-work-order.md). Candidate `8023c02` adds `Frame.Dash`, `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. The corrected candidate passed the automated checks and Michael's hands-on auditions on Linux and [Windows](#windows-results). Acceptance is pending.
+Michael accepted stage 5 on 2026-12-15 with the recorded [coverage limits](#known-limits) and [review dispositions](#review-status). Candidate `8023c02` added [dash panels](../../docs/current/ui.md#dash), `Frame.SizeDebugger`, backend-owned resize cursors and `examples/dfx2_example_dash`. It passed automated and hands-on checks on Linux and [Windows](#windows-results). The Windows return is `ff82a25`. The [design](../../docs/future/example-ports-extended.md#stage-5-dash) and [completed order](../../docs/future/example-ports-dash-work-order.md) preserve the original scope.
 
 Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -191,4 +191,4 @@ Terminus `f901c257058a` (project rubric, 11 qualities, all 125 starting-point fi
 - **`win32-cursor-refresh-overrides-capture` (blocking, fixed, verified in the model and the Windows two-window diagnostic).** New zones in one window could change the cursor during another window's drag. No window refreshes the cursor while any of them has capture, and new zones are still stored. The two-window model test fails without the check.
 - **`linux-cursor-audition-does-not-test-capture-boundaries` (blocking, fixed).** The gutter followed the pointer, so the driver never sampled the cursor away from it, and it moved before sampling the arrow. It now drags past each panel's minimum, checks from the capture that the pointer is clear of every gutter, and samples before and after the release at one point.
 - **`dash-transition-captures-can-be-stale` (blocking, fixed).** The driver could read captures left by an earlier run in the same directory. It now needs a fresh directory and every capture to succeed. The earlier archived runs used emptied directories, so their captures are their own.
-- **`implemented-dash-design-remains-in-future` (advisory, deferred).** The planning documents stay until acceptance.
+- **`implemented-dash-design-remains-in-future` (advisory, deferred to acceptance).** At closeout the design and work order became historical records. [Current UI behavior](../../docs/current/ui.md#dash) governs future work.

@@ -1,6 +1,6 @@
 # Example ports stage 4: actions work order
 
-Mercurius round 7 returned `ready_to_build` on 2026-12-13. This order covers the approved [stage 4 actions design](example-ports-extended.md#stage-4-actions) only. Stage 4 completed native and hands-on checks on Linux and Windows with the recorded keyboard layout limits. Acceptance is pending ([evidence](../../evidence/example-ports/stage-4.md)).
+Completed. Michael accepted [stage 4](../../evidence/example-ports/stage-4.md) on 2026-12-15 with the recorded limits. This order preserves the original [actions design](example-ports-extended.md#stage-4-actions) and Mercurius review (`ready_to_build`, round 7). See [current UI behavior](../current/ui.md#actions) for the implemented contract.
 
 ## Outcome and reference
 

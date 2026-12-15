@@ -8,9 +8,9 @@ Stage 2 adds wheel editing, dfx's fader appearance and the [fader gallery](../..
 
 Stage 3 adds the [meter gallery](../../examples/dfx2_example_meters/README.md), with no framework change: it composes the existing `Meter`, layout, labels and checkboxes over an application-owned synthetic feed. It has portable tests, a [Linux native audition](../../evidence/example-ports/stage-3.md) and a clean Terminus review; Michael reported that the Linux and Windows hands-on auditions looked good. Stage 3 is accepted with those coverage limits (`c9932e2`, return record `58c17fa`). No Windows-host automated results were supplied.
 
-Stage 4 adds keyboard [actions](#actions) and the [actions example](../../examples/dfx2_example_actions/README.md). The [stage 4 record](../../evidence/example-ports/stage-4.md) covers portable tests, modeled key mapping, native runs on Wayland, XWayland and Windows, and hands-on checks on both hosts. Acceptance is pending.
+Stage 4 adds keyboard [actions](#actions) and the [actions example](../../examples/dfx2_example_actions/README.md). The [stage 4 record](../../evidence/example-ports/stage-4.md) covers portable tests, modeled key mapping, native runs on Wayland, XWayland and Windows, and hands-on checks on both hosts. Stage 4 is accepted with the recorded keyboard layout limits and review dispositions.
 
-Stage 5 adds resizable [dash panels](#dash), `Frame.SizeDebugger`, backend-owned resize cursors and the [dash example](../../examples/dfx2_example_dash/README.md). The corrected candidate passed [native checks](../../evidence/example-ports/stage-5.md) on Wayland, XWayland and Windows, including a two-window cursor test on Windows. Michael reported no problems in either hands-on pass. Acceptance is pending.
+Stage 5 adds resizable [dash panels](#dash), `Frame.SizeDebugger`, backend-owned resize cursors and the [dash example](../../examples/dfx2_example_dash/README.md). The corrected candidate passed [native checks](../../evidence/example-ports/stage-5.md) on Wayland, XWayland and Windows, including a two-window cursor test on Windows. Michael reported no problems in either hands-on pass. Stage 5 is accepted with its recorded coverage limits and review dispositions.
 
 The [runtime contract](runtime.md) still governs lifetime, threads, posting, failure and shutdown. This document covers only what UI content adds.
 

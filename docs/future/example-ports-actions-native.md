@@ -1,6 +1,6 @@
 # Actions: native keyboard mapping note
 
-Source-level preflight for the [stage 4 work order](example-ports-actions-work-order.md), 2026-12-02. No production code, native input probe or Windows execution was performed for this note. Its proposed implementation mechanisms still require modeled and native checks. User-facing decisions live in the [design](example-ports-extended.md); this note makes the native implications explicit.
+Historical source survey for the [completed stage 4 work order](example-ports-actions-work-order.md), 2026-12-02. The survey included no native execution. See the [stage 4 record](../../evidence/example-ports/stage-4.md) for the subsequent Linux and Windows checks and [current UI behavior](../current/ui.md#actions) for the accepted contract.
 
 ## Chords and layouts
 

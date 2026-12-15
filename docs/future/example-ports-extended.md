@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-The [stage 4 actions work order](example-ports-actions-work-order.md) passed Mercurius plan review on 2026-12-13. Stage 4 completed native and hands-on checks on Linux and Windows with the recorded keyboard layout limits. Acceptance is pending ([evidence](../../evidence/example-ports/stage-4.md)). [Stage 5](example-ports-dash-work-order.md) passed automated and hands-on checks on Linux and Windows. Acceptance is pending ([evidence](../../evidence/example-ports/stage-5.md)). Michael approved preparing this second pass on 2026-12-01, before Sessionmixer. The first three [example-port stages](example-ports.md) remain complete with their recorded evidence and deferrals. Continue with stages 4–8 so evidence and handoffs have unambiguous names. The sequence below is agreed direction. Later stages still need their own interaction design and work orders before implementation.
+**[Stage 6](#stage-6-file-tree) is in design.** Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -16,13 +16,13 @@ Use dfx as the default design reference throughout this pass, as Michael directe
 | 7 | `dfx_example_workspace` → `dfx2_example_workspace` | Named view switching, preserved application state, selectors, text editing and menus |
 | 8 | `dfx_example_nodecanvas` → `dfx2_example_nodecanvas` | Positioned interactive content, node/link selection, dragging, pan/zoom and graph edits |
 
-Actions supply routing needed by later views. Dash establishes panel interaction; filetree establishes scrolling and hierarchical selection. Workspace combines those mechanisms and introduces editing and menus. Nodecanvas comes last because it adds coordinate transforms and competing gestures around embedded controls. Do not build all of those foundations in stage 4.
+Actions supply routing needed by later views. Dash establishes panel interaction; filetree establishes scrolling and hierarchical selection. Workspace combines those mechanisms and introduces editing and menus. Nodecanvas comes last because it adds coordinate transforms and competing gestures around embedded controls. Keep the scope of each stage tied to its example.
 
 ## Stage 4: actions
 
 The dfx example toggles an extra button, increments/decrements a counter and quits through shortcuts. Its component actions and application actions expose the distinction we need to preserve. Extend the demonstration with two independently focusable view regions sharing a local shortcut, so routing is visible rather than merely asserted by code.
 
-The current dfx2 input path reports only the keys its widgets use. Letters, digits and punctuation for shortcuts need deliberate native mapping; there is no public action API yet. Existing `Frame.Scope` names controls but does not create a focusable region. An action design must not silently turn every identity scope into a focus target.
+Before stage 4, dfx2 delivered only the keys its widgets used. Letters, digits and punctuation needed native mapping. The design kept `Frame.Scope` for identity and introduced explicit focusable regions.
 
 ### First contract decision: routing and ownership
 
@@ -156,21 +156,13 @@ Approved by Michael on 2026-12-01: keep dfx's handler-before-view behavior, but 
 
 For example, a button that selects B followed by Delete must let the view apply selection before Delete's handler reads it. Delete followed by another input event gets a completed view of the deletion before the later event is interpreted. This adds boundaries around action dispatch without changing the accepted batching of unrelated widget edits or claiming to correct Win32's deferred native keyboard/pointer ordering defect. Use the existing consumed-input count and next-frame mechanism; no second command queue or general transaction model is needed.
 
-### Work-order readiness
+### Completed order
 
-The user-facing stage 4 decisions are approved: registration/attachment, local-to-window routing, logical keys and exact modifiers, opt-in repeat, focused-control/text precedence, dispatch timing, and region focus. They are consolidated in the [actions work order](example-ports-actions-work-order.md).
-
-The [native mapping note](example-ports-actions-native.md) is complete as a source-level preflight, including punctuation, AltGr/dead keys, repeat/focus reset, Alt system keys and existing control modifiers. It claims no native execution. Implementation must verify the proposed mechanisms on both hosts and bring back a concrete policy conflict rather than silently choosing different behavior. Preserve the accepted Win32 keyboard/pointer ordering limitation.
-
-Stage 4's audition should show local routing in both regions, fallback with no local match or a disabled override, shared button/shortcut effects, ordinary focus changes and idle/close. Holding an adjustment should repeat it. Holding the toggle should change it just once. No command palette, configurable keymap, chord sequences, telemetry or general command framework is required.
+The [native mapping note](example-ports-actions-native.md) informed the [actions work order](example-ports-actions-work-order.md). The [stage 4 record](../../evidence/example-ports/stage-4.md) covers the native checks and remaining limits. Preserve the [focused control and action routing rules](../current/ui.md#actions) when adding tree navigation.
 
 ## Stage 5: dash
 
-Reproduce four edge panels around central content, with independently controlled visibility and drag resizing. Changing horizontal versus vertical precedence changes which panels occupy the corners. Keep useful minimum sizes and clipping when the window becomes small; content and focus should remain understandable as panels hide or return.
-
-The source also animates panel visibility and routes local actions through the focused panel. Decide the transition behavior explicitly before implementation; if retained, use elapsed time and stop requesting frames when settled. Reuse the actions work for toggles and precedence, with visible controls as well. The application owns panel sizes and visibility where those are application values; retain only gesture/focus/animation state in UI mechanisms as appropriate.
-
-Choose a reusable split/panel primitive based on this example. Do not introduce docking, floating tool windows, saved desktop layouts or a second component tree. Any scrolling needed for panel content should share the viewport work used by filetree rather than acquire a separate wheel dispatcher.
+The [completed dash order](example-ports-dash-work-order.md) covered four resizable edge panels around a center, visibility transitions, focus and corner precedence. The [stage 5 record](../../evidence/example-ports/stage-5.md) covers both hosts. Keep any future panel scrolling on the shared stage 6 input path.
 
 The source survey (`../dfx` at `92848de`: `dash.go`, `dashManager.go`, `examples/dfx_example_dash`, `allocation_test.go`, and baab studio's `shell.go` and `editor.go`) found that dfx positions each panel as an overlapping ImGui child window. dfx does not resolve constrained space, so dfx2 must decide that itself. The original example already demonstrates panel-local routing: every panel's `SizeDebugger` registers `Shift+Alt+D`, and the window registers `Alt+L/R/T/B/P`.
 
@@ -392,15 +384,24 @@ So whenever a panel is unconstrained, the dimension being resized equals the pre
 - **Panel sizes.** Left is 300, Right 250, Top 200 and Bottom 150. Minimums are 120 for Left and Right and 80 for Top and Bottom.
 - **Bindings.** The window registers `Alt+L/R/T/B/P` and `Ctrl+Q`, and `CenterActions` registers the center's `Shift+Alt+D`.
 
-The [Dash work order](example-ports-dash-work-order.md#plan-review-status) reached `ready_to_build` in Mercurius round 4 on 2026-12-14. It is implemented; see [its evidence](../../evidence/example-ports/stage-5.md).
-
 ## Stage 6: file tree
 
-Provide a reusable hierarchical presentation over application-owned data: stable node IDs, expansion, row selection, activation and scrolling. The example reads a chosen directory and filters to directories plus `.go` and `.md` files, following the source. Activating a file reports its path; opening an editor, modifying files and filesystem watching are outside this port.
+Michael approved this division of responsibilities on 2026-12-15. The public API and interaction details are open.
 
-Design disclosure versus selection, double-click/keyboard activation, arrow navigation and keeping the focused row visible. Define wheel routing between a scroll area and controls inside it so a fader and its parent do not both consume one event. Scrolling and clipping should be general UI capabilities; filesystem traversal and filtering stay in the example.
+- **Scroll area.** Provide reusable scrolling, clipping, scrollbars and wheel routing for ordinary UI content. A single wheel event must have one consumer, including when a fader sits inside the area.
+- **Tree control.** Present application-owned data with stable node IDs. Support expansion, row selection, arrow navigation and activation by double-click or keyboard. Keep the focused row visible during keyboard navigation.
+- **`dfx2_example_filetree`.** Read a chosen directory, keep directories plus `.go` and `.md` files, and report the path of an activated file. The example owns traversal, filtering and the effect of activation. Leave editing, file changes and filesystem watching out.
 
-Use a modest fixture for repeatable checks and a real directory for hands-on use. Set a simple traversal policy, including symlinks and errors, without turning the example into a filesystem service. Consider lazy directory expansion when choosing the application data flow; large-tree virtualization is a separate decision if ordinary use demonstrates a need.
+### Reference cases
+
+In `../dfx` at `92848de`, `fileTree.go` separates `BuildTree` from `NewFileTree`. The former walks a directory recursively. The latter draws inside an ImGui scrolling child, with a separate disclosure arrow and callbacks for selection and double-click. `examples/dfx_example_filetree/main.go` sets up the filter and callbacks once. The themes gallery builds its tree entirely in memory. In `../baab/studio/hiveBrowser.go`, the application decides what activating a `.baab` file means.
+
+### Design questions
+
+1. Start with the application code. How does it supply a hierarchy, identify a node and observe selection and activation? Show setup and view code for the same small tree, including two files named `main.go` in different directories. Establish who owns expansion, selection, focus and scroll position.
+2. Work through scrolling with a column of ordinary controls as well as a tree. Decide how the viewport measures and clips content, which axes need scrollbars, who takes the wheel over a fader and how keyboard navigation reveals a row.
+3. Specify what the arrow, row, double-click and keyboard do. Check the input path on both hosts. Today Enter reaches shortcut handling only, and `platform.Input` carries neither click count nor event time. A tree should work without an application shortcut registry.
+4. Choose a simple traversal policy, including symlinks, errors and whether to read directories on expansion. Use a modest fixture for repeatable checks and a real directory for hands-on use. Revisit virtualization only if ordinary use shows a need.
 
 ## Stage 7: workspace
 
