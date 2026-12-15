@@ -23,24 +23,31 @@ import (
 // A region the view leaves out, or one clipped out of sight, receives nothing.
 //
 // The region draws a faint panel, and outlines itself while it holds the
-// window's keyboard focus.
+// window's keyboard focus, or while it is the dash center shortcuts default to
+// (see Dash).
 func (f *Frame) ActionRegion(key string, layout Layout, actions *ActionRegistry, body func(*Frame)) {
 	f.check("ActionRegion")
 	if body == nil {
 		panic("dfx2 ui: ActionRegion requires a body")
 	}
-	path := f.claim("ActionRegion", key)
-	f.regions[path] = true
+	f.region("ActionRegion", key, layout, regionMark{actions: actions}, body)
+}
+
+// region records a keyed column as an action region, scoping body under it.
+func (f *Frame) region(what, key string, layout Layout, mark regionMark, body func(*Frame)) *node {
+	mark.path = f.claim(what, key)
+	f.regions[mark.path] = true
 	parent := f.scope
-	f.scope = path
+	f.scope = mark.path
 	defer func() { f.scope = parent }()
-	f.container("ActionRegion", axisY, layout, &regionMark{path: path, actions: actions}, body)
+	return f.container(what, &node{main: axisY, layout: layout, region: &mark}, body)
 }
 
 // regionMark is a recorded region's identity and registry, kept on its node.
 type regionMark struct {
 	path    string
 	actions *ActionRegistry
+	standby bool // a dash center that takes shortcuts while no region is focused
 }
 
 // regionHit is an action region in the last completed layout. parent is the
@@ -50,6 +57,7 @@ type regionHit struct {
 	actions       *ActionRegistry
 	rect, visible image.Rectangle
 	parent        int
+	standby       bool
 }
 
 // regionAt returns the innermost visible region under a logical point, or -1.
@@ -83,6 +91,21 @@ func (c *content) focusedRegionOf(hits []hit, regions []regionHit) int {
 	}
 	for i := range regions {
 		if regions[i].path == c.regionFocus && !regions[i].visible.Empty() {
+			return i
+		}
+	}
+	return -1
+}
+
+// routedRegion is where a shortcut starts in a given layout: the focused
+// region, or else the one standby center while it can be seen. The standby is
+// not focus, so traversal never consults it, and no other dash replaces it.
+func (c *content) routedRegion(hits []hit, regions []regionHit) int {
+	if at := c.focusedRegionOf(hits, regions); at >= 0 {
+		return at
+	}
+	for i := range regions {
+		if regions[i].standby && !regions[i].visible.Empty() {
 			return i
 		}
 	}
@@ -169,7 +192,7 @@ func (c *content) shortcut(in platform.Input) bool {
 		return false
 	}
 	var route []*ActionRegistry
-	for r := c.focusedRegion(); r >= 0; r = c.regions[r].parent {
+	for r := c.routedRegion(c.hits, c.regions); r >= 0; r = c.regions[r].parent {
 		route = append(route, c.regions[r].actions)
 	}
 	for _, actions := range append(route, c.fallback) {
@@ -187,10 +210,10 @@ func (c *content) shortcut(in platform.Input) bool {
 	return true
 }
 
-// regionCommands outlines the region keyboard focus routes through, inside
+// regionCommands outlines the region shortcuts start at, inside
 // its visible area, after everything else in the scene.
 func (s *solver) regionCommands(sc *scene) []command {
-	at := s.c.focusedRegionOf(sc.hits, sc.regions)
+	at := s.c.routedRegion(sc.hits, sc.regions)
 	if at < 0 {
 		return nil
 	}

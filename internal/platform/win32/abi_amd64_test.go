@@ -65,6 +65,7 @@ func TestSyscallArgumentCounts(t *testing.T) {
 		"SetTimer": 4, "KillTimer": 2, "VirtualAlloc": 4, "VirtualFree": 3,
 		"SetDIBitsToDevice": 12, "GetStockObject": 1,
 		"SetCapture": 1, "ReleaseCapture": 0, "GetKeyState": 1, "ScreenToClient": 2,
+		"GetCursorPos": 1, "WindowFromPoint": 1, "SetCursor": 1,
 		"GetKeyboardLayout": 1, "VkKeyScanExW": 2, "MapVirtualKeyExW": 3,
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), "native_windows_amd64.go", nil, 0)

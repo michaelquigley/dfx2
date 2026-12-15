@@ -17,6 +17,8 @@ const (
 	wmQuit                        = 0x0012
 	wmEraseBkgnd                  = 0x0014
 	wmShowWindow                  = 0x0018
+	wmSetCursor                   = 0x0020
+	htClient                      = 1 // WM_SETCURSOR's hit-test code, in the low word of lParam
 	wmNCCreate                    = 0x0081
 	wmNCDestroy                   = 0x0082
 	wmKeyDown                     = 0x0100
@@ -115,7 +117,7 @@ type native struct {
 	threadID    func() uint32
 	perMonitor  func() error
 	module      func() (uintptr, error)
-	cursor      func() (uintptr, error)
+	loadCursor  func(id uintptr) (uintptr, error) // a stock cursor, shared and never freed
 	register    func(*classEx) error
 	unregister  func(*uint16, uintptr) error
 	create      func(class, title *uint16, style uint32, parent, instance, token uintptr) (uintptr, error)
@@ -152,6 +154,11 @@ type native struct {
 	releaseCapture func() error
 	keyState       func(virtualKey int32) int16
 	screenToClient func(hwnd uintptr, p *point) error
+	// Cursor zones. cursorPos is in screen coordinates and can fail, as on the
+	// secure desktop.
+	cursorPos       func(*point) error
+	windowFromPoint func(point) uintptr
+	setCursor       func(cursor uintptr)
 	// Shortcut symbols under the thread's keyboard layout: GetKeyboardLayout,
 	// VkKeyScanExW (-1 when the layout has no key for the character) and
 	// MapVirtualKeyExW, whose MAPVK_VK_TO_CHAR result has its high bit set for

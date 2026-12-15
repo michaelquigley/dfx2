@@ -36,9 +36,13 @@ const (
 	gdkWindowStateIconified uint32 = 1 << 1
 
 	// Only left-button motion: no widget uses hover, so idle pointer movement
-	// must not request frames. Smooth scrolling also delivers touchpad deltas;
-	// with it, GDK marks the discrete steps it derives as emulated.
+	// must not request frames. Cursor zones add gdkPointerMotion while a window
+	// has them, and the backend keeps that motion to itself. Smooth scrolling
+	// also delivers touchpad deltas; with it, GDK marks the discrete steps it
+	// derives as emulated.
 	gdkInputMask = 1<<5 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 | 1<<21 | 1<<23 // BUTTON1_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE, SCROLL, SMOOTH_SCROLL
+
+	gdkPointerMotion int32 = 1 << 2 // plain motion, only while a window has cursor zones
 
 	gdkMotionNotify  int32 = 3
 	gdkButtonPress   int32 = 4 // GDK sends this for every press; 2BUTTON/3BUTTON_PRESS are extras
@@ -53,6 +57,7 @@ const (
 	gdkShiftMask   uint32 = 1 << 0
 	gdkControlMask uint32 = 1 << 2
 	gdkMod1Mask    uint32 = 1 << 3
+	gdkButton1Mask uint32 = 1 << 8
 )
 
 func installCallbacks() {
@@ -175,6 +180,12 @@ type window struct {
 	actions bool
 	held    map[uint16]bool
 
+	// Cursor zones in physical pixels, the shape last set on the area, and
+	// whether a left press holds it.
+	zones      []platform.CursorZone
+	cursor     platform.Cursor
+	cursorHeld bool
+
 	// Browser shells: the toplevel is the parent container a browser
 	// attachment fills. The backend draws nothing in it.
 	browser bool
@@ -189,7 +200,8 @@ type Backend struct {
 	context, token    uintptr
 	keymap            uintptr // the default display's keymap, for shortcut translation
 	windows           map[platform.ID]*window
-	retired           []platform.ID // backend refs released after native callbacks return
+	cursors           map[platform.Cursor]uintptr // created once, on first use
+	retired           []platform.ID               // backend refs released after native callbacks return
 	source            uint32
 	closed            bool
 	closeNext         bool // internal native audition hook, UI-thread only
@@ -453,6 +465,12 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 	case gdkMotionNotify:
 		in.Kind = platform.PointerMove
 		n.eventCoords(event, &in.X, &in.Y)
+		if state&gdkButton1Mask == 0 {
+			if !w.cursorHeld {
+				b.setCursor(w, w.cursorAt(in.X, in.Y))
+			}
+			return 0 // hover never reaches the core
+		}
 	case gdkButtonPress, gdkButtonRelease:
 		var button uint32
 		n.eventButton(event, &button)
@@ -465,6 +483,11 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 			n.grabFocus(w.area)
 		}
 		n.eventCoords(event, &in.X, &in.Y)
+		if in.Button == platform.ButtonLeft {
+			// The press fixes the cursor for the whole drag, hovered or not.
+			w.cursorHeld = in.Kind == platform.PointerDown
+			b.setCursor(w, w.cursorAt(in.X, in.Y))
+		}
 	case gdkKeyPress, gdkKeyRelease:
 		var keyval uint32
 		n.eventKeyval(event, &keyval)
@@ -583,15 +606,27 @@ func (b *Backend) inputEdge(id platform.ID, kind platform.InputKind) {
 	if w == nil || w.closing || w.destroyed {
 		return
 	}
-	if kind == platform.FocusLost {
+	switch kind {
+	case platform.FocusLost:
 		w.held = nil
+	case platform.CaptureLost:
+		b.endCursorHold(w)
 	}
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: kind}})
 }
 
-// ReleaseCapture does nothing: GTK's implicit grab has no revocation call, and
-// it ends at the button-up edge. The core ignores pointer events without a gesture.
-func (b *Backend) ReleaseCapture(platform.ID) error { return nil }
+// ReleaseCapture leaves GTK's implicit grab alone: it has no revocation call,
+// and it ends at the button-up edge. The core ignores pointer events without a
+// gesture. Only the cursor stops being held.
+func (b *Backend) ReleaseCapture(id platform.ID) error {
+	b.mu.Lock()
+	w := b.windows[id]
+	b.mu.Unlock()
+	if w != nil && !w.destroyed {
+		b.endCursorHold(w)
+	}
+	return nil
+}
 
 // BrowserParent describes a live browser shell: its toplevel GtkWindow is the
 // container the attachment adds its view to. The core destroys the shell only
@@ -851,6 +886,10 @@ func (b *Backend) Release() error {
 		n.removeSource(source)
 	}
 	b.flushRetired()
+	for _, cursor := range b.cursors {
+		n.unref(cursor)
+	}
+	b.cursors = nil
 	routes.Delete(b.token)
 	n.release(b.context)
 	b.mu.Lock()

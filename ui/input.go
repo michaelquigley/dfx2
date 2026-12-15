@@ -111,6 +111,7 @@ func (c *content) cancelGesture() {
 		c.capture = ""
 		c.releaseCapture = true
 	}
+	c.resize = nil
 	c.spaceHeld = ""
 }
 
@@ -145,6 +146,9 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.PointerMove:
 		if h := c.captured(); h != nil && h.role == roleFader {
 			return c.drag(h, in)
+		}
+		if c.resize != nil {
+			c.dragGutter(in)
 		}
 	case platform.PointerUp:
 		if in.Button == platform.ButtonLeft {
@@ -224,7 +228,8 @@ func nudge(ctl *control, delta float64) bool {
 // press starts a gesture on the control under the pointer. A press never
 // edits, so it is never deferred. Only a fader's visible thumb starts its drag;
 // the rest of a fader is like empty space.
-// A press that no control takes focuses the background of the innermost
+// A press on a dash gutter resizes its panel and leaves focus alone.
+// Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
 // nothing.
 func (c *content) press(in platform.Input) bool {
@@ -235,6 +240,10 @@ func (c *content) press(in platform.Input) bool {
 	c.cancelGesture()
 	c.releaseCapture = false // this press owns any native capture now
 	if h == nil {
+		if g := c.gutterAt(in.X, in.Y); g != nil {
+			c.grabGutter(g, in)
+			return true
+		}
 		if r := c.regionAt(in.X, in.Y); r >= 0 {
 			c.focus, c.regionFocus = "", c.regions[r].path
 		}
@@ -261,6 +270,10 @@ func (c *content) drag(h *hit, in platform.Input) bool {
 }
 
 func (c *content) release(in platform.Input) bool {
+	if c.resize != nil {
+		c.releaseGutter(in)
+		return true
+	}
 	h := c.captured()
 	if h == nil {
 		c.capture = "" // the target is gone; a press found nothing to end

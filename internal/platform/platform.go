@@ -89,8 +89,9 @@ type Surface struct {
 
 // InputKind names a normalized input event. Pointer and key values are edges,
 // delivered in native order. Motion is delivered only while the left button is
-// held, because no widget uses hover. A wheel event carries the pointer's own
-// position, so targeting it needs no hover tracking either.
+// held: the one use of hover, the cursor over a CursorZone, stays in the
+// backend. A wheel event carries the pointer's own position, so targeting it
+// needs no hover tracking either.
 type InputKind uint8
 
 const (
@@ -282,6 +283,13 @@ type Backend interface {
 	// keys from native menu handling); without them, those keys keep their
 	// native meaning. It never delivers events.
 	SetActionKeys(ID, bool) error
+	// SetCursorZones replaces a drawn window's cursor zones; an empty list turns
+	// them off. The backend resolves hover against them itself: hover motion is
+	// never reported as input. A left press fixes the cursor under it until the
+	// button is released or ReleaseCapture ends the gesture; zones that arrive
+	// at any other time apply to a stationary pointer at once. The caller does
+	// not modify the slice afterward. It never delivers events.
+	SetCursorZones(ID, []CursorZone) error
 	// ReleaseCapture ends the window's native pointer capture, if it holds one,
 	// because the gesture ended without a button-up edge. It reports no
 	// CaptureLost for this release. A toolkit whose implicit grab cannot be

@@ -22,8 +22,8 @@ var virtualKeys = map[uintptr]platform.Key{
 // handled. It never runs the view: the core only queues the copy. Windows has
 // no implicit grab, so a left press takes native capture to keep a drag routed
 // here outside the window, the same contract GTK provides by itself. Motion is
-// reported only under that capture, because no widget uses hover and idle
-// pointer movement must not request frames.
+// reported only under that capture: idle pointer movement must not request
+// frames, and the cursor over a zone is WM_SETCURSOR's business.
 func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 	switch msg {
 	case wmMouseMove:
@@ -35,6 +35,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, lp)
 		w.captured = true
 		b.operation(func() { b.api.setCapture(w.hwnd) })
+		b.pressCursor(w, lp)
 		return true
 	case wmLButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonLeft, lp)
@@ -97,6 +98,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		// the pointer: a size/move loop, a menu, or another window.
 		if w.captured {
 			w.captured = false
+			b.refreshCursor(w)
 			b.send(w, platform.Input{Kind: platform.CaptureLost})
 		}
 	}
@@ -162,6 +164,7 @@ func (b *Backend) releaseCapture(w *window) {
 	var err error
 	b.operation(func() { err = b.api.releaseCapture() })
 	b.nativeFailure(w, err)
+	b.refreshCursor(w)
 }
 
 // ReleaseCapture ends the window's capture after a gesture ended without a

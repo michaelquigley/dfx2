@@ -22,6 +22,7 @@ type Frame struct {
 	items   []item
 	keys    map[string]bool
 	regions map[string]bool // action region paths recorded this frame
+	dashed  bool            // a dash was recorded; the first owns the default shortcut route
 	animate bool
 	done    bool
 	root    *node
@@ -37,6 +38,7 @@ const (
 	roleFader
 	roleCheckbox
 	roleButton
+	roleSizeDebugger
 )
 
 func (r role) String() string {
@@ -51,6 +53,8 @@ func (r role) String() string {
 		return "checkbox"
 	case roleButton:
 		return "button"
+	case roleSizeDebugger:
+		return "size debugger"
 	}
 	return "unknown"
 }
@@ -61,7 +65,7 @@ type item struct {
 	role    role
 	key     string // full scope path; empty for stateless labels
 	name    string
-	value   float64 // meter level, fader value, or 1 for a checked checkbox
+	value   float64 // meter level, fader value, or 1 for a checked checkbox or a labeled size debugger
 	peak    float64 // displayed meter peak at this frame's time
 	focused bool
 	pressed bool
@@ -93,9 +97,11 @@ func (f *Frame) claim(what, key string) string {
 	return path
 }
 
-func (f *Frame) leaf(it item) {
+func (f *Frame) leaf(it item) *node {
 	f.items = append(f.items, it)
-	f.current.children = append(f.current.children, &node{item: len(f.items) - 1})
+	n := &node{item: len(f.items) - 1}
+	f.current.children = append(f.current.children, n)
+	return n
 }
 
 func checkNormalized(what, key string, value float64) {
@@ -107,26 +113,28 @@ func checkNormalized(what, key string, value float64) {
 // Row places body's widgets left to right.
 func (f *Frame) Row(layout Layout, body func(*Frame)) {
 	f.check("Row")
-	f.container("Row", axisX, layout, nil, body)
+	f.container("Row", &node{main: axisX, layout: layout}, body)
 }
 
 // Column places body's widgets top to bottom.
 func (f *Frame) Column(layout Layout, body func(*Frame)) {
 	f.check("Column")
-	f.container("Column", axisY, layout, nil, body)
+	f.container("Column", &node{main: axisY, layout: layout}, body)
 }
 
-func (f *Frame) container(what string, main axis, layout Layout, region *regionMark, body func(*Frame)) {
+// container appends n to the record, runs body inside it and returns it.
+func (f *Frame) container(what string, n *node, body func(*Frame)) *node {
 	if body == nil {
 		panic(fmt.Sprintf("dfx2 ui: %s requires a body", what))
 	}
-	layout.validate(what)
-	n := &node{item: -1, main: main, layout: layout, region: region}
+	n.layout.validate(what)
+	n.item = -1
 	parent := f.current
 	parent.children = append(parent.children, n)
 	f.current = n
 	defer func() { f.current = parent }()
 	body(f)
+	return n
 }
 
 // Scope names body's widgets: their identity is the path of enclosing scope
@@ -235,6 +243,20 @@ func (f *Frame) Button(key, label string) bool {
 	f.leaf(item{role: roleButton, key: path, name: label, focused: f.c.focus == path,
 		pressed: f.c.capture == path || f.c.spaceHeld == path})
 	return activated
+}
+
+// SizeDebugger records a placeholder that shows how much room it has: an
+// outline and two diagonals and, with showLabel, its width and height in whole
+// logical units. It takes the room left in its row or column, as a child with
+// Flex 1 does, and all of the cross axis. Where that room is unbounded it is 120
+// wide or 80 high. It has no key and no state.
+func (f *Frame) SizeDebugger(showLabel bool) {
+	f.check("SizeDebugger")
+	it := item{role: roleSizeDebugger}
+	if showLabel {
+		it.value = 1
+	}
+	f.leaf(it).layout.Flex = 1
 }
 
 // meterDecay is the peak's fall, in normalized units per second.

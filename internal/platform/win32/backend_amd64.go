@@ -38,10 +38,13 @@ type window struct {
 	// focus, and the physical keys whose system-key gesture was claimed.
 	actions, focused bool
 	claims           map[uint32]bool
-	reported         platform.Surface
-	image            retained
-	unfreed          [][]byte // allocations whose free failed; retirement waits for them
-	cleanupErrs      []error  // each failed free's first error, kept for the acknowledgment
+	// Cursor zones in physical pixels, and the shape this window last showed.
+	zones       []platform.CursorZone
+	cursor      platform.Cursor
+	reported    platform.Surface
+	image       retained
+	unfreed     [][]byte // allocations whose free failed; retirement waits for them
+	cleanupErrs []error  // each failed free's first error, kept for the acknowledgment
 }
 
 // Backend owns the message-only dispatch window until appcore authorizes
@@ -55,6 +58,7 @@ type Backend struct {
 	sink                              func(platform.Event)
 	instance                          uintptr
 	className                         []uint16
+	cursors                           [len(cursorIDs)]uintptr // stock cursors by platform.Cursor
 	application                       *window
 	windows                           map[platform.ID]*window
 	retired                           []uintptr
@@ -102,14 +106,15 @@ func (b *Backend) Open(sink func(platform.Event)) error {
 	if err != nil {
 		return err
 	}
-	cursor, err := b.api.cursor()
-	if err != nil {
-		return err
+	for shape, id := range cursorIDs {
+		if b.cursors[shape], err = b.api.loadCursor(id); err != nil {
+			return err
+		}
 	}
 	b.instance = instance
 	b.className, _ = text(windowClass)
 	class := classEx{size: uint32(unsafe.Sizeof(classEx{})), procedure: b.api.procedure,
-		instance: instance, cursor: cursor, background: 6, className: &b.className[0]} // COLOR_WINDOW + 1
+		instance: instance, cursor: b.cursors[platform.CursorDefault], background: 6, className: &b.className[0]} // COLOR_WINDOW + 1
 	if err := b.api.register(&class); err != nil {
 		return err
 	}
@@ -328,6 +333,10 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 		if w.browser && !w.closing && !w.destroyed && msg == wmSetFocus {
 			// The shell took keyboard focus: the attachment moves it into the engine.
 			b.sink(platform.Event{Kind: platform.InputReceived, Window: w.id, Input: platform.Input{Kind: platform.FocusGained}})
+		}
+	case wmSetCursor:
+		if w.content && !w.closing && !w.destroyed && b.cursorMessage(w, lp) {
+			return 1 // chosen here, so DefWindowProc does not restore the arrow
 		}
 	case wmSysCommand:
 		// Releasing Alt on its own makes DefWindowProc send SC_KEYMENU with

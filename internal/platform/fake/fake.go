@@ -55,6 +55,7 @@ type Backend struct {
 	violations   []string
 	releases     map[platform.ID]int
 	actionKeys   map[platform.ID][]bool
+	cursorZones  map[platform.ID][][]platform.CursorZone
 }
 
 func (b *Backend) Open(sink func(platform.Event)) error {
@@ -194,6 +195,24 @@ func (b *Backend) ActionKeys(id platform.ID) []bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return append([]bool(nil), b.actionKeys[id]...)
+}
+
+// SetCursorZones records each change of a window's cursor zones.
+func (b *Backend) SetCursorZones(id platform.ID, zones []platform.CursorZone) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.cursorZones == nil {
+		b.cursorZones = make(map[platform.ID][][]platform.CursorZone)
+	}
+	b.cursorZones[id] = append(b.cursorZones[id], append([]platform.CursorZone(nil), zones...))
+	return nil
+}
+
+// CursorZones lists one window's SetCursorZones calls in order.
+func (b *Backend) CursorZones(id platform.ID) [][]platform.CursorZone {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([][]platform.CursorZone(nil), b.cursorZones[id]...)
 }
 
 // CaptureReleases counts ReleaseCapture calls for one window.

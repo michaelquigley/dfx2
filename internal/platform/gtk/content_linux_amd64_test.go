@@ -57,7 +57,7 @@ func installCairo(t *testing.T) *fakeCairo {
 	return c
 }
 
-func image(w, h int, fill byte) platform.Image {
+func solid(w, h int, fill byte) platform.Image {
 	pix := make([]byte, w*h*4)
 	for i := range pix {
 		pix[i] = fill + byte(i)
@@ -80,7 +80,7 @@ func TestPresentCopiesIntoRetainedNativeStorage(t *testing.T) {
 		queued++
 	}
 	b := contentBackend()
-	img := image(3, 2, 0)
+	img := solid(3, 2, 0)
 	if err := b.Present(7, img); err != nil {
 		t.Fatal(err)
 	}
@@ -98,12 +98,12 @@ func TestPresentCopiesIntoRetainedNativeStorage(t *testing.T) {
 		t.Fatal("retained image aliases the Go frame")
 	}
 	// Same size reuses the retained surface.
-	if err := b.Present(7, image(3, 2, 50)); err != nil || w.surface != first || len(c.destroyed) != 0 {
+	if err := b.Present(7, solid(3, 2, 50)); err != nil || w.surface != first || len(c.destroyed) != 0 {
 		t.Fatalf("same-size present: err=%v surface=%d destroyed=%v", err, w.surface, c.destroyed)
 	}
 	// A failed replacement keeps the last valid image and leaks no error surface.
 	c.failNext = 1
-	err := b.Present(7, image(5, 4, 0))
+	err := b.Present(7, solid(5, 4, 0))
 	if err == nil || !strings.Contains(err.Error(), "status 1") || w.surface != first || w.surfaceWidth != 3 {
 		t.Fatalf("failed replacement: err=%v surface=%d", err, w.surface)
 	}
@@ -111,7 +111,7 @@ func TestPresentCopiesIntoRetainedNativeStorage(t *testing.T) {
 		t.Fatalf("destroyed %v, want only the error surface", c.destroyed)
 	}
 	// A successful resize installs new storage before releasing the old one.
-	if err := b.Present(7, image(5, 4, 0)); err != nil {
+	if err := b.Present(7, solid(5, 4, 0)); err != nil {
 		t.Fatal(err)
 	}
 	if w.surface == first || w.surfaceWidth != 5 || c.destroyed[len(c.destroyed)-1] != first {
@@ -120,7 +120,7 @@ func TestPresentCopiesIntoRetainedNativeStorage(t *testing.T) {
 	if queued != 3 || c.dirty != 3 || c.scales[0] != 2 || b.Counters().Presents != 3 {
 		t.Fatalf("queued=%d dirty=%d scales=%v presents=%d", queued, c.dirty, c.scales, b.Counters().Presents)
 	}
-	bad := image(3, 2, 0)
+	bad := solid(3, 2, 0)
 	bad.Pix = bad.Pix[:10]
 	if err := b.Present(7, bad); err == nil {
 		t.Fatal("short image accepted")
@@ -139,7 +139,7 @@ func TestPaintOnlyRepaintsTheRetainedImage(t *testing.T) {
 	if got := b.paint(7, 99); got != 0 || len(painted) != 0 {
 		t.Fatal("painted without a retained image")
 	}
-	if err := b.Present(7, image(2, 2, 0)); err != nil {
+	if err := b.Present(7, solid(2, 2, 0)); err != nil {
 		t.Fatal(err)
 	}
 	surface := b.windows[7].surface
@@ -251,7 +251,7 @@ func TestContentTeardownReleasesPixelsAfterFinalNativeUse(t *testing.T) {
 	w.contentSignals = []signal{{12, 3}, {12, 4}, {11, 5}}
 	routes.Store(w.token, route{backend: b, window: 7})
 	t.Cleanup(func() { routes.Delete(w.token) })
-	if err := b.Present(7, image(2, 2, 0)); err != nil {
+	if err := b.Present(7, solid(2, 2, 0)); err != nil {
 		t.Fatal(err)
 	}
 	surface := w.surface
@@ -260,7 +260,7 @@ func TestContentTeardownReleasesPixelsAfterFinalNativeUse(t *testing.T) {
 	n.destroy = func(widget uintptr) {
 		order = append(order, "destroy")
 		b.destroyed(7, widget)
-		if err := b.Present(7, image(2, 2, 0)); err == nil {
+		if err := b.Present(7, solid(2, 2, 0)); err == nil {
 			t.Error("present accepted during native destruction")
 		}
 	}
@@ -292,7 +292,7 @@ func TestContentTeardownReleasesPixelsAfterFinalNativeUse(t *testing.T) {
 	if !reflect.DeepEqual(order, want) {
 		t.Fatalf("teardown order %v", order)
 	}
-	if err := b.Present(7, image(2, 2, 0)); err == nil {
+	if err := b.Present(7, solid(2, 2, 0)); err == nil {
 		t.Fatal("present after teardown accepted")
 	}
 }
@@ -306,7 +306,7 @@ func TestPaintFailureReachesPump(t *testing.T) {
 				installCairo(t)
 				n.queueDraw = func(uintptr) {}
 				b := contentBackend()
-				if err := b.Present(7, image(2, 3, 0)); err != nil {
+				if err := b.Present(7, solid(2, 3, 0)); err != nil {
 					t.Fatal(err)
 				}
 				var status int32

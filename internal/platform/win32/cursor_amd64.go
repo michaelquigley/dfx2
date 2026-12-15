@@ -1,0 +1,96 @@
+package win32
+
+import (
+	"image"
+
+	"github.com/michaelquigley/dfx2/internal/platform"
+)
+
+// cursorIDs are the stock cursors behind each shape: IDC_ARROW, which is also
+// the class cursor, IDC_SIZEWE and IDC_SIZENS.
+var cursorIDs = [...]uintptr{
+	platform.CursorDefault:          32512,
+	platform.CursorResizeHorizontal: 32644,
+	platform.CursorResizeVertical:   32645,
+}
+
+// SetCursorZones replaces a drawn window's zones and, unless a press in any
+// window holds the cursor, applies them to a stationary pointer. WM_SETCURSOR does the rest, so
+// no motion is tracked and hover never reaches the core.
+func (b *Backend) SetCursorZones(id platform.ID, zones []platform.CursorZone) error {
+	b.mu.Lock()
+	w := b.windows[id]
+	b.mu.Unlock()
+	if w == nil || !w.content || w.destroyed {
+		return nil
+	}
+	w.zones = zones
+	b.refreshCursor(w)
+	return nil
+}
+
+// cursorMessage handles WM_SETCURSOR over the client area, reporting whether it
+// chose the cursor. Outside every zone DefWindowProc shows the class arrow.
+// Windows does not send the message under capture; should one arrive, the
+// press's cursor stays.
+func (b *Backend) cursorMessage(w *window, lp uintptr) bool {
+	if lp&0xffff != htClient || len(w.zones) == 0 && w.cursor == platform.CursorDefault {
+		return false
+	}
+	if w.captured {
+		return true
+	}
+	w.cursor = platform.CursorDefault
+	var p point
+	if b.api.cursorPos(&p) != nil || b.api.screenToClient(w.hwnd, &p) != nil {
+		return false
+	}
+	shape := platform.CursorAt(w.zones, image.Pt(int(p.x), int(p.y)))
+	if shape == platform.CursorDefault {
+		return false
+	}
+	b.showCursor(w, shape)
+	return true
+}
+
+// refreshCursor applies the zones to wherever the pointer is now, without
+// waiting for motion. The cursor is shared by the whole desktop, so it is only
+// touched while the pointer is over this window's client area. A window that
+// has no zones and shows no shape of its own makes no native call. While any
+// window has capture, its press holds the cursor for every one of them.
+func (b *Backend) refreshCursor(w *window) {
+	if w.closing || w.destroyed || len(w.zones) == 0 && w.cursor == platform.CursorDefault || b.capturing() {
+		return
+	}
+	var p point
+	if b.api.cursorPos(&p) != nil || b.api.windowFromPoint(p) != w.hwnd || b.api.screenToClient(w.hwnd, &p) != nil ||
+		p.x < 0 || p.y < 0 || p.x >= w.pixelWidth || p.y >= w.pixelHeight {
+		w.cursor = platform.CursorDefault // whoever is under the pointer sets its own
+		return
+	}
+	b.showCursor(w, platform.CursorAt(w.zones, image.Pt(int(p.x), int(p.y))))
+}
+
+// capturing reports whether any window holds a left press.
+func (b *Backend) capturing() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, w := range b.windows {
+		if w.captured {
+			return true
+		}
+	}
+	return false
+}
+
+// pressCursor fixes the cursor for a press at client coordinates, hovered or not.
+func (b *Backend) pressCursor(w *window, lp uintptr) {
+	if len(w.zones) > 0 {
+		b.showCursor(w, platform.CursorAt(w.zones, image.Pt(int(int16(lp&0xffff)), int(int16(lp>>16&0xffff)))))
+	}
+}
+
+func (b *Backend) showCursor(w *window, shape platform.Cursor) {
+	w.cursor = shape
+	b.api.setCursor(b.cursors[shape])
+}

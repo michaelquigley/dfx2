@@ -50,6 +50,11 @@ type systemModel struct {
 	keysDown     map[int32]bool
 	// Every client area's origin on the screen, for wheel messages.
 	screenOrigin point
+	// The pointer's screen position, the window under it and each SetCursor.
+	pointer      point
+	pointerError error
+	under        uintptr
+	cursors      []uintptr
 	screenError  error
 }
 
@@ -76,7 +81,10 @@ func unopenedModel(t *testing.T) *systemModel {
 	f.api.threadID = func() uint32 { return 7 }
 	f.api.perMonitor = func() error { f.trace = append(f.trace, "dpi-awareness"); return nil }
 	f.api.module = func() (uintptr, error) { return 1, nil }
-	f.api.cursor = func() (uintptr, error) { return 2, nil }
+	f.api.loadCursor = func(id uintptr) (uintptr, error) { return id, nil }
+	f.api.setCursor = func(cursor uintptr) { f.cursors = append(f.cursors, cursor) }
+	f.api.cursorPos = func(p *point) error { *p = f.pointer; return f.pointerError }
+	f.api.windowFromPoint = func(point) uintptr { return f.under }
 	f.api.register = func(*classEx) error { f.trace = append(f.trace, "register"); return nil }
 	f.api.unregister = func(*uint16, uintptr) error {
 		if len(f.live) != 0 {

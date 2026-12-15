@@ -3,6 +3,8 @@ package appcore
 import (
 	"errors"
 	"fmt"
+	"image"
+	"reflect"
 	"slices"
 	"strings"
 	"sync"
@@ -68,6 +70,7 @@ type fakeContent struct {
 	onRelease func()
 	consume   func(FrameRequest) int // input events consumed; default all
 	capture   func(FrameRequest) bool
+	zones     func(FrameRequest) []platform.CursorZone
 	animate   atomic.Bool
 	released  atomic.Int32
 	count     atomic.Int32
@@ -90,7 +93,11 @@ func (c *fakeContent) Frame(req FrameRequest) (FrameResult, error) {
 	if c.consume != nil {
 		consumed = c.consume(req)
 	}
-	return FrameResult{Image: platform.Image{Width: w, Height: h, Stride: w * 4, Scale: req.Surface.Scale,
+	var zones []platform.CursorZone
+	if c.zones != nil {
+		zones = c.zones(req)
+	}
+	return FrameResult{CursorZones: zones, Image: platform.Image{Width: w, Height: h, Stride: w * 4, Scale: req.Surface.Scale,
 		Pix: make([]byte, w*h*4)}, Animate: c.animate.Load(), Consumed: consumed,
 		ReleaseCapture: c.capture != nil && c.capture(req)}, nil
 }
@@ -277,6 +284,27 @@ func TestFirstFrameWaitsForVisibleSizedSurface(t *testing.T) {
 	if c.released.Load() != 1 || len(b.Violations()) != 0 {
 		t.Fatalf("released=%d violations=%v", c.released.Load(), b.Violations())
 	}
+}
+
+func TestCursorZonesReachTheBackendOnlyWhenTheyChange(t *testing.T) {
+	b, clock, c := &fake.Backend{}, newFrameClock(t), newFakeContent()
+	a := []platform.CursorZone{{Rect: image.Rect(1, 0, 2, 3), Cursor: platform.CursorResizeHorizontal}}
+	moved := []platform.CursorZone{{Rect: image.Rect(2, 0, 3, 3), Cursor: platform.CursorResizeHorizontal}}
+	frames := [][]platform.CursorZone{nil, a, slices.Clone(a), moved, nil, {}}
+	c.zones = func(req FrameRequest) []platform.CursorZone { return frames[min(int(req.Sequence), len(frames))-1] }
+	h, ws, r := openContent(t, b, clock, c)
+	r.show(t, true, ws[0])
+	for range frames {
+		receive(t, c.frames)
+		r.turn(t, h.app)
+		if err := Invalidate(ws[0]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := b.CursorZones(ws[0].id); !reflect.DeepEqual(got, [][]platform.CursorZone{a, moved, nil}) {
+		t.Fatalf("forwarded %v", got)
+	}
+	closeAll(t, h, ws...)
 }
 
 func TestInvalidationRacingAFrameSurvivesAndClearsOnlyItsGeneration(t *testing.T) {

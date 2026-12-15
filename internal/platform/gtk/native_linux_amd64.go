@@ -63,6 +63,16 @@ type native struct {
 	eventScrollDeltas    func(uintptr, *float64, *float64) int32
 	eventEmulated        func(uintptr) int32
 
+	// Cursor zones: the area's live event mask and cursor, and the pointer's
+	// position. The modifier out pointer of the position query is optional.
+	windowEvents    func(uintptr) int32
+	windowSetEvents func(uintptr, int32)
+	cursorNew       func(uintptr, string) uintptr
+	windowSetCursor func(uintptr, uintptr)
+	defaultSeat     func(uintptr) uintptr
+	seatPointer     func(uintptr) uintptr
+	devicePosition  func(window, device uintptr, x, y *int32, mask uintptr) uintptr
+
 	imageSurfaceCreate func(int32, int32, int32) uintptr
 	imageSurfaceData   func(uintptr) unsafe.Pointer
 	imageSurfaceStride func(uintptr) int32
@@ -123,6 +133,10 @@ func load() error {
 				"gdk_event_get_scroll_deltas": &n.eventScrollDeltas, "gdk_event_get_pointer_emulated": &n.eventEmulated,
 				"gdk_event_get_keycode": &n.eventKeycode, "gdk_display_get_default": &n.displayDefault,
 				"gdk_keymap_get_for_display": &n.keymapFor, "gdk_keymap_translate_keyboard_state": &n.translateKey,
+				"gdk_window_get_events": &n.windowEvents, "gdk_window_set_events": &n.windowSetEvents,
+				"gdk_cursor_new_from_name": &n.cursorNew, "gdk_window_set_cursor": &n.windowSetCursor,
+				"gdk_display_get_default_seat": &n.defaultSeat, "gdk_seat_get_pointer": &n.seatPointer,
+				"gdk_window_get_device_position": &n.devicePosition,
 			}},
 			{"libcairo.so.2", map[string]any{
 				"cairo_image_surface_create": &n.imageSurfaceCreate, "cairo_image_surface_get_data": &n.imageSurfaceData,

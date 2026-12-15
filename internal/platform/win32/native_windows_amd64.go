@@ -45,7 +45,7 @@ func systemAPI() (*native, error) {
 				"GetDpiForWindow", "AdjustWindowRectExForDpi", "SetProcessDpiAwarenessContext",
 				"GetThreadDpiAwarenessContext", "GetAwarenessFromDpiAwarenessContext",
 				"BeginPaint", "EndPaint", "InvalidateRect", "FillRect", "SetTimer", "KillTimer",
-				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient",
+				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient", "GetCursorPos", "WindowFromPoint", "SetCursor",
 				"GetKeyboardLayout", "VkKeyScanExW", "MapVirtualKeyExW"}},
 			{kernel, []string{"GetCurrentThreadId", "GetModuleHandleW", "SetLastError", "RtlMoveMemory", "VirtualAlloc", "VirtualFree"}},
 			{gdi, []string{"SetDIBitsToDevice", "GetStockObject"}},
@@ -82,8 +82,8 @@ func systemAPI() (*native, error) {
 			}
 			return r, nil
 		}
-		a.cursor = func() (uintptr, error) {
-			r, _, err := proc["LoadCursorW"].Call(0, 32512) // IDC_ARROW
+		a.loadCursor = func(id uintptr) (uintptr, error) {
+			r, _, err := proc["LoadCursorW"].Call(0, id)
 			if r == 0 {
 				return 0, callError("LoadCursorW", err)
 			}
@@ -278,6 +278,19 @@ func systemAPI() (*native, error) {
 			}
 			return nil
 		}
+		a.cursorPos = func(p *point) error {
+			r, _, err := proc["GetCursorPos"].Call(uintptr(unsafe.Pointer(p)))
+			if int32(r) == 0 {
+				return callError("GetCursorPos", err)
+			}
+			return nil
+		}
+		a.windowFromPoint = func(p point) uintptr {
+			// POINT is passed by value: 8 bytes, so in one register, x low.
+			r, _, _ := proc["WindowFromPoint"].Call(uintptr(uint32(p.x)) | uintptr(uint32(p.y))<<32)
+			return r
+		}
+		a.setCursor = func(cursor uintptr) { proc["SetCursor"].Call(cursor) }                        // the return is the previous cursor
 		a.keyboardLayout = func() uintptr { r, _, _ := proc["GetKeyboardLayout"].Call(0); return r } // this thread's layout
 		a.vkScan = func(char uint16, layout uintptr) int16 {
 			r, _, _ := proc["VkKeyScanExW"].Call(uintptr(char), layout)

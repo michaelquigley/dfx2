@@ -31,6 +31,7 @@ var (
 	faderPressed  = render.Mix(background, accent, 0.35)
 	buttonPressed = render.Mix(background, accent, 0.55)
 	regionFace    = render.Mix(background, foreground, 0.05) // an action region's panel
+	debuggerLine  = idleFocus                                // a size debugger's outline and diagonals
 	meterZones    = []struct {
 		to    float64
 		color render.Color
@@ -55,11 +56,14 @@ type content struct {
 	activated                 string    // the button activation awaiting the view, at most one
 	grab                      faderGrab // the fader drag in progress, while capture names a fader
 	deferredWheel             *deferredWheel
-	spaceDown                 bool  // Space is held, whether or not it armed a control
-	active                    bool  // the window has native focus
-	releaseCapture            bool  // this frame ended a gesture without a button-up edge
-	hits                      []hit // the last completed layout's controls, in recorded order
+	resize                    *dashResize // the gutter drag in progress, while capture names a gutter
+	spaceDown                 bool        // Space is held, whether or not it armed a control
+	active                    bool        // the window has native focus
+	releaseCapture            bool        // this frame ended a gesture without a button-up edge
+	hits                      []hit       // the last completed layout's controls, in recorded order
 	hitScale                  float64
+	gutters                   []gutterHit           // likewise its draggable dash gutters
+	edges                     map[string]*edgeState // dash panels' visibility transitions, by path
 
 	// Actions: the window's registry, the last completed layout's regions in
 	// recorded order (parents first), the region whose background has focus,
@@ -73,7 +77,8 @@ type content struct {
 }
 
 func newContent(draw func(*Frame)) *content {
-	return &content{draw: draw, meters: make(map[string]*meterState), controls: make(map[string]*control), budget: text.DefaultBudget,
+	return &content{draw: draw, meters: make(map[string]*meterState), controls: make(map[string]*control),
+		edges: make(map[string]*edgeState), budget: text.DefaultBudget,
 		engine: func() (text.Engine, error) { return gotext.Shared() }}
 }
 
@@ -87,6 +92,7 @@ type scene struct {
 	rects    []image.Rectangle // physical pixels, parallel to items
 	hits     []hit
 	regions  []regionHit
+	gutters  []gutterHit
 	commands []command
 	animate  bool
 }
@@ -136,6 +142,12 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	for _, ctl := range c.controls {
 		ctl.seen = false
 	}
+	for _, e := range c.edges {
+		e.seen = false
+	}
+	if c.resize != nil {
+		c.resize.seen = false
+	}
 	c.frames++
 	func() {
 		defer func() { f.done = true }()
@@ -167,14 +179,14 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		return appcore.FrameResult{}, err
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
-	c.hits, c.regions, c.hitScale = s.hits, s.regions, req.Surface.Scale
+	c.hits, c.regions, c.gutters, c.hitScale = s.hits, s.regions, s.gutters, req.Surface.Scale
 	if c.spaceHeld != "" && c.keyboardControl(c.spaceHeld) == nil {
 		// Clipping cancels the armed gesture, but keep spaceDown so a repeat
 		// cannot rearm it if a later layout makes the control visible again.
 		c.spaceHeld = ""
 	}
 	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed,
-		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys()}, nil
+		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: cursorZones(c.gutters)}, nil
 }
 
 // prune discards the state of every key this view left out; reintroducing the
@@ -191,6 +203,14 @@ func (c *content) prune() {
 			delete(c.controls, path)
 			c.forget(path)
 		}
+	}
+	for path, e := range c.edges {
+		if !e.seen {
+			delete(c.edges, path)
+		}
+	}
+	if c.resize != nil && !c.resize.seen {
+		c.cancelGesture() // its panel is hiding, fixed, replaced or gone
 	}
 }
 
@@ -212,7 +232,7 @@ func (c *content) Release() {
 	}
 	c.canvas.Release()
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
-	c.deferredWheel = nil
+	c.deferredWheel, c.resize, c.gutters, c.edges = nil, nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
@@ -244,13 +264,19 @@ func (c *content) emit(s *scene, sv *solver, n *node, origin image.Point, clip i
 	visible := r.Intersect(clip)
 	s.commands = append(s.commands, command{op: opClip, rect: r})
 	if n.region != nil {
-		s.regions = append(s.regions, regionHit{path: n.region.path, actions: n.region.actions, rect: r, visible: visible, parent: region})
+		s.regions = append(s.regions, regionHit{path: n.region.path, actions: n.region.actions, rect: r, visible: visible,
+			parent: region, standby: n.region.standby})
 		region = len(s.regions) - 1
+	}
+	if n.region != nil || n.face {
 		s.commands = append(s.commands, command{op: opFill, rect: r, color: regionFace})
 	}
 	if n.item < 0 {
 		for _, child := range n.children {
 			c.emit(s, sv, child, at, visible, region)
+		}
+		if n.dash != nil {
+			c.gutterCommands(s, sv, n, at, visible)
 		}
 	} else {
 		it := &s.items[n.item]
@@ -320,6 +346,22 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 		label.Min.Y += (r.Dy() - n.textHeight) / 2
 		cmds = append(cmds, command{op: opText, rect: label, color: foreground, lines: n.lines})
 		cmds = append(cmds, s.focusCommands(it, r)...)
+	case roleSizeDebugger:
+		box := r.Inset(s.px(debuggerInset))
+		if box.Empty() {
+			break
+		}
+		width := max(s.px(1), 1)
+		x0, y0, x1, y1 := float32(box.Min.X), float32(box.Min.Y), float32(box.Max.X), float32(box.Max.Y)
+		cmds = append(cmds,
+			command{op: opLine, x0: x0, y0: y0, x1: x1, y1: y1, w: float32(width), color: debuggerLine},
+			command{op: opLine, x0: x0, y0: y1, x1: x1, y1: y0, w: float32(width), color: debuggerLine})
+		cmds = append(cmds, stroke(box, width, debuggerLine)...)
+		if it.value == 1 {
+			at := r.Min.Add(image.Pt((r.Dx()-n.textWidth)/2, (r.Dy()-n.textHeight)/2))
+			label := image.Rectangle{Min: at, Max: at.Add(image.Pt(n.textWidth, n.textHeight))}
+			cmds = append(cmds, command{op: opText, rect: label, color: foreground, lines: n.lines})
+		}
 	}
 	return cmds
 }

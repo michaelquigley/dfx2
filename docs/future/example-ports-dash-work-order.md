@@ -1,6 +1,6 @@
 # Example ports stage 5: dash work order
 
-Mercurius round 4 returned `ready_to_build` on 2026-12-14. Implementation awaits Michael's go-ahead. This order covers the seven [stage 5 dash decisions](example-ports-extended.md#stage-5-dash) approved on 2026-12-14. If the order conflicts with the design, follow the design and report the conflict.
+Mercurius round 4 returned `ready_to_build` on 2026-12-14. The corrected candidate passed the automated Linux checks and Michael's hands-on audition. Native Windows validation and acceptance are pending ([evidence](../../evidence/example-ports/stage-5.md)). This order covers the seven [stage 5 dash decisions](example-ports-extended.md#stage-5-dash) approved on 2026-12-14. If the order conflicts with the design, follow the design and report the conflict.
 
 ## Outcome and reference
 
@@ -341,4 +341,4 @@ Round 2 returned `needs_changes`. The order now uses the press layout's pixels t
 
 Round 3 returned `needs_changes`. The order makes the logical units of `platform.Input` explicit, covers an intervening application write at the drag limit and uses `Alt+P` to test focus across a precedence switch.
 
-Round 4 returned `ready_to_build` on 2026-12-14 with no concerns or questions. Both advisories are reflected above in the hands-on cursor cancellation check and the README example of a resize under constraint. This was a plan review. Implementation and native validation remain ahead.
+Round 4 returned `ready_to_build` on 2026-12-14 with no concerns or questions. Both advisories are reflected above in the hands-on cursor cancellation check and the README example of a resize under constraint. This was a plan review. Implementation status is at the top.

@@ -77,7 +77,7 @@ func TestNativeEventsBecomeCopiedLogicalInput(t *testing.T) {
 	replaceNative(t)
 	events := installEvents(t,
 		nativeEvent{kind: gdkButtonPress, x: 10.5, y: -3, button: 1, state: gdkShiftMask},
-		nativeEvent{kind: gdkMotionNotify, x: -40, y: 900, state: gdkControlMask | gdkMod1Mask},
+		nativeEvent{kind: gdkMotionNotify, x: -40, y: 900, state: gdkButton1Mask | gdkControlMask | gdkMod1Mask},
 		nativeEvent{kind: gdkButtonRelease, x: -40, y: 900, button: 1},
 		nativeEvent{kind: gdkButtonPress, x: 1, y: 2, button: 3},
 		nativeEvent{kind: gdkKeyPress, keyval: 0xfe20, state: gdkShiftMask}, // ISO_Left_Tab

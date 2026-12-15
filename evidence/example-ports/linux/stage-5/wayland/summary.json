@@ -1,0 +1,774 @@
+{
+  "gdk_backend": "wayland",
+  "checks": [
+    {
+      "check": "the stored sizes are printed at the start",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 150"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "start: horizontal precedence at the stored sizes",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1184,
+        791
+      ],
+      "across": [
+        [
+          16,
+          316
+        ],
+        [
+          322,
+          928
+        ],
+        [
+          934,
+          1184
+        ]
+      ],
+      "bands": [
+        [
+          95,
+          295
+        ],
+        [
+          301,
+          635
+        ],
+        [
+          641,
+          791
+        ]
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "the default center is outlined",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "nothing focused: Shift+Alt+D is the center's",
+      "ok": true,
+      "stdout": [
+        "center: size label off"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "left focused: only its label toggles",
+      "ok": true,
+      "stdout": [
+        "left: size label off",
+        "left: size label on"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "right focused: only its label toggles",
+      "ok": true,
+      "stdout": [
+        "right: size label off",
+        "right: size label on"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "top focused: only its label toggles",
+      "ok": true,
+      "stdout": [
+        "top: size label off",
+        "top: size label on"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "bottom focused: only its label toggles",
+      "ok": true,
+      "stdout": [
+        "bottom: size label off",
+        "bottom: size label on"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "left is outlined and the center is not",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "toolbar focus returns the default to the center, with left still shown",
+      "ok": true,
+      "stdout": [
+        "right: hidden",
+        "center: size label off"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "the checkbox shows right again",
+      "ok": true,
+      "stdout": [
+        "center: size label on",
+        "right: shown"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "hiding the focused edge returns the default to the center",
+      "ok": true,
+      "stdout": [
+        "left: hidden",
+        "center: size label off",
+        "center: size label on",
+        "left: shown"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "Alt+T toggles top",
+      "ok": true,
+      "stdout": [
+        "top: hidden",
+        "top: shown"
+      ],
+      "bands": [
+        540,
+        150
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "Alt+B toggles bottom",
+      "ok": true,
+      "stdout": [
+        "bottom: hidden",
+        "bottom: shown"
+      ],
+      "bands": [
+        200,
+        490
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "hide-right: the moving panel is an empty face at 163",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "hide-right: the moving panel is an empty face at 121",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "hide-right: the moving panel is an empty face at 32",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "hide-right: after an idle gap the panel moves and settles",
+      "ok": true,
+      "widths": [
+        250,
+        163,
+        121,
+        32,
+        0
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "show-right: the moving panel is an empty face at 42",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "show-right: the moving panel is an empty face at 132",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "show-right: the moving panel is an empty face at 217",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "show-right: after an idle gap the panel moves and settles",
+      "ok": true,
+      "widths": [
+        0,
+        42,
+        132,
+        217,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "Alt+P gives left and right the corners and keeps left's focus",
+      "ok": true,
+      "stdout": [
+        "precedence: vertical",
+        "left: size label off",
+        "left: size label on"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "the toolbar button swaps back",
+      "ok": true,
+      "stdout": [
+        "precedence: horizontal"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dragging left's gutter out shrinks it by the pointer's travel",
+      "ok": true,
+      "stdout": [
+        "sizes: left 280 right 250 top 200 bottom 150",
+        "sizes: left 260 right 250 top 200 bottom 150"
+      ],
+      "spans": [
+        260,
+        646,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "left's grip mark lights during the drag",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "left: arrow, resize over the gutter, held in the drag, arrow after",
+      "ok": true,
+      "cursors": [
+        "arrow",
+        "resize",
+        "resize",
+        "arrow"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "left drags back",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 150"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dragging right's gutter out shrinks it by the pointer's travel",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 230 top 200 bottom 150",
+        "sizes: left 300 right 210 top 200 bottom 150"
+      ],
+      "spans": [
+        300,
+        646,
+        210
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "right's grip mark lights during the drag",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "right: arrow, resize over the gutter, held in the drag, arrow after",
+      "ok": true,
+      "cursors": [
+        "arrow",
+        "resize",
+        "resize",
+        "arrow"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "right drags back",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 150"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dragging top's gutter out shrinks it by the pointer's travel",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 180 bottom 150",
+        "sizes: left 300 right 250 top 160 bottom 150"
+      ],
+      "spans": [
+        160,
+        374,
+        150
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "top's grip mark lights during the drag",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "top: arrow, resize over the gutter, held in the drag, arrow after",
+      "ok": true,
+      "cursors": [
+        "arrow",
+        "resize",
+        "resize",
+        "arrow"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "top drags back",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 150"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dragging bottom's gutter out shrinks it by the pointer's travel",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 130",
+        "sizes: left 300 right 250 top 200 bottom 110"
+      ],
+      "spans": [
+        200,
+        374,
+        110
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "bottom's grip mark lights during the drag",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "bottom: arrow, resize over the gutter, held in the drag, arrow after",
+      "ok": true,
+      "cursors": [
+        "arrow",
+        "resize",
+        "resize",
+        "arrow"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "bottom drags back",
+      "ok": true,
+      "stdout": [
+        "sizes: left 300 right 250 top 200 bottom 150"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "Alt+L cancels left's drag and restores the arrow under a still pointer",
+      "ok": true,
+      "cursors": [
+        "resize",
+        "arrow"
+      ],
+      "stdout": [
+        "left: hidden"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "showing left again puts the cursor back under a still pointer",
+      "ok": true,
+      "run": "dash"
+    },
+    {
+      "check": "a click on a gutter changes nothing",
+      "ok": true,
+      "stdout": [],
+      "run": "dash"
+    },
+    {
+      "check": "hovering in and out of a gutter renders nothing",
+      "ok": true,
+      "hover_ticks": 5,
+      "drag_ticks": 103,
+      "moves": 80,
+      "run": "dash"
+    },
+    {
+      "check": "dash width 1000",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        791
+      ],
+      "across": [
+        300,
+        438,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 642",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        658,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 600",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        616,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        208
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 512",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        528,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 450",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        466,
+        772
+      ],
+      "across": [
+        238,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 332",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        348,
+        772
+      ],
+      "across": [
+        120,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 252",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        268,
+        772
+      ],
+      "across": [
+        120,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 200",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        216,
+        753
+      ],
+      "across": [
+        120,
+        68
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 252",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        268,
+        772
+      ],
+      "across": [
+        120,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 332",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        348,
+        772
+      ],
+      "across": [
+        120,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 450",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        466,
+        772
+      ],
+      "across": [
+        238,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 512",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        528,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        120
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 600",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        616,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        208
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 642",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        658,
+        791
+      ],
+      "across": [
+        300,
+        80,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash width 1000",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        791
+      ],
+      "across": [
+        300,
+        438,
+        250
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "widths changed no stored size",
+      "ok": true,
+      "stdout": [],
+      "run": "dash"
+    },
+    {
+      "check": "dash height 442",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        537
+      ],
+      "bands": [
+        200,
+        80,
+        150
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash height 372",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        467
+      ],
+      "bands": [
+        200,
+        80,
+        80
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "dash height 252",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        347
+      ],
+      "bands": [
+        80,
+        80,
+        80
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "heights come back",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        1016,
+        804
+      ],
+      "bands": [
+        200,
+        347,
+        150
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "at 600, left in by 10 lets right recover, and back restores both",
+      "ok": true,
+      "dash": [
+        16,
+        95,
+        616,
+        804
+      ],
+      "preferences": "sizes: left 300 right 250 top 200 bottom 150",
+      "inward": [
+        290,
+        80,
+        218
+      ],
+      "back": [
+        300,
+        80,
+        208
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "dash"
+    },
+    {
+      "check": "Ctrl+Q quits",
+      "ok": true,
+      "stdout": [
+        "window: quit"
+      ],
+      "run": "dash"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "dash"
+    },
+    {
+      "check": "closing the window exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "close"
+    }
+  ],
+  "passed": true
+}

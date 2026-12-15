@@ -61,6 +61,9 @@ const (
 	checkboxStroke = 1.5
 	buttonPadX     = 12.0 // label inset, leaving room for the focus ring
 	buttonPadY     = 6.0
+	debuggerWidth  = 120.0 // a size debugger on an axis with no room offered
+	debuggerHeight = 80.0
+	debuggerInset  = 4.0
 )
 
 type axis uint8
@@ -85,9 +88,12 @@ type node struct {
 	layout     Layout
 	children   []*node
 	region     *regionMark // set for an ActionRegion's column
+	face       bool        // drawn as an empty region's panel
+	dash       *dashNode   // set for a Dash, whose children it places
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
+	textWidth  int
 	textHeight int
 }
 
@@ -111,26 +117,19 @@ func (s *solver) px(v float64) int {
 	return int(min(math.Round(v*s.scale), maxLength)) // converted only once in range
 }
 
-func (s *solver) solve(n *node, o offer) error {
-	if n.item >= 0 {
-		return s.leaf(n, o)
-	}
-	l := n.layout
+// bounds resolves a container's layout against its offer, in physical pixels.
+// A definite length is fixed before the children are measured. Anything else is
+// the room to wrap and share within, and the result comes from them.
+func (s *solver) bounds(l Layout, o offer) (outer, low, high [2]int, definite [2]bool) {
 	requested := [2]int{s.px(l.Width), s.px(l.Height)}
-	low := [2]int{s.px(l.MinWidth), s.px(l.MinHeight)}
-	high := [2]int{unbounded, unbounded}
+	low = [2]int{s.px(l.MinWidth), s.px(l.MinHeight)}
+	high = [2]int{unbounded, unbounded}
 	if l.MaxWidth > 0 {
 		high[axisX] = s.px(l.MaxWidth)
 	}
 	if l.MaxHeight > 0 {
 		high[axisY] = s.px(l.MaxHeight)
 	}
-	padding, gap := s.px(l.Padding), s.px(l.Gap)
-
-	// A definite length is fixed before the children are measured. Anything
-	// else is the room to wrap and share within, and the result comes from them.
-	var outer, inner [2]int
-	var definite [2]bool
 	for a := range 2 {
 		switch {
 		case o.exact[a]:
@@ -140,6 +139,21 @@ func (s *solver) solve(n *node, o offer) error {
 		default:
 			outer[a] = min(o.room[a], high[a])
 		}
+	}
+	return outer, low, high, definite
+}
+
+func (s *solver) solve(n *node, o offer) error {
+	if n.item >= 0 {
+		return s.leaf(n, o)
+	}
+	if n.dash != nil {
+		return s.solveDash(n, o)
+	}
+	outer, low, high, definite := s.bounds(n.layout, o)
+	padding, gap := s.px(n.layout.Padding), s.px(n.layout.Gap)
+	var inner [2]int
+	for a := range 2 {
 		inner[a] = outer[a]
 		if outer[a] < unbounded {
 			inner[a] = max(outer[a]-2*padding, 0)
@@ -148,7 +162,7 @@ func (s *solver) solve(n *node, o offer) error {
 	main, cross := n.main, 1-n.main
 	var flexible []*node
 	for _, child := range n.children {
-		if child.item < 0 && child.layout.Flex > 0 {
+		if child.layout.Flex > 0 {
 			flexible = append(flexible, child)
 		}
 	}
@@ -162,7 +176,7 @@ func (s *solver) solve(n *node, o offer) error {
 	natural := offer{}
 	natural.room[main], natural.room[cross] = unbounded, inner[cross]
 	for _, child := range n.children {
-		if shares && child.item < 0 && child.layout.Flex > 0 {
+		if shares && child.layout.Flex > 0 {
 			continue
 		}
 		if err := s.solve(child, natural); err != nil {
@@ -356,6 +370,21 @@ func (s *solver) leaf(n *node, o offer) error {
 		}
 		n.lines, n.textHeight = lines, height
 		n.size = [2]int{min(width+2*padX, room), height + 2*padY}
+	case roleSizeDebugger:
+		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {
+			if n.size[a] = o.room[a]; n.size[a] >= unbounded {
+				n.size[a] = s.px(wanted)
+			}
+		}
+		if it.value == 0 {
+			break
+		}
+		whole := func(px int) int { return int(math.Round(float64(px) / s.scale)) }
+		it.name = fmt.Sprintf("( x: %d, y: %d )", whole(n.size[axisX]), whole(n.size[axisY]))
+		var err error
+		if n.lines, n.textWidth, n.textHeight, err = s.text(it.name, unbounded); err != nil {
+			return err
+		}
 	}
 	return nil
 }

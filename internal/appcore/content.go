@@ -50,6 +50,9 @@ type FrameResult struct {
 	// ActionKeys reports whether actions are attached after this frame, so the
 	// backend delivers shortcut keys; see platform.Backend.SetActionKeys.
 	ActionKeys bool
+	// CursorZones are the areas of this frame that want another pointer shape;
+	// see platform.Backend.SetCursorZones.
+	CursorZones []platform.CursorZone
 }
 
 // inputLimit bounds one window's queued input. Overflow cancels rather than
@@ -66,10 +69,11 @@ type attachment struct {
 	frames               uint64
 	rendering            bool
 	input                []platform.Input
-	inputLent            int    // leading input events lent to the frame in progress
-	inputLost            bool   // overflow discarded events since the last frame
-	overflows, logged    uint64 // overflows, and how many the supervisor has reported
-	actionKeys           bool   // what the backend was last told by SetActionKeys
+	inputLent            int                   // leading input events lent to the frame in progress
+	inputLost            bool                  // overflow discarded events since the last frame
+	overflows, logged    uint64                // overflows, and how many the supervisor has reported
+	actionKeys           bool                  // what the backend was last told by SetActionKeys
+	cursorZones          []platform.CursorZone // likewise by SetCursorZones
 }
 
 // OpenContent creates a window whose drawing surface is owned by content.
@@ -159,6 +163,26 @@ func (a *App) setActionKeys(w *Window, on bool) error {
 	}
 	if err := a.backend.SetActionKeys(w.id, on); err != nil {
 		return fmt.Errorf("dfx2 actions: %w", err)
+	}
+	return nil
+}
+
+// setCursorZones forwards a changed list of cursor zones to the backend, under
+// setActionKeys' rules.
+func (a *App) setCursorZones(w *Window, zones []platform.CursorZone) error {
+	a.mu.Lock()
+	if w.state >= closing || w.ctx.Err() != nil {
+		a.mu.Unlock()
+		return ErrClosed
+	}
+	changed := !slices.Equal(w.attachment.cursorZones, zones)
+	w.attachment.cursorZones = zones
+	a.mu.Unlock()
+	if !changed {
+		return nil
+	}
+	if err := a.backend.SetCursorZones(w.id, zones); err != nil {
+		return fmt.Errorf("dfx2 cursor zones: %w", err)
 	}
 	return nil
 }
@@ -353,6 +377,13 @@ func (a *App) frame(w *Window) {
 			// The last completed layout decides which actions are attached.
 			if kerr := a.setActionKeys(w, result.ActionKeys); kerr != nil && !errors.Is(kerr, ErrClosed) {
 				err = kerr
+			}
+		}
+		if err == nil {
+			// Before ReleaseCapture, so a canceled gesture's cursor is
+			// refreshed against this layout.
+			if zerr := a.setCursorZones(w, result.CursorZones); zerr != nil && !errors.Is(zerr, ErrClosed) {
+				err = zerr
 			}
 		}
 		if err == nil && result.ReleaseCapture {
