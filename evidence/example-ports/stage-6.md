@@ -1,6 +1,6 @@
 # Example ports stage 6: scrolling and the file tree
 
-Stage 6 adds [scroll areas](../../docs/current/ui.md#scroll-areas), the [tree](../../docs/current/ui.md#tree), sideways wheel movement, native double-clicks and Enter for widgets, and `examples/dfx2_example_filetree`. It also restores sideways scrolling to the fader gallery. The [work order](../../docs/future/example-ports-filetree-work-order.md) sets the scope. The [review findings](#review-status) are settled. Candidate `a376377` completed automated and [hands-on checks](#hands-on) on Linux and Windows. The [Windows results](#windows-results) landed in `ff5a20c`. Stage acceptance is pending.
+Michael accepted stage 6 on 2026-12-16 with the recorded [coverage limits](#known-limits) and [review dispositions](#review-status). Candidate `a376377` added [scroll areas](../../docs/current/ui.md#scroll-areas), the [tree](../../docs/current/ui.md#tree), sideways wheel movement, native double-clicks and Enter for widgets. It restored scrolling to the fader gallery and added `examples/dfx2_example_filetree`. Both examples passed automated and [hands-on checks](#hands-on) on Linux and [Windows](#windows-results). The Windows return is `ff5a20c`. The [completed work order](../../docs/future/example-ports-filetree-work-order.md) preserves the original scope.
 
 Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). The Linux runs used the tree later committed as `a376377`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -79,7 +79,7 @@ Terminus `1a8b6bca2710` (project rubric, 11 qualities, all 97 starting-point fil
 - **`tree-edits-batch-without-callbacks` (blocking, fixed).** Without callbacks, two queued presses could change the selection or a folder twice before the view ran. Every change the user makes to a tree now ends the input batch, as a callback already did. Input that changes nothing still costs no frame.
 - **`tree-key-uses-unshown-selection` (blocking, fixed).** If the application changed the selection while a key was queued, the key acted on the new one. Keys now act on the rows and selection last drawn, then look the node up in the current data, and do nothing if it has gone. Enter leaves the application's newer selection alone.
 - **`clipped-area-keeps-wheel-hold` (blocking, fixed differently).** A nested area scrolled out of sight could still be scrolled sideways. It no longer moves. The review suggested ending the hold there instead, but that let the next notch edit a fader under the resting pointer, so the hold stays.
-- **`built-stage-still-listed-as-future` (advisory).** The stale status sentence is corrected. The design and work order stay under `docs/future` until acceptance, as at stage 5.
+- **`built-stage-still-listed-as-future` (advisory).** The stale status sentence is corrected. The completed design and work order preserve the decisions and review history.
 
 ## Hands-on
 
@@ -87,15 +87,15 @@ Michael completed the [fader gallery and file tree checklists](../../docs/future
 
 ## Windows handoff
 
-Everything Win32 was modeled and cross-built only until the [Windows results](#windows-results) below. On the Windows host:
+The [Windows results](#windows-results) cover this handoff for `a376377`.
 
 1. Run `go test ./... -count=1` and `go vet ./...` with cgo disabled.
 2. Extend the `SendInput` drivers for the operations above.
 3. Check the direction of `WM_MOUSEHWHEEL`, that two quick clicks on a button count twice now that `CS_DBLCLKS` is set, and that a double press on a fader's thumb which becomes a drag keeps its capture outside the window.
-4. Rerun the mixer controls (`--no-text`), dash and `altwheel` drivers.
+4. Rerun the mixer controls (`-text=false`), dash and `altwheel` drivers.
 5. Walk the hands-on checklists.
 
-### Windows results
+## Windows results
 
 Run on the Windows host at **`a376377ae2820b4be54677c16a33aee7a689b0dc`** (the committed candidate), clean tree before the runs, `CGO_ENABLED=0` throughout, no production code changed. Host: Windows 10 Pro 10.0.19045.6466, Go 1.27.4, Remote Desktop session `rdp-tcp#12` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms within 4 pixels, three lines a notch (ignored by design) and inactive-window scrolling on. Input is **synthetic `SendInput` in the interactive session** from a new driver, [`windows/filetree/`](windows/filetree/), adapted from the stage 5 dash driver and following [`linux/filetree_drive.py`](linux/filetree_drive.py) and [`linux/wheel_drive.py`](linux/wheel_drive.py) operation for operation, with the same check names; no physical mouse, wheel or keyboard. Held keys are re-sent every 33 ms, since injected input gets no hardware repeat. Screen copies come through a DIB section; positions are read from the examples' colors in client pixels and operations from their stdout. Michael's hands-on pass, below, is reported reasonable. Evidence: [`windows/stage-6-filetree/`](windows/stage-6-filetree/), with the binaries' SHA-256 in `binaries.sha256` and `regressions.sha256`.
 
@@ -135,7 +135,7 @@ Run on the Windows host at **`a376377ae2820b4be54677c16a33aee7a689b0dc`** (the c
 
 **Driver notes, not product findings.** Two trial runs under the scratchpad, not kept as evidence, failed only on the driver: the off-bar thumb check moved relative to the thumb's position before the drag, the restore check counted a focused fader's ring as two more tracks, and the double-press check counted the held handle's accent border as fill. Each was corrected to read what the Linux driver reads.
 
-**After the run.** The file tree driver now refuses an existing `files` directory under `-out` so it only removes a fixture it created. The recorded driver hash refers to the version used on Windows, before this change.
+**After the run.** In `491fde2` the file tree driver began refusing an existing `files` directory under `-out` so it only removes a fixture it created. The change passed Windows vet and cross-compilation. The native run and recorded driver hash predate it.
 
 **Not covered here.** Physical mouse, keyboard and touchpad (continuous sideways movement is sent as 40-unit fractions, not a touchpad's stream), symbolic links, other DPIs and display scales (no scale-2 captures were taken here), another double-click time, other keyboard layouts, and the Alt chords, which these examples have none of. Modeled coverage stands as recorded above.
 
@@ -151,5 +151,3 @@ With the clean builds (`C:\Cygwin64\tmp\dfx2-faders.exe`, SHA-256 `3ac1a3ec…`;
 2. **Gallery:** double-click a fader's handle and keep the second press, dragging out of the window: the handle should follow until you release, wherever that is.
 3. **File tree,** run on the dfx2 repository: item 4 with each Enter key; in item 1 also double-click twice quickly on a button elsewhere (Reload counts: a second read starts only after the first finishes, so expect one `reloaded` line or two).
 4. **File tree:** symbolic links were not exercised here. If you have Developer Mode on, a link to a `.go` file that points nowhere should still list as a file, and a link to a folder should not appear.
-
-Report what differed, if anything; no logs are needed.

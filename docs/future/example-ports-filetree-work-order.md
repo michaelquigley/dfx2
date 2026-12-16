@@ -1,6 +1,6 @@
 # Example ports stage 6: file tree work order
 
-Approved by Michael on 2026-12-15 and `ready_to_build` after [plan review](#plan-review-status). Built on Linux the same day; the [stage record](../../evidence/example-ports/stage-6.md) has the results and what remains. The [stage 6 design](example-ports-extended.md#stage-6-file-tree) records the nine approved decisions with their reasons and rejected alternatives. This order is the build contract; where it adds something the decisions do not say, [Details settled here](#details-settled-here) lists it.
+Completed. Michael accepted [stage 6](../../evidence/example-ports/stage-6.md) on 2026-12-16 with the recorded limits. This order preserves the [nine design decisions](example-ports-extended.md#stage-6-file-tree), the [additional details](#details-settled-here) and the [Mercurius review](#plan-review-status) (`ready_to_build`, round 9). See [scroll areas](../current/ui.md#scroll-areas) and [tree](../current/ui.md#tree) for the implemented contracts.
 
 ## Outcome and reference
 

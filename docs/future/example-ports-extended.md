@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**[Stage 6](#stage-6-file-tree) is built to its [work order](example-ports-filetree-work-order.md) and passes Linux automated checks.** Its [record](../../evidence/example-ports/stage-6.md) says what remains. Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**The [stage 7.1 work order for named view switching](example-ports-workspace-work-order.md) passed Mercurius review (`ready_to_build`, round 5).** Implementation of this first [workspace](#stage-7-workspace) increment awaits Michael's go-ahead. Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15, then [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16, with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -386,7 +386,7 @@ So whenever a panel is unconstrained, the dimension being resized equals the pre
 
 ## Stage 6: file tree
 
-Michael approved this division of responsibilities on 2026-12-15. The nine decisions below and the [work order](example-ports-filetree-work-order.md) are approved, and the order [passed plan review](example-ports-filetree-work-order.md#plan-review-status). The [stage record](../../evidence/example-ports/stage-6.md) covers the implementation.
+Michael approved this division of responsibilities on 2026-12-15. The [completed work order](example-ports-filetree-work-order.md) followed the nine decisions below and [passed plan review](example-ports-filetree-work-order.md#plan-review-status). The [stage record](../../evidence/example-ports/stage-6.md) covers both hosts and acceptance.
 
 - **Scroll area.** Provide reusable scrolling, clipping, scrollbars and wheel routing for ordinary UI content. A single wheel event must have one consumer, including when a fader sits inside the area.
 - **Tree control.** Present application-owned data with stable node IDs. Support expansion, row selection, arrow navigation and activation by double-click or keyboard. Keep the focused row visible during keyboard navigation.
@@ -669,8 +669,8 @@ OnActivate: func(n *ui.TreeNode) {
 
 **Native double-click.** Both backends use the system's detection, so its time and distance settings apply. A new `DoubleClick` input kind follows the second ordinary press, which every control still receives.
 
-- **GTK** already sends the event after the second press; dfx2 drops it today. Confirmed on Wayland and X11.
-- **Win32** needs `CS_DBLCLKS` on the window class. The message then replaces the second press, so the backend supplies that press itself, with the same delivery and capture as before, for all three buttons. This is documented behavior, to be proven on the Windows host.
+- **GTK** sends the event after the second press. Before stage 6, dfx2 dropped it.
+- **Win32** needs `CS_DBLCLKS` on the window class. The message then replaces the second press, so the backend supplies that press itself, with the same delivery and capture as before, for all three buttons. The [Windows run](../../evidence/example-ports/stage-6.md#windows-results) checked two rapid button clicks and a drag starting on the second press.
 
 **Rows.** Each is 22 units high and indented 16 units per level, with a label on one line. Long labels scroll sideways. The arrow is a thin chevron drawn with the existing line primitive. The highlight spans the full width: blue while the tree has focus, gray otherwise. There is no hover highlight.
 
@@ -813,11 +813,186 @@ Selected: ui/dash.go
 
 **Order of work.** One work order, two implementation phases and one Terminus review. Build and validate scrolling and the fader gallery first, so scrolling problems surface early. Then build the tree and its example, and review the integrated candidate.
 
-The [work order](example-ports-filetree-work-order.md) holds the resulting contract.
+The implemented [scroll area](../current/ui.md#scroll-areas) and [tree](../current/ui.md#tree) contracts include the input ordering and wheel hold decisions from review.
 
 ## Stage 7: workspace
 
-The dfx workspace is a named-view selector, not docking. Preserve stable IDs separate from labels, switching by selector and shortcut, and application values surviving a view's absence. Only the active view receives local actions.
+The dfx workspace shows one named view at a time. Preserve stable IDs separate from labels, switching by selector and shortcut, and application values surviving a view's absence. Only the active view receives local actions.
+
+### First increment: named view switching
+
+In `../dfx` at `92848de`, `workspace.go` keeps an ordered list of views. The first one added becomes current. An optional combo selects by display name, and the current component draws in the remaining space. The example registers Editor, Viewer and Settings once. Its selector, shortcuts and Workspace menu all use the same switching logic. A change calls `OnSwitch(oldID, newID)` once.
+
+In `../baab/studio` at `b48e769`, `shell.go` puts the workspace in the center of a dash. Leaving the performance or composition lens deactivates its inputs. Entering the kit lens runs its setup. `shellExtension.go` saves and restores the active lens by ID. A switch from code needs the same effects as a switch from the selector.
+
+### Decision 1: workspace ownership
+
+Approved by Michael on 2026-12-16. Keep dfx's workspace manager.
+
+- The application owns a `ui.Workspace` with views in registration order. Each has a stable ID and a separate display label.
+- `Current()` returns the active ID. The selector, shortcuts and application code use the same `Switch(id)` operation. When the active ID changes, `OnSwitch(oldID, newID)` runs once. This gives the application one place to handle leaving and entering views, including when restoring a saved ID.
+- Each view's values live in the application and survive switching away. Only the current view draws and contributes local actions.
+- Register switching shortcuts once on the [window](../current/ui.md#actions). In the example, `Ctrl+1`, `Ctrl+2` and `Ctrl+3` select Editor, Viewer and Settings.
+
+**Why window actions.** In `dfx_example_workspace`, `ws.Actions()` delegates to the current component. At registration that is Editor. After a switch, `ChildActions()` exposes only the new component, so those bindings no longer participate. Baab registers lens switching at the application level. Check Editor → Viewer → Settings → Editor entirely by shortcut, then verify that a shared local chord reaches only the displayed view.
+
+### Decision 2: register draw functions at setup
+
+Approved by Michael on 2026-12-16. Follow dfx's setup pattern. Each registration pairs an ID and display label with a Go draw function.
+
+```go
+// Setup, once.
+d.workspace = ui.NewWorkspace()
+d.workspace.Add("editor", "Editor", d.drawEditor)
+d.workspace.Add("viewer", "Viewer", d.drawViewer)
+d.workspace.Add("settings", "Settings", d.drawSettings)
+d.workspace.OnSwitch = d.onSwitch
+```
+
+```go
+func (d *demo) view(f *ui.Frame) {
+    f.Workspace("main", ui.Layout{Flex: 1}, d.workspace)
+}
+```
+
+`Frame.Workspace` calls only the active view's `func(*ui.Frame)`, passing the current frame. It automatically scopes the view's controls under the workspace key and the view ID. Two views can both use a control key such as `"reset"` without sharing its identity. Changing the display label leaves that identity intact.
+
+A [dash](#stage-5-dash) has fixed slots and takes draw functions each frame. A workspace can have any number of named views. Pairing each function with its registration keeps the order and the drawing code together. The registered methods read current data through their receivers and never retain a frame.
+
+### Decision 3: a reusable combo selector
+
+Approved by Michael on 2026-12-16. Follow dfx's `Workspace` and use the same public dropdown control for the workspace selector and ordinary choices. Baab also uses `Combo` for device selection and quantization.
+
+```go
+if index, changed := f.Combo("mode", "Mode", m.mode, modes); changed {
+    m.mode = index
+}
+```
+
+`Frame.Combo(key, label string, current int, items []string) (int, bool)` reports the selected index and whether the user changed it. The workspace translates that index to its stable view ID and calls `Switch(id)`. The frame key supplies identity, so an empty label hides the caption.
+
+`ui.NewWorkspace()` sets `ShowSelector` to `true`, `SelectorLabel` to `"Workspace"` and `SelectorWidth` to 200 logical units. Hiding the selector gives the active view the entire workspace. The framework draws the dropdown over existing content. Keep the popup machinery private and limited to the combo's needs.
+
+### Decision 4: dropdown interaction
+
+Approved by Michael on 2026-12-16. Clicking a combo opens its dropdown. A fresh Enter or Space press opens a focused combo. Each press can open the list or commit a choice once. Repeats from the same hold can neither commit after opening nor reopen after committing. Only one dropdown can be open per window.
+
+Opening the dropdown or committing any choice ends input processing for that frame, even if the user chose the item already displayed. Consume the event and leave later events queued until the completed layout shows the open list or the result of the choice.
+
+The current selection starts highlighted. Moving the highlight leaves the application value alone until the user commits a choice.
+
+| While open | Effect |
+| --- | --- |
+| Up or Down | Move the highlight |
+| Home or End | Highlight the first or last item |
+| Enter, Space or a click on an item | Commit the choice and close |
+| Escape or window focus loss | Cancel and close |
+| Tab or Shift+Tab | Cancel, close and continue focus traversal |
+| Click outside | Cancel, close and consume the click |
+
+The open dropdown takes keyboard and wheel input. Underlying controls and application shortcuts stay inactive. Long lists use the existing scrolling machinery. A closed combo leaves the wheel to the surrounding scroll area so scrolling through settings cannot accidentally change a device selection.
+
+Deliver Escape as a control key on GTK and Win32, as for Enter in the tree. Cancellation must work without an action registry. Defer typing to search until text input is available.
+
+### Decision 5: dropdown placement and appearance
+
+Approved by Michael on 2026-12-16. The closed field has standard control height and a default width of 200 logical units. Show the selection with a down arrow at the right edge of the field and the optional caption to its right. Use the existing control colors and focus ring.
+
+Open the list immediately below the field. If the list will not fit below and there is more room above, open it above. Give it at least the field's width and let it grow to fit longer items within the window. Follow dfx's ImGui default of up to eight visible items. Use the tree's 22-unit rows and the existing vertical scrollbar for overflow. Bring the highlighted item into view on opening.
+
+Draw the dropdown last, over the window's contents. It can extend beyond a dash panel or scroll area and stays inside the native window. Keep the overlay private. Leave out hover highlighting so idle pointer motion continues to cost no frames. Revisit both choices with menus.
+
+The dropdown stays open while any part of its field remains visible. If layout clips the field completely, cancel the dropdown without changing the selection. Bringing the field back into view leaves the dropdown closed.
+
+While a dropdown is open, suppress all dash resize cursor zones in that window. Even a click on an uncovered gutter only dismisses the dropdown. When it closes, publish the live gutters from the current layout again.
+
+### Decision 6: combo selection and changing items
+
+Approved by Michael on 2026-12-16. A valid index displays its item. Use `-1` for no selection. Any index outside the list leaves the field blank. Opening with no selection highlights the first item. An empty list leaves the field blank and inactive.
+
+Queue the chosen index on every commit. The application may have changed its selection since the last layout. After checking the item list, `Frame.Combo` reports a change only if the chosen index differs from `current` on the call that delivers the choice. Otherwise return the supplied index and `false`, even when the index is out of range. Dfx substitutes the first item for an invalid index, which could make a different device appear selected after a disconnect.
+
+Items are identified by index. Duplicate labels are allowed. If the list's contents or order change while open, cancel and close the dropdown. This check extends through delivery of the selection. If the list changed after the user chose an item but before `Frame.Combo` reports it, discard the pending choice and return `(current, false)`. Applications map stable IDs to indices, as the workspace does internally. Leave out item IDs in the combo API, individually disabled items and custom rendering.
+
+### Decision 7: workspace registration and switching
+
+Approved by Michael on 2026-12-16. Keep the operations used to set up, switch and rename views.
+
+```go
+func NewWorkspace() *Workspace
+
+func (w *Workspace) Add(id, name string, draw func(*Frame))
+func (w *Workspace) Switch(id string) bool
+func (w *Workspace) Current() string
+func (w *Workspace) GetName(id string) string
+func (w *Workspace) SetName(id, name string) bool
+```
+
+An empty workspace draws nothing and `Current()` returns `""`. The first view added becomes current without calling `OnSwitch`. Adding an existing ID replaces its name and draw function in place. An empty ID or nil draw function in `Add` panics.
+
+`Switch` returns `false` for an unknown ID and leaves the current view alone. It returns `true` for a registered ID. When that changes the active ID, `Current()` already reports the new ID inside the single call to `OnSwitch(oldID, newID)`. Switching to the current ID or renaming it leaves the view active without a callback.
+
+Defer removal, switching by index, enumeration and access to the current component. Baab's shell registers its lenses at setup and switches and restores them by ID.
+
+### Decision 8: workspace-local actions
+
+Approved by Michael on 2026-12-16. Register each view's actions at setup by stable view ID.
+
+```go
+func (w *Workspace) Actions(id string) *ActionRegistry
+```
+
+```go
+ws.Actions("editor").MustRegister("reset", "Ctrl+R", d.resetEditor)
+ws.Actions("viewer").MustRegister("reset", "Ctrl+R", d.resetViewer)
+ws.Actions("settings").MustRegister("reset", "Ctrl+R", d.resetSettings)
+```
+
+Each view has its own registry, created on first use. Only the active view's registry participates in routing. Explicit IDs keep registration independent of which view happens to be current at setup. The window registry owns switching and other application-wide commands. Draw functions need no action declarations or extra `ActionRegion` wrapper for these bindings.
+
+### Decision 9: focus and shortcut routing
+
+Approved by Michael on 2026-12-16. The workspace is one action region around the selector and active view. It uses the active view's registry. A nested region gets first refusal, followed by the active view, enclosing regions and the window. An open dropdown retains the input rules from decision 4.
+
+A standalone workspace is the default local route when no region has focus. A workspace in a dash center participates in the center's default route, as in baab's lens selector. A focused region elsewhere takes priority. An unhandled chord there never falls through to the workspace.
+
+As with the dash center, the default route is independent of keyboard focus. A switch drops focus from disappearing controls, leaves outside focus alone and gives no control in the new view automatic focus. The selector keeps focus after a selection. Keep no per-view focus history.
+
+In the standalone example, switching to Viewer with `Ctrl+2` and then pressing `Ctrl+R` resets Viewer without an intervening click. Selecting Settings from the dropdown and pressing `Ctrl+R` resets Settings while the closed selector has focus.
+
+### Decision 10: switching and callback timing
+
+Approved by Michael on 2026-12-16. `Switch` changes the active ID immediately and calls `OnSwitch` synchronously on the UI thread when the ID changes. The callback runs at the call site, including during view evaluation.
+
+The shortcut handler runs before the view. As in dfx, `Frame.Workspace` processes the selector before calling the active view's draw function. Both paths show the new view in the same frame, as does a call to `Switch` before `Frame.Workspace`. Input queued behind a selector change, including Tab and shortcuts, waits until the new view has been drawn.
+
+A switch inside the active view or after recording the workspace follows the usual [view ordering rule](../current/ui.md). The application calls `Invalidate` for a follow-up frame. Background work uses `Window.Post` to switch on the UI thread and invalidate the window. The workspace stores no window reference and requests no redraws itself.
+
+Check the recorded view ID against `Current()` both before offering a key to a focused control in the workspace body and when routing a shortcut through the workspace. If the IDs differ, the key bypasses the departing view's controls and local actions, including nested regions. Enclosing regions and window actions remain eligible. The new view's local actions become eligible once it has been drawn. Process the shortcut once, without holding it for the redraw.
+
+Apply the same ID check before a dropdown in the workspace body takes input. Cancel a departing view's dropdown without consuming the incoming event. The workspace selector belongs to the workspace itself and keeps its usual dropdown behavior across a change of view.
+
+### Decision 11: first workspace example
+
+Approved by Michael on 2026-12-16. Build `dfx2_example_workspace` in dfx's 800 × 600 window with the workspace selector above three views. Each view keeps its own application values across switches.
+
+| View | First increment | Later increments |
+| --- | --- | --- |
+| Editor | Read-only Go sample with a checkbox for line numbers | Multiline text editing |
+| Viewer | Zoom combo and four `SizeDebugger` boxes that resize with zoom | Continuous zoom and custom-drawn colored rectangles |
+| Settings | Dark mode checkbox, volume fader and reset button | Username text input and horizontal slider |
+
+Viewer offers 50% through 300% zoom in 25 percentage point steps. Its eleven choices exercise scrolling past the eight visible rows. Editor's read-only sample lets the user check that the line-number preference survives a switch. Text editing remains open.
+
+Bind `Ctrl+1`, `Ctrl+2` and `Ctrl+3` to Editor, Viewer and Settings respectively, and `Ctrl+Q` to quit. Each view binds `Ctrl+R` to reset only its own values. As in dfx, `OnSwitch` prints the old and new IDs. Leave the File, Workspace and Help menus for a later increment.
+
+### Decision 12: implementation and validation
+
+Approved by Michael on 2026-12-16. Use [one work order](example-ports-workspace-work-order.md) and one integrated Terminus review for the first increment. Build the combo and dropdown first, then workspace switching and routing, then the three-view example.
+
+Cover the control and manager contracts with focused tests, including a workspace inside a dash. Drive the example in the nested Linux shell on Wayland and XWayland and with `SendInput` on Windows. Check switching by keyboard and selector, preserved values, local reset, scrolling the eleven zoom choices and cancellation without activating the control underneath. Rerun the actions and dash regressions on both hosts. Michael checks appearance and interaction hands-on on both.
+
+### Later increments
 
 The source's editor, viewer and settings intentionally exercise more than switching: single-line and multiline text input, selection/clipboard behavior, a zoom control with custom drawing, and menus. Plan these as reviewed increments within stage 7, beginning with view switching and then adding the missing editing and menu controls. Do not call a static label replacement an editor port.
 

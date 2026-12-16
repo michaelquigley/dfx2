@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md) and [dash](../../evidence/example-ports/stage-5.md) are accepted with their recorded limits. Design [scrolling and the file tree](example-ports-extended.md#stage-6-file-tree) next. Prepare separate work orders for that stage, workspace and node canvas.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md) and [scrolling and the file tree](../../evidence/example-ports/stage-6.md) are accepted with their recorded limits. Design [workspace](example-ports-extended.md#stage-7-workspace) in increments, beginning with named view switching. [Node canvas](example-ports-extended.md#stage-8-node-canvas) follows.
 
 ## Sessionmixer integration plan
 
@@ -23,7 +23,7 @@ Native/browser composition within one window, arbitrary JavaScript evaluation or
 
 In-process streaming and precise fetch-abandonment cancellation remain unsupported; loopback is the explicit alternative where its contract supplies the needed facilities. WebSocket integration needs a separate ownership contract. Generated TypeScript and tray/discovery conveniences wait for a product need.
 
-GPU rendering, grids and scrolling, menus/dialogs/docking, the full widget library, persistent window state and macOS remain future work. Begin with the demonstrated Linux/Windows amd64 paths; additional targets need their own evidence. IME, accessibility, mixed DPI and text editing remain product-readiness work. Stable labels and semantic roles in non-editable controls do not constitute accessibility integration; editable text needs composition, selection and caret contracts.
+GPU rendering, grids, menus/dialogs/docking, the full widget library, persistent window state and macOS remain future work. Begin with the demonstrated Linux/Windows amd64 paths; additional targets need their own evidence. IME, accessibility, mixed DPI and text editing remain product-readiness work. Stable labels and semantic roles in non-editable controls do not constitute accessibility integration; editable text needs composition, selection and caret contracts.
 
 The example-port draft includes the existing [visual](roadmap/improve-fader-appearance.md) and [input](roadmap/support-mouse-wheel-fader-edits.md) follow-ups for fader appearance and mouse-wheel editing. Native text engines, full color-font coverage and general interpolation helpers wait for demonstrated need; current text behavior and cache-pressure costs are in [ui.md](../current/ui.md).
 
