@@ -1,8 +1,8 @@
 # Example ports stage 6: scrolling and the file tree
 
-Stage 6 adds [scroll areas](../../docs/current/ui.md#scroll-areas), the [tree](../../docs/current/ui.md#tree), sideways wheel movement, native double-clicks and Enter for widgets, and `examples/dfx2_example_filetree`. It also restores sideways scrolling to the fader gallery. The [work order](../../docs/future/example-ports-filetree-work-order.md) sets the scope. The [review findings](#review-status) are settled. Linux automated checks and Michael's [hands-on pass](#hands-on) are complete. Windows automated validation is complete and Michael's Windows hands-on pass is reported reasonable; acceptance is pending ([Windows results](#windows-results)).
+Stage 6 adds [scroll areas](../../docs/current/ui.md#scroll-areas), the [tree](../../docs/current/ui.md#tree), sideways wheel movement, native double-clicks and Enter for widgets, and `examples/dfx2_example_filetree`. It also restores sideways scrolling to the fader gallery. The [work order](../../docs/future/example-ports-filetree-work-order.md) sets the scope. The [review findings](#review-status) are settled. Candidate `a376377` completed automated and [hands-on checks](#hands-on) on Linux and Windows. The [Windows results](#windows-results) landed in `ff5a20c`. Stage acceptance is pending.
 
-Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). The candidate is the uncommitted tree over `9b007a8`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
+Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, GTK 3.24.52, Cairo 1.18.4, GNOME Shell 50.1 (nested, headless). The Linux runs used the tree later committed as `a376377`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
 ## Where things are
 
@@ -108,7 +108,7 @@ Run on the Windows host at **`a376377ae2820b4be54677c16a33aee7a689b0dc`** (the c
 - **Unreadable folder.** This host has no mode bits, so the driver denies this user the right to list `d-closed` with `icacls` and resets it afterwards. The example marked the folder, printed exactly two `Access is denied` lines on stderr, one for each read, and nothing else.
 - **Links.** Symbolic links need a privilege this session does not hold (Developer Mode is off), so the broken `.go` link is **untested** here and the row list has nine entries. The two folder links are NTFS junctions instead (`mklink /J`), which Go reports as irregular files: `readTree` left both out, as it leaves folder links out on Linux, and the junction loop was not followed (`a-deep` showed its one child).
 
-**The fader gallery, scripted** (`gallery.result.json`, **27 of 27**): the Linux audition's 25 checks and three Windows additions.
+**The fader gallery, scripted** (`gallery.result.json`, **27 of 27**). The Windows driver covers the Linux audition's 25 checks, using `WM_MOUSEHWHEEL` for the discrete sideways steps. Two additional checks cover a lone Alt tap and dragging outside the window after a double press.
 
 | Check | Result |
 | --- | --- |
@@ -134,6 +134,8 @@ Run on the Windows host at **`a376377ae2820b4be54677c16a33aee7a689b0dc`** (the c
 - **`altwheel`** ([`altwheel/`](windows/stage-6-filetree/altwheel/)): on the mixer every plain notch edits, the two right after Alt release and the one after the first Tab among them, and the Alt notch edits a tenth, exit 0 by console quit; on the gallery the sequence runs and the example exits 0 with nothing printed, as without diagnostics.
 
 **Driver notes, not product findings.** Two trial runs under the scratchpad, not kept as evidence, failed only on the driver: the off-bar thumb check moved relative to the thumb's position before the drag, the restore check counted a focused fader's ring as two more tracks, and the double-press check counted the held handle's accent border as fill. Each was corrected to read what the Linux driver reads.
+
+**After the run.** The file tree driver now refuses an existing `files` directory under `-out` so it only removes a fixture it created. The recorded driver hash refers to the version used on Windows, before this change.
 
 **Not covered here.** Physical mouse, keyboard and touchpad (continuous sideways movement is sent as 40-unit fractions, not a touchpad's stream), symbolic links, other DPIs and display scales (no scale-2 captures were taken here), another double-click time, other keyboard layouts, and the Alt chords, which these examples have none of. Modeled coverage stands as recorded above.
 

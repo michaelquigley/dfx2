@@ -1649,9 +1649,9 @@ func main() {
 		}
 		r.check("a missing directory exits 1 with its error", code == 1 && strings.Contains(strings.ToLower(merr.String()), "cannot find") && mout.Len() == 0,
 			fmt.Sprintf("exit %d (%v); stderr %q; stdout %q", code, merror, strings.TrimSpace(merr.String()), mout.String()))
+		// Cleanup removes the whole fixture, so only use a directory we created.
 		root := filepath.Join(*out, "files")
-		fail(os.RemoveAll(root))
-		fail(os.MkdirAll(root, 0o755))
+		fail(os.Mkdir(root, 0o755))
 		fx := generate(root, r)
 		cleanups = append(cleanups, fx.cleanup)
 		r.Result["fixture"] = map[string]any{"links": fx.links, "junctions": fx.junctions, "unreadable": fx.unreadable, "rows": fx.top}
