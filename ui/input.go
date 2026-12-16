@@ -7,17 +7,18 @@ import (
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
 
-// control is one fader's, checkbox's or button's retained interaction state.
+// control is one fader's, checkbox's, button's or tree's retained state.
 // value is what the last evaluation returned, and is the base of the next edit,
 // so an edit never builds on a snapshot the user no longer sees. A checkbox
-// holds 1 when checked; a button holds no value.
+// holds 1 when checked; a button or a tree holds no value.
 type control struct {
 	role          role
 	value         float64
 	pending       float64
 	edited        bool // pending awaits the view, which can report one edit an evaluation
 	seen          bool
-	releaseInside bool // a checkbox or button release already validated before deferral
+	releaseInside bool                  // a checkbox or button release already validated before deferral
+	widths        map[string]labelWidth // a tree's shown labels, by node ID
 }
 
 // faderGrab anchors a fader drag: where the pointer pressed the thumb, in
@@ -111,7 +112,7 @@ func (c *content) cancelGesture() {
 		c.capture = ""
 		c.releaseCapture = true
 	}
-	c.resize = nil
+	c.resize, c.bar = nil, nil
 	c.spaceHeld = ""
 }
 
@@ -124,14 +125,15 @@ func (c *content) cancelGesture() {
 func (c *content) advance(events []platform.Input, lost bool) int {
 	if lost {
 		c.cancelGesture()
-		c.deferredWheel = nil // its event went with the rest
+		c.deferredWheel, c.deferredPress = nil, nil // their events went with the rest
+		c.presses = [2]rowPress{}                   // and maybe presses between these two
 	}
 	for i, in := range events {
 		if !c.apply(in) {
 			return i
 		}
 		if c.invoked {
-			return i + 1 // the view evaluates a handler's result before later input
+			return i + 1 // the view sees a handler's result or a tree's change before later input
 		}
 	}
 	return len(events)
@@ -140,15 +142,23 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 func (c *content) apply(in platform.Input) bool {
 	switch in.Kind {
 	case platform.PointerDown:
+		// What is pressed must not move before its release, and the wheel
+		// starts afresh.
+		c.reveal, c.hold = "", nil
 		if in.Button == platform.ButtonLeft {
 			return c.press(in)
 		}
+	case platform.DoubleClick:
+		return c.doubleClick()
 	case platform.PointerMove:
 		if h := c.captured(); h != nil && h.role == roleFader {
 			return c.drag(h, in)
 		}
 		if c.resize != nil {
 			c.dragGutter(in)
+		}
+		if c.bar != nil {
+			c.dragBar(in)
 		}
 	case platform.PointerUp:
 		if in.Button == platform.ButtonLeft {
@@ -163,7 +173,7 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.FocusLost:
 		// Key releases now go elsewhere, so the Space hold is tracked only
 		// during continuous window focus.
-		c.active, c.spaceDown = false, false
+		c.active, c.spaceDown, c.hold = false, false, nil
 		c.cancelGesture()
 	case platform.CaptureLost:
 		c.cancelGesture()
@@ -176,11 +186,15 @@ func (c *content) apply(in platform.Input) bool {
 // wheelStep is one wheel notch's movement, in the fader's normalized position.
 const wheelStep = 0.01
 
-// wheel edits the fader under the pointer, by its visible rectangle, from the
-// value last shown. Up raises it. Control multiplies the step by ten and Alt
-// divides it by ten; together they cancel. Focus does not move, and a pointer
-// gesture in progress, a drag above all, owns its controls: the wheel waits out
-// nothing and is simply ignored.
+// wheel gives a wheel event one consumer, on the axis it moves furthest along;
+// Shift turns vertical movement sideways, down to the right. Vertical movement
+// over a fader's visible rectangle edits it from the value last shown. Up raises
+// it. Control multiplies the step by ten and Alt divides it by ten; together
+// they cancel. Anything else scrolls an area, which ignores Control and Alt.
+// Once an area has moved it holds the wheel, and no fader gets it, until the
+// pointer has moved away. Focus does not move, and a pointer gesture in
+// progress, a drag above all, owns its controls: the wheel waits out nothing and
+// is simply ignored.
 //
 // A deferred notch is the first event its retry sees, so a pending
 // deferredWheel always belongs to the event being applied.
@@ -196,11 +210,24 @@ func (c *content) wheel(in platform.Input) bool {
 		c.deferredWheel = nil
 		return true
 	}
-	if c.capture != "" || in.Scroll == 0 || math.IsNaN(in.Scroll) || math.IsInf(in.Scroll, 0) {
+	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+	if c.capture != "" || !finite(in.Scroll) || !finite(in.ScrollX) || in.Scroll == 0 && in.ScrollX == 0 {
 		return true
 	}
+	if c.hold != nil && math.Hypot(in.X-c.hold.x, in.Y-c.hold.y) > wheelHoldReach {
+		c.hold = nil
+	}
+	towards, notches := axisY, -in.Scroll // toward the content's end
+	if math.Abs(in.ScrollX) > math.Abs(in.Scroll) {
+		towards, notches = axisX, in.ScrollX
+	} else if in.Modifiers&platform.ModShift != 0 {
+		towards = axisX
+	}
 	h := c.hitAt(in.X, in.Y)
-	if h == nil || h.role != roleFader {
+	if towards == axisX || c.hold != nil || h == nil || h.role != roleFader {
+		if in.Modifiers&(platform.ModControl|platform.ModAlt) == 0 {
+			c.scrollWheel(in, towards, notches)
+		}
 		return true
 	}
 	step := wheelStep
@@ -225,10 +252,12 @@ func nudge(ctl *control, delta float64) bool {
 	return ctl.set(math.Round(min(max(ctl.current()+delta, 0), 1)*1e6) / 1e6)
 }
 
-// press starts a gesture on the control under the pointer. A press never
-// edits, so it is never deferred. Only a fader's visible thumb starts its drag;
-// the rest of a fader is like empty space.
-// A press on a dash gutter resizes its panel and leaves focus alone.
+// press starts a gesture on the control under the pointer. Only a fader's
+// visible thumb starts its drag; the rest of a fader is like empty space. A press
+// on a tree's row acts at once, so it waits, keeping the row it hit, while an
+// earlier edit or activation awaits the view, which may be about to change the
+// selection or the nodes. No other press edits or is ever deferred.
+// A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
 // nothing.
@@ -237,9 +266,28 @@ func (c *content) press(in platform.Input) bool {
 	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
 		h = nil
 	}
+	var row rowPress
+	if c.deferredPress != nil {
+		row = *c.deferredPress
+	} else if h != nil && h.role == roleTree {
+		row = c.rowPressAt(h.path, in)
+	}
+	if row.id != "" && c.awaitingView() {
+		c.deferredPress = &row
+		return false
+	}
+	c.deferredPress = nil
+	c.presses[0], c.presses[1] = c.presses[1], row
 	c.cancelGesture()
 	c.releaseCapture = false // this press owns any native capture now
+	if row.path != "" {
+		c.pressTree(row)
+		return true
+	}
 	if h == nil {
+		if c.pressBar(in) {
+			return true
+		}
 		if g := c.gutterAt(in.X, in.Y); g != nil {
 			c.grabGutter(g, in)
 			return true
@@ -272,6 +320,11 @@ func (c *content) drag(h *hit, in platform.Input) bool {
 func (c *content) release(in platform.Input) bool {
 	if c.resize != nil {
 		c.releaseGutter(in)
+		return true
+	}
+	if c.bar != nil {
+		c.dragBar(in) // honors movement only the release reported
+		c.capture, c.bar = "", nil
 		return true
 	}
 	h := c.captured()
@@ -319,7 +372,20 @@ func (c *content) activate(path string) bool {
 // keyDown gives a key to traversal or the focused control first. A key they
 // do not use, including any modified form they do not use, goes to shortcut
 // matching; a key with no Key, such as a Win32 Alt system key, goes there only.
+//
+// A key meant for a control that is scrolled out of view only brings it back,
+// and its repeats and release do nothing more. The next key waits for the frame
+// that shows where the control came to rest.
 func (c *content) keyDown(in platform.Input) bool {
+	if c.reveal != "" {
+		return false
+	}
+	if in.Key != 0 && in.Key == c.spent {
+		if in.Repeat {
+			return true
+		}
+		c.spent = 0
+	}
 	switch in.Key {
 	case 0:
 		return c.shortcut(in)
@@ -332,16 +398,24 @@ func (c *content) keyDown(in platform.Input) bool {
 		// begun before traversal or with nothing focused, never do.
 		repeat := c.spaceDown
 		c.spaceDown = true
-		ctl := c.keyboardControl(c.focus)
-		if ctl == nil || ctl.role == roleFader {
+		ctl, shown := c.keyboardControl(c.focus)
+		switch {
+		case ctl == nil || ctl.role == roleFader || ctl.role == roleTree:
 			return c.shortcut(in)
-		}
-		if !repeat && c.capture == "" {
+		case c.capture != "":
+		case !shown:
+			c.reveal, c.spent = c.focus, in.Key
+		case !repeat:
 			c.spaceHeld = c.focus
 		}
 		return true
 	}
-	ctl := c.keyboardControl(c.focus)
+	ctl, shown := c.keyboardControl(c.focus)
+	if ctl != nil && ctl.role == roleTree {
+		if used, done := c.treeKey(in, shown); used {
+			return done
+		}
+	}
 	if ctl == nil || ctl.role != roleFader {
 		return c.shortcut(in)
 	}
@@ -365,6 +439,10 @@ func (c *content) keyDown(in platform.Input) bool {
 	if c.capture != "" {
 		return true // keyboard steps are ignored during a drag
 	}
+	if !shown {
+		c.reveal, c.spent = c.focus, in.Key
+		return true
+	}
 	// Stepping stays on the decimal grid rather than accumulating binary error.
 	return ctl.set(math.Round(min(max(value, 0), 1)*1e6) / 1e6)
 }
@@ -377,7 +455,7 @@ func (c *content) keyUp(in platform.Input) bool {
 	if c.spaceHeld == "" {
 		return true
 	}
-	if ctl := c.keyboardControl(c.spaceHeld); ctl != nil {
+	if ctl, shown := c.keyboardControl(c.spaceHeld); shown {
 		switch ctl.role {
 		case roleCheckbox:
 			if !ctl.set(1 - ctl.current()) {
@@ -394,18 +472,25 @@ func (c *content) keyUp(in platform.Input) bool {
 }
 
 // interactive reports whether a role takes pointer and keyboard input.
-func (r role) interactive() bool { return r == roleFader || r == roleCheckbox || r == roleButton }
+func (r role) interactive() bool {
+	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree
+}
 
-// Eligibility comes from the completed layout, shared by all control roles.
-func (h *hit) inputEligible() bool { return h.role.interactive() && !h.visible.Empty() }
+// Eligibility comes from the completed layout, shared by all control roles. The
+// pointer needs a control to show; the keyboard also reaches one that only
+// scrolling hides.
+func (h *hit) shows() bool   { return h.role.interactive() && !h.visible.Empty() }
+func (h *hit) reaches() bool { return h.role.interactive() && h.reachable }
 
-func (c *content) keyboardControl(path string) *control {
+// keyboardControl returns the control at path if the keyboard reaches it, and
+// whether any of it shows.
+func (c *content) keyboardControl(path string) (ctl *control, shown bool) {
 	for i := range c.hits {
-		if h := &c.hits[i]; h.path == path && h.inputEligible() {
-			return c.controls[path]
+		if h := &c.hits[i]; h.path == path && h.reaches() {
+			return c.controls[path], h.shows()
 		}
 	}
-	return nil
+	return nil, false
 }
 
 // traverse moves focus through the controls in recorded order, wrapping. With
@@ -415,14 +500,14 @@ func (c *content) traverse(backward bool) {
 	if c.enterRegion(backward) {
 		return
 	}
-	var order []string
+	var order []*hit
 	at := -1
 	for i := range c.hits {
-		if h := &c.hits[i]; h.inputEligible() {
+		if h := &c.hits[i]; h.reaches() {
 			if h.path == c.focus {
 				at = len(order)
 			}
-			order = append(order, h.path)
+			order = append(order, h)
 		}
 	}
 	if len(order) == 0 {
@@ -438,7 +523,15 @@ func (c *content) traverse(backward bool) {
 	default:
 		at = (at + 1) % len(order)
 	}
-	c.focus, c.regionFocus = order[at], ""
+	c.tabTo(order[at])
+}
+
+// tabTo focuses a control and, inside a scroll area, brings it into view.
+func (c *content) tabTo(h *hit) {
+	c.focus, c.regionFocus = h.path, ""
+	if h.area >= 0 {
+		c.reveal = h.path
+	}
 }
 
 // captured finds the gesture's target by identity in the last completed layout,
@@ -457,7 +550,7 @@ func (c *content) captured() *hit {
 
 func (c *content) hitAt(x, y float64) *hit {
 	for i := range c.hits {
-		if h := &c.hits[i]; h.inputEligible() && c.pointIn(x, y, h.visible) {
+		if h := &c.hits[i]; h.shows() && c.pointIn(x, y, h.visible) {
 			return h
 		}
 	}
@@ -467,7 +560,11 @@ func (c *content) hitAt(x, y float64) *hit {
 // pointIn compares a logical input coordinate with physical layout, at the
 // scale that layout was solved for.
 func (c *content) pointIn(x, y float64, r image.Rectangle) bool {
-	return image.Pt(int(math.Floor(x*c.hitScale)), int(math.Floor(y*c.hitScale))).In(r)
+	return c.pixel(x, y).In(r)
+}
+
+func (c *content) pixel(x, y float64) image.Point {
+	return image.Pt(int(math.Floor(x*c.hitScale)), int(math.Floor(y*c.hitScale)))
 }
 
 // dragValue moves the grabbed value by the pointer's travel since the press,

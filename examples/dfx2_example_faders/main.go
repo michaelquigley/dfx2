@@ -23,6 +23,7 @@ type bank struct {
 	raw       int     // 0 to 32767
 	gain      float64 // dB, -60 to +12
 	amplitude float64 // linear, 0 to 1
+	scroll    ui.Scroll
 }
 
 func main() {
@@ -58,19 +59,23 @@ func cancellationOnly(err error) bool {
 }
 
 func (b *bank) view(f *ui.Frame) {
-	f.Label("Drag a fader, or scroll over it: Ctrl moves ten times as far, Alt a tenth. Tab focuses one; the arrows, Page Up/Down, Home and End step it.")
-	f.Row(ui.Layout{Gap: 16}, func(f *ui.Frame) {
-		// Each strip converts its value to a position and the edit back, with the
-		// strip recorded before its readout, so the readout shows the edit.
-		strip(f, "level", "Normalized", "0 to 1", "linear", func() float64 { return b.level },
-			func(p float64) { b.level = p }, func() string { return fmt.Sprintf("%.3f", b.level) })
-		strip(f, "raw", "Integer", "0 to 32767", "linear, rounded", func() float64 { return rawPosition(b.raw) },
-			func(p float64) { b.raw = rawValue(p) }, func() string { return fmt.Sprint(b.raw) })
-		strip(f, "gain", "Decibels", "-60 to +12 dB", "linear in dB", func() float64 { return gainPosition(b.gain) },
-			func(p float64) { b.gain = gainValue(p) }, func() string { return fmt.Sprintf("%+.1f dB", b.gain) })
-		strip(f, "amplitude", "Amplitude", "0 to 1", "cube taper", func() float64 { return amplitudePosition(b.amplitude) },
-			func(p float64) { b.amplitude = amplitudeValue(p) }, func() string { return amplitudeLabel(b.amplitude) })
+	f.Label("Drag a fader, or scroll over it: Ctrl moves ten times as far, Alt a tenth. Tab focuses one; the arrows, Page Up/Down, Home and End step it. Make the window smaller and the bank scrolls: the wheel between faders, Shift+wheel sideways anywhere.")
+	f.ScrollXY("bank", ui.Layout{}, &b.scroll, func(f *ui.Frame) {
+		f.Row(ui.Layout{Gap: 16}, b.strips)
 	})
+}
+
+func (b *bank) strips(f *ui.Frame) {
+	// Each strip converts its value to a position and the edit back, with the
+	// strip recorded before its readout, so the readout shows the edit.
+	strip(f, "level", "Normalized", "0 to 1", "linear", func() float64 { return b.level },
+		func(p float64) { b.level = p }, func() string { return fmt.Sprintf("%.3f", b.level) })
+	strip(f, "raw", "Integer", "0 to 32767", "linear, rounded", func() float64 { return rawPosition(b.raw) },
+		func(p float64) { b.raw = rawValue(p) }, func() string { return fmt.Sprint(b.raw) })
+	strip(f, "gain", "Decibels", "-60 to +12 dB", "linear in dB", func() float64 { return gainPosition(b.gain) },
+		func(p float64) { b.gain = gainValue(p) }, func() string { return fmt.Sprintf("%+.1f dB", b.gain) })
+	strip(f, "amplitude", "Amplitude", "0 to 1", "cube taper", func() float64 { return amplitudePosition(b.amplitude) },
+		func(p float64) { b.amplitude = amplitudeValue(p) }, func() string { return amplitudeLabel(b.amplitude) })
 }
 
 // strip draws one labeled fader. position reads the application's value as a

@@ -480,16 +480,9 @@ func (c *content) gutterAt(x, y float64) *gutterHit {
 	return nil
 }
 
-func along(e dashEdge, in platform.Input) float64 {
-	if e.axis() == axisX {
-		return in.X
-	}
-	return in.Y
-}
-
 // grabGutter starts a resize. It writes nothing and leaves focus alone.
 func (c *content) grabGutter(g *gutterHit, in platform.Input) {
-	at := along(g.edge, in)
+	at := along(g.edge.axis(), in)
 	logical := func(px int) float64 { return min(max(float64(px)/c.hitScale, g.low), g.high) }
 	c.capture = g.path
 	c.resize = &dashResize{panel: g.panel, path: g.path, press: at, last: at, anchor: logical(g.extent), low: g.low, high: logical(g.extent + g.spare),
@@ -507,7 +500,7 @@ func (c *content) dragGutter(in platform.Input) {
 		if g.path != r.path {
 			continue
 		}
-		r.last = along(g.edge, in)
+		r.last = along(g.edge.axis(), in)
 		travel := r.last - r.press
 		if !g.edge.leading() {
 			travel = -travel
@@ -526,7 +519,7 @@ func (c *content) dragGutter(in platform.Input) {
 // releaseGutter honors movement only the release reported, then ends the drag.
 func (c *content) releaseGutter(in platform.Input) {
 	for i := range c.gutters {
-		if g := &c.gutters[i]; g.path == c.resize.path && along(g.edge, in) != c.resize.last {
+		if g := &c.gutters[i]; g.path == c.resize.path && along(g.edge.axis(), in) != c.resize.last {
 			c.dragGutter(in)
 			break
 		}

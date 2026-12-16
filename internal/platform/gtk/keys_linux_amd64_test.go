@@ -31,6 +31,8 @@ var modelKeys = map[uint16]modelKey{
 	39:  {levels: [2][3]uint32{{'s', 'S'}, {'s', 'S'}}, lockShifts: true},      // AC02
 	67:  {levels: [2][3]uint32{{0xffbe, 0xffbe}, {0xffbe, 0xffbe}}},            // F1
 	87:  {levels: [2][3]uint32{{0xff9c, 0xffb1}, {0xff9c, 0xffb1}}},            // KP_End / KP_1
+	36:  {levels: [2][3]uint32{{0xff0d, 0xff0d}, {0xff0d, 0xff0d}}},            // Return
+	104: {levels: [2][3]uint32{{0xff8d, 0xff8d}, {0xff8d, 0xff8d}}},            // KP_Enter
 	110: {levels: [2][3]uint32{{0xff50, 0xff50}, {0xff50, 0xff50}}},            // Home
 }
 
@@ -128,6 +130,34 @@ func TestShortcutChordsFollowTheLayoutsSymbols(t *testing.T) {
 			t.Errorf("%s: chord %+v, want %+v", c.name, chord, c.want)
 		}
 		b.windows[7].held = nil // each case is a fresh press
+	}
+}
+
+// Widgets get either Enter, with actions or without; only the main one is a
+// shortcut.
+func TestBothEnterKeysReachWidgetsWithAndWithoutActions(t *testing.T) {
+	replaceNative(t)
+	installKeymap(t)
+	main, keypad := press(36, 0, 0), press(104, 0, 0)
+	addresses := installEvents(t, main, release(main), keypad, release(keypad))
+	b, got := inputBackend(t)
+	b.keymap = 1
+	for _, actions := range []bool{false, true} {
+		*got, b.windows[7].actions = nil, actions
+		for _, a := range addresses {
+			if b.input(7, a) != 1 {
+				t.Fatal("Enter not stopped")
+			}
+		}
+		pressed := platform.Input{Kind: platform.KeyDown, Key: platform.KeyEnter}
+		released := platform.Input{Kind: platform.KeyUp, Key: platform.KeyEnter}
+		want := []platform.Input{pressed, released, pressed, released}
+		if actions {
+			want[0].Chord = platform.Chord{Key: platform.KeyEnter}
+		}
+		if !reflect.DeepEqual(*got, want) {
+			t.Fatalf("actions %t: %+v\nwant %+v", actions, *got, want)
+		}
 	}
 }
 

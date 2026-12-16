@@ -1,0 +1,573 @@
+{
+  "gdk_backend": "x11",
+  "checks": [
+    {
+      "check": "a missing directory exits 1 with its error",
+      "ok": true,
+      "exit": 1,
+      "stderr": "open /tmp/dfx2-s6/f2-x11/nowhere: no such file or directory\n"
+    },
+    {
+      "check": "nothing is selected and everything fits",
+      "ok": true
+    },
+    {
+      "check": "a row is 22 pixels high",
+      "ok": true,
+      "row": {
+        "top": 95,
+        "bottom": 117,
+        "active": true
+      }
+    },
+    {
+      "check": "the rows are the filtered folder in order",
+      "ok": true,
+      "stdout": [
+        "selected a-deep",
+        "selected b-empty",
+        "selected c-other",
+        "selected d-closed",
+        "selected e-wide",
+        "selected z-long",
+        "selected broken.go",
+        "selected gone.md",
+        "selected keep.md",
+        "selected main.go"
+      ]
+    },
+    {
+      "check": "pressing the selected row again says nothing",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "the highlight is on it",
+      "ok": true
+    },
+    {
+      "check": "blank space does nothing",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "an arrow opens its folder without selecting",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "the rows below made room",
+      "ok": true
+    },
+    {
+      "check": "its first child follows it",
+      "ok": true,
+      "stdout": [
+        "selected a-deep/one"
+      ],
+      "want": [
+        "selected a-deep/one"
+      ]
+    },
+    {
+      "check": "the arrow closes it over the selection",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "the highlight is gone and the tree keeps a focus ring",
+      "ok": true
+    },
+    {
+      "check": "a double-click on an arrow toggles twice",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "so it is still closed",
+      "ok": true
+    },
+    {
+      "check": "a double-click on a file selects and activates it",
+      "ok": true,
+      "stdout": [
+        "selected keep.md",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ],
+      "want": [
+        "selected keep.md",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ]
+    },
+    {
+      "check": "beside an empty folder's name it opens it",
+      "ok": true,
+      "stdout": [
+        "selected b-empty",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/b-empty (folder)"
+      ],
+      "want": [
+        "selected b-empty",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/b-empty (folder)"
+      ]
+    },
+    {
+      "check": "and a full one",
+      "ok": true,
+      "stdout": [
+        "selected a-deep",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ],
+      "want": [
+        "selected a-deep",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ]
+    },
+    {
+      "check": "which is now open",
+      "ok": true,
+      "stdout": [
+        "selected a-deep/one"
+      ],
+      "want": [
+        "selected a-deep/one"
+      ]
+    },
+    {
+      "check": "double-clicking it again closes it",
+      "ok": true,
+      "stdout": [
+        "selected a-deep",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ],
+      "want": [
+        "selected a-deep",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ]
+    },
+    {
+      "check": "which the next row shows",
+      "ok": true,
+      "stdout": [
+        "selected b-empty"
+      ],
+      "want": [
+        "selected b-empty"
+      ]
+    },
+    {
+      "check": "Shift and Control change no press",
+      "ok": true,
+      "stdout": [
+        "selected keep.md",
+        "selected main.go"
+      ],
+      "want": [
+        "selected keep.md",
+        "selected main.go"
+      ]
+    },
+    {
+      "check": "the right button does nothing",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "Home, Down and Up",
+      "ok": true,
+      "stdout": [
+        "selected a-deep",
+        "selected b-empty",
+        "selected c-other",
+        "selected b-empty"
+      ],
+      "want": [
+        "selected a-deep",
+        "selected b-empty",
+        "selected c-other",
+        "selected b-empty"
+      ]
+    },
+    {
+      "check": "Up stops at the top, and Right opens",
+      "ok": true,
+      "stdout": [
+        "selected a-deep"
+      ],
+      "want": [
+        "selected a-deep"
+      ]
+    },
+    {
+      "check": "Right walks in",
+      "ok": true,
+      "stdout": [
+        "selected a-deep/one",
+        "selected a-deep/one/two",
+        "selected a-deep/one/two/three"
+      ],
+      "want": [
+        "selected a-deep/one",
+        "selected a-deep/one/two",
+        "selected a-deep/one/two/three"
+      ]
+    },
+    {
+      "check": "Left walks out, closing each",
+      "ok": true,
+      "stdout": [
+        "selected a-deep/one/two",
+        "selected a-deep/one"
+      ],
+      "want": [
+        "selected a-deep/one/two",
+        "selected a-deep/one"
+      ]
+    },
+    {
+      "check": "and reaches the top",
+      "ok": true,
+      "stdout": [
+        "selected a-deep"
+      ],
+      "want": [
+        "selected a-deep"
+      ]
+    },
+    {
+      "check": "both Enter keys activate",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ]
+    },
+    {
+      "check": "a held Enter activates once",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ]
+    },
+    {
+      "check": "modified keys and Space are not the tree's",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)"
+      ]
+    },
+    {
+      "check": "a vertical bar shows, and Page Down moves one page less a row",
+      "ok": true,
+      "rows": 21,
+      "stdout": [
+        "selected e-wide/file-20.go"
+      ]
+    },
+    {
+      "check": "Page Up moves back",
+      "ok": true,
+      "stdout": [
+        "selected e-wide"
+      ],
+      "want": [
+        "selected e-wide"
+      ]
+    },
+    {
+      "check": "End selects the last row",
+      "ok": true,
+      "stdout": [
+        "selected main.go"
+      ],
+      "want": [
+        "selected main.go"
+      ]
+    },
+    {
+      "check": "and shows it in full",
+      "ok": true,
+      "row": {
+        "top": 569,
+        "bottom": 591,
+        "active": true
+      }
+    },
+    {
+      "check": "the wheel scrolls back to the start, leaving the selection",
+      "ok": true
+    },
+    {
+      "check": "without a word",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "Enter held for a row scrolled away only brings it back",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "so it shows again",
+      "ok": true
+    },
+    {
+      "check": "the next Enter activates it",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/main.go (file)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/main.go (file)"
+      ]
+    },
+    {
+      "check": "Up from out of view moves at once",
+      "ok": true,
+      "stdout": [
+        "selected keep.md"
+      ],
+      "want": [
+        "selected keep.md"
+      ]
+    },
+    {
+      "check": "and shows the row",
+      "ok": true
+    },
+    {
+      "check": "up to the last folder",
+      "ok": true,
+      "stdout": [
+        "selected gone.md",
+        "selected broken.go",
+        "selected z-long"
+      ],
+      "want": [
+        "selected gone.md",
+        "selected broken.go",
+        "selected z-long"
+      ]
+    },
+    {
+      "check": "into a long name",
+      "ok": true,
+      "stdout": [
+        "selected z-long/a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md"
+      ],
+      "want": [
+        "selected z-long/a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md"
+      ]
+    },
+    {
+      "check": "and out",
+      "ok": true,
+      "stdout": [
+        "selected z-long"
+      ],
+      "want": [
+        "selected z-long"
+      ]
+    },
+    {
+      "check": "Shift+wheel moves the labels away, leaving the highlight",
+      "ok": true
+    },
+    {
+      "check": "Enter held only brings the label back",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "the next one closes the folder",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/z-long (folder)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/z-long (folder)"
+      ]
+    },
+    {
+      "check": "a nested file opens by keys",
+      "ok": true,
+      "stdout": [
+        "selected a-deep",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep (folder)",
+        "selected a-deep/one",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one (folder)",
+        "selected a-deep/one/two",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one/two (folder)",
+        "selected a-deep/one/two/three",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one/two/three (folder)",
+        "selected a-deep/one/two/three/leaf.go",
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one/two/three/leaf.go (file)"
+      ]
+    },
+    {
+      "check": "Opened lists the three files",
+      "ok": true,
+      "entries": [
+        [
+          121,
+          153
+        ],
+        [
+          159,
+          191
+        ],
+        [
+          197,
+          229
+        ]
+      ]
+    },
+    {
+      "check": "pressing an entry is not the tree's selection callback",
+      "ok": true,
+      "stdout": [],
+      "want": []
+    },
+    {
+      "check": "it opens the file's folders and shows its row, gray",
+      "ok": true,
+      "row": 4.0
+    },
+    {
+      "check": "that row is the file",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one/two/three/leaf.go (file)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/a-deep/one/two/three/leaf.go (file)"
+      ]
+    },
+    {
+      "check": "two quick presses end on the second, in view",
+      "ok": true
+    },
+    {
+      "check": "Shift+Tab returns to the tree",
+      "ok": true
+    },
+    {
+      "check": "whose selection that entry set",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ]
+    },
+    {
+      "check": "and Tab turns the row gray",
+      "ok": true
+    },
+    {
+      "check": "Reload reads the folder once",
+      "ok": true,
+      "stdout": [
+        "reloaded"
+      ],
+      "want": [
+        "reloaded"
+      ]
+    },
+    {
+      "check": "the selected row moves by the one row added above it, and the list is one longer",
+      "ok": true,
+      "before": {
+        "top": 547,
+        "bottom": 569,
+        "active": false
+      },
+      "after": {
+        "top": 569,
+        "bottom": 591,
+        "active": false
+      },
+      "thumbs": [
+        [
+          472,
+          591
+        ],
+        [
+          468,
+          586
+        ]
+      ]
+    },
+    {
+      "check": "the selection survived",
+      "ok": true,
+      "stdout": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ],
+      "want": [
+        "activated /tmp/dfx2-filetree-rwz2msi2/files/keep.md (file)"
+      ]
+    },
+    {
+      "check": "the renamed file is last",
+      "ok": true,
+      "stdout": [
+        "selected renamed.go"
+      ],
+      "want": [
+        "selected renamed.go"
+      ]
+    },
+    {
+      "check": "the others follow the folder",
+      "ok": true,
+      "stdout": [
+        "selected keep.md",
+        "selected k.md",
+        "selected jot.md",
+        "selected broken.go"
+      ],
+      "want": [
+        "selected keep.md",
+        "selected k.md",
+        "selected jot.md",
+        "selected broken.go"
+      ]
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0
+    },
+    {
+      "check": "closing the window exits 0",
+      "ok": true,
+      "exit": 0,
+      "stderr": [
+        "2026/12/15 21:31:32 open /tmp/dfx2-filetree-rwz2msi2/files/d-closed: permission denied",
+        "2026/12/15 21:32:19 open /tmp/dfx2-filetree-rwz2msi2/files/d-closed: permission denied"
+      ]
+    }
+  ],
+  "passed": true
+}

@@ -45,14 +45,17 @@ const (
 	gdkPointerMotion int32 = 1 << 2 // plain motion, only while a window has cursor zones
 
 	gdkMotionNotify  int32 = 3
-	gdkButtonPress   int32 = 4 // GDK sends this for every press; 2BUTTON/3BUTTON_PRESS are extras
+	gdkButtonPress   int32 = 4 // GDK sends this for every press; 2BUTTON/3BUTTON_PRESS are extras after it
+	gdkDoublePress   int32 = 5
 	gdkButtonRelease int32 = 7
 	gdkKeyPress      int32 = 8
 	gdkKeyRelease    int32 = 9
 	gdkScroll        int32 = 31
 
-	gdkScrollUp   uint32 = 0
-	gdkScrollDown uint32 = 1
+	gdkScrollUp    uint32 = 0
+	gdkScrollDown  uint32 = 1
+	gdkScrollLeft  uint32 = 2
+	gdkScrollRight uint32 = 3
 
 	gdkShiftMask   uint32 = 1 << 0
 	gdkControlMask uint32 = 1 << 2
@@ -445,6 +448,7 @@ var gdkKeys = map[uint32]platform.Key{
 	0xff51: platform.KeyArrowLeft, 0xff96: platform.KeyArrowLeft, 0xff53: platform.KeyArrowRight, 0xff98: platform.KeyArrowRight,
 	0xff55: platform.KeyPageUp, 0xff9a: platform.KeyPageUp, 0xff56: platform.KeyPageDown, 0xff9b: platform.KeyPageDown,
 	0xff50: platform.KeyHome, 0xff95: platform.KeyHome, 0xff57: platform.KeyEnd, 0xff9c: platform.KeyEnd,
+	0xff0d: platform.KeyEnter, 0xff8d: platform.KeyEnter,
 }
 
 // input copies a pointer or key event into the core and returns whether GTK
@@ -488,6 +492,14 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 			w.cursorHeld = in.Kind == platform.PointerDown
 			b.setCursor(w, w.cursorAt(in.X, in.Y))
 		}
+	case gdkDoublePress:
+		var button uint32
+		n.eventButton(event, &button)
+		if in.Button = gdkButton(button); in.Button != platform.ButtonLeft {
+			return 0
+		}
+		in.Kind = platform.DoubleClick
+		n.eventCoords(event, &in.X, &in.Y)
 	case gdkKeyPress, gdkKeyRelease:
 		var keyval uint32
 		n.eventKeyval(event, &keyval)
@@ -506,39 +518,43 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 			return 0 // every other key keeps its native meaning and requests no frame
 		}
 	case gdkScroll:
-		if in.Scroll = gdkScrollAmount(event); in.Scroll == 0 {
-			return 0 // horizontal, a smooth scroll's stop, or a step the smooth events already carry
+		if in.ScrollX, in.Scroll = gdkScrollAmount(event); in.ScrollX == 0 && in.Scroll == 0 {
+			return 0 // a smooth scroll's stop, or a step the smooth events already carry
 		}
 		in.Kind = platform.Wheel
 		n.eventCoords(event, &in.X, &in.Y)
 	default:
-		return 0 // a double-click's extra press; its plain press already came
+		return 0 // a triple-click's extra press; its plain press already came
 	}
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: in})
 	return 1
 }
 
-// gdkScrollAmount reads vertical movement in notches, positive up. GDK's
-// smooth deltas are positive downward, one unit to a wheel notch.
-func gdkScrollAmount(event uintptr) float64 {
+// gdkScrollAmount reads movement in notches, positive to the right and up. GDK's
+// smooth deltas are positive to the right and downward, one unit to a notch.
+func gdkScrollAmount(event uintptr) (x, y float64) {
 	var direction uint32
 	if n.eventScrollDirection(event, &direction) == 0 {
 		var dx, dy float64
-		if n.eventScrollDeltas(event, &dx, &dy) == 0 || math.IsNaN(dy) || math.IsInf(dy, 0) {
-			return 0
+		if n.eventScrollDeltas(event, &dx, &dy) == 0 || math.IsNaN(dx+dy) || math.IsInf(dx+dy, 0) {
+			return 0, 0
 		}
-		return -dy
+		return dx, 0 - dy // not -dy, which makes a sideways event's zero negative
 	}
 	if n.eventEmulated(event) != 0 {
-		return 0
+		return 0, 0
 	}
 	switch direction {
 	case gdkScrollUp:
-		return 1
+		return 0, 1
 	case gdkScrollDown:
-		return -1
+		return 0, -1
+	case gdkScrollLeft:
+		return -1, 0
+	case gdkScrollRight:
+		return 1, 0
 	}
-	return 0
+	return 0, 0
 }
 
 func gdkModifiers(state uint32) platform.Modifiers {

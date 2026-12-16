@@ -113,7 +113,7 @@ func (b *Backend) Open(sink func(platform.Event)) error {
 	}
 	b.instance = instance
 	b.className, _ = text(windowClass)
-	class := classEx{size: uint32(unsafe.Sizeof(classEx{})), procedure: b.api.procedure,
+	class := classEx{size: uint32(unsafe.Sizeof(classEx{})), style: csDblClks, procedure: b.api.procedure,
 		instance: instance, cursor: b.cursors[platform.CursorDefault], background: 6, className: &b.className[0]} // COLOR_WINDOW + 1
 	if err := b.api.register(&class); err != nil {
 		return err
@@ -325,7 +325,8 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 		if w.content && b.paint(w) {
 			return 0
 		}
-	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmRButtonDown, wmRButtonUp, wmMButtonDown, wmMButtonUp, wmMouseWheel,
+	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmLButtonDblClk, wmRButtonDown, wmRButtonUp, wmRButtonDblClk,
+		wmMButtonDown, wmMButtonUp, wmMButtonDblClk, wmMouseWheel, wmMouseHWheel,
 		wmKeyDown, wmKeyUp, wmSysKeyDown, wmSysKeyUp, wmSysChar, wmSysDeadChar, wmSetFocus, wmKillFocus, wmCaptureChanged:
 		if w.content && !w.closing && !w.destroyed && b.input(w, msg, wp, lp) {
 			return 0

@@ -25,6 +25,7 @@ type systemModel struct {
 	queue                                                []message
 	events                                               []platform.Event
 	trace                                                []string
+	classStyle                                           uint32
 	next                                                 uintptr
 	dpi                                                  uint32
 	postError, getError, adjustError, targetDestroyError error
@@ -85,7 +86,11 @@ func unopenedModel(t *testing.T) *systemModel {
 	f.api.setCursor = func(cursor uintptr) { f.cursors = append(f.cursors, cursor) }
 	f.api.cursorPos = func(p *point) error { *p = f.pointer; return f.pointerError }
 	f.api.windowFromPoint = func(point) uintptr { return f.under }
-	f.api.register = func(*classEx) error { f.trace = append(f.trace, "register"); return nil }
+	f.api.register = func(class *classEx) error {
+		f.classStyle = class.style
+		f.trace = append(f.trace, "register")
+		return nil
+	}
 	f.api.unregister = func(*uint16, uintptr) error {
 		if len(f.live) != 0 {
 			t.Error("class unregistered with live windows")

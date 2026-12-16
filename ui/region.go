@@ -73,17 +73,22 @@ func (c *content) regionAt(x, y float64) int {
 }
 
 // focusedRegion is the innermost region keyboard focus routes through, or -1:
-// the region of the focused control while that control can take keys, or a
-// region whose background was pressed while it is still visible. Nothing else
-// keeps a region active, so a region whose child left the view does not.
+// the innermost visible region around the focused control while that control can
+// take keys, or a region whose background was pressed while it is still visible.
+// Nothing else keeps a region active, so a region whose child left the view does
+// not.
 func (c *content) focusedRegion() int { return c.focusedRegionOf(c.hits, c.regions) }
 
 // focusedRegionOf is focusedRegion against a given layout, such as a frame's
 // before it becomes the window's input target.
 func (c *content) focusedRegionOf(hits []hit, regions []regionHit) int {
 	for i := range hits {
-		if h := &hits[i]; h.path == c.focus && h.inputEligible() {
-			return h.region
+		if h := &hits[i]; h.path == c.focus && h.reaches() {
+			at := h.region
+			for at >= 0 && regions[at].visible.Empty() {
+				at = regions[at].parent // a scroll area took it out of view
+			}
+			return at
 		}
 	}
 	if c.regionFocus == "" {
@@ -115,25 +120,26 @@ func (c *content) routedRegion(hits []hit, regions []regionHit) int {
 // enterRegion moves focus from a focused region background to its first or
 // last eligible control, reporting false if it has none.
 func (c *content) enterRegion(backward bool) bool {
-	if c.keyboardControl(c.focus) != nil {
+	if ctl, _ := c.keyboardControl(c.focus); ctl != nil {
 		return false
 	}
 	at := c.focusedRegion()
 	if at < 0 {
 		return false
 	}
-	var inside []string
+	var inside []*hit
 	for i := range c.hits {
-		if h := &c.hits[i]; h.inputEligible() && c.within(h.region, at) {
-			inside = append(inside, h.path)
+		if h := &c.hits[i]; h.reaches() && c.within(h.region, at) {
+			inside = append(inside, h)
 		}
 	}
 	if len(inside) == 0 {
 		return false
 	}
-	c.focus, c.regionFocus = inside[0], ""
 	if backward {
-		c.focus = inside[len(inside)-1]
+		c.tabTo(inside[len(inside)-1])
+	} else {
+		c.tabTo(inside[0])
 	}
 	return true
 }

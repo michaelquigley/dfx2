@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
@@ -19,6 +20,7 @@ type bench struct {
 	width    int
 	height   int
 	scale    float64
+	now      time.Duration
 	lost     bool
 	commands []string
 	released int
@@ -34,7 +36,7 @@ func newBench(t *testing.T, draw func(b *bench, f *Frame)) *bench {
 
 func (b *bench) frame() {
 	b.t.Helper()
-	req := request(0, b.width, b.height, b.scale)
+	req := request(b.now, b.width, b.height, b.scale)
 	req.Input, req.InputLost = slices.Clone(b.queue), b.lost
 	b.lost = false
 	r := frame(b.t, b.c, req)

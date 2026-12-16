@@ -41,10 +41,10 @@ func TestWheelDirectionModifiersAndFractions(t *testing.T) {
 	x, y := b.center("g")
 	b.send(wheel(x, y, 1, 0), wheel(x, y, -1, 0),
 		wheel(x, y, 1, platform.ModControl), wheel(x, y, 1, platform.ModAlt),
-		wheel(x, y, 1, platform.ModControl|platform.ModAlt), wheel(x, y, 1, platform.ModShift),
+		wheel(x, y, 1, platform.ModControl|platform.ModAlt), wheel(x, y, 1, platform.ModShift), // Shift is sideways
 		wheel(x, y, 0.5, 0), wheel(x, y, -2.5, platform.ModControl))
 	b.settle()
-	b.want("g=0.51", "g=0.5", "g=0.6", "g=0.601", "g=0.611", "g=0.621", "g=0.626", "g=0.376")
+	b.want("g=0.51", "g=0.5", "g=0.6", "g=0.601", "g=0.611", "g=0.616", "g=0.366")
 }
 
 func TestWheelClampsAtTheEndsWithoutAnEdit(t *testing.T) {

@@ -105,9 +105,13 @@ const (
 	// CaptureLost reports that native code took the pointer away during a press.
 	// A backend's own release after the button-up edge is not a loss.
 	CaptureLost
-	// Wheel is vertical wheel or scroll movement at X, Y, in Scroll. It is an
-	// edge: never coalesced, and never reported for horizontal-only scrolling.
+	// Wheel is wheel or scroll movement at X, Y, in Scroll and ScrollX. It is an
+	// edge, never coalesced.
 	Wheel
+	// DoubleClick reports that the left press just delivered, as an ordinary
+	// PointerDown, completed a double-click by the system's own time and
+	// distance. It follows that press directly.
+	DoubleClick
 )
 
 // Button is a pointer button.
@@ -119,10 +123,10 @@ const (
 	ButtonRight
 )
 
-// Key names a key. Tab through End are the keys widgets use; a backend
-// reports them in Input.Key for every drawn window. The rest exist only as
-// shortcut symbols in Input.Chord, delivered while a window has actions
-// attached. Printable symbols use their ASCII code: uppercase letters, digits
+// Key names a key. Tab through Enter are the keys widgets use; a backend
+// reports them in Input.Key for every drawn window, the keypad's Enter too. The
+// rest exist only as shortcut symbols in Input.Chord, delivered while a window
+// has actions attached. Printable symbols use their ASCII code: uppercase letters, digits
 // and the punctuation in IsShortcutSymbol. Backends drop every other key, so
 // typing does not request frames and the native toolkit keeps its own shortcuts.
 type Key uint8
@@ -189,12 +193,14 @@ type Input struct {
 	// wheel: positive is away from the user (up). Smooth devices report
 	// fractions in the same units.
 	Scroll float64
+	// ScrollX is its sideways movement in the same units, positive to the right.
+	ScrollX float64
 	// Chord is a KeyDown's shortcut identity, set only while the window has
 	// actions attached. A key event with a Chord and no Key is a shortcut
 	// candidate only, such as a Win32 Alt system key: widgets never see it.
 	Chord Chord
 	// Repeat marks a KeyDown the native key repeat produced while the key
-	// stayed held. It is set for events with a Chord.
+	// stayed held, with or without a Chord.
 	Repeat bool
 }
 

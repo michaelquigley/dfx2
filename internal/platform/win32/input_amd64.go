@@ -9,13 +9,14 @@ const (
 	vkEnd, vkHome              = 0x23, 0x24
 	vkLeft, vkUp               = 0x25, 0x26
 	vkRight, vkDown            = 0x27, 0x28
+	vkReturn                   = 0x0d // the keypad's Enter too
 	vkShift, vkControl, vkMenu = 0x10, 0x11, 0x12
 )
 
 var virtualKeys = map[uintptr]platform.Key{
 	vkTab: platform.KeyTab, vkSpace: platform.KeySpace, vkPrior: platform.KeyPageUp, vkNext: platform.KeyPageDown,
 	vkEnd: platform.KeyEnd, vkHome: platform.KeyHome, vkLeft: platform.KeyArrowLeft, vkUp: platform.KeyArrowUp,
-	vkRight: platform.KeyArrowRight, vkDown: platform.KeyArrowDown,
+	vkRight: platform.KeyArrowRight, vkDown: platform.KeyArrowDown, vkReturn: platform.KeyEnter,
 }
 
 // input copies one native message into a core event and returns whether it was
@@ -23,7 +24,8 @@ var virtualKeys = map[uintptr]platform.Key{
 // no implicit grab, so a left press takes native capture to keep a drag routed
 // here outside the window, the same contract GTK provides by itself. Motion is
 // reported only under that capture: idle pointer movement must not request
-// frames, and the cursor over a zone is WM_SETCURSOR's business.
+// frames, and the cursor over a zone is WM_SETCURSOR's business. A double-click
+// message replaces its second press, so it is delivered as one first.
 func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 	switch msg {
 	case wmMouseMove:
@@ -31,37 +33,45 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 			b.pointerEvent(w, platform.PointerMove, 0, lp)
 		}
 		return true
-	case wmLButtonDown:
+	case wmLButtonDown, wmLButtonDblClk:
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, lp)
 		w.captured = true
 		b.operation(func() { b.api.setCapture(w.hwnd) })
 		b.pressCursor(w, lp)
+		if msg == wmLButtonDblClk {
+			b.pointerEvent(w, platform.DoubleClick, platform.ButtonLeft, lp)
+		}
 		return true
 	case wmLButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonLeft, lp)
 		b.releaseCapture(w)
 		return true
-	case wmRButtonDown:
+	case wmRButtonDown, wmRButtonDblClk:
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonRight, lp)
 	case wmRButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonRight, lp)
-	case wmMButtonDown:
+	case wmMButtonDown, wmMButtonDblClk:
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonMiddle, lp)
 	case wmMButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonMiddle, lp)
-	case wmMouseWheel:
+	case wmMouseWheel, wmMouseHWheel:
 		// The position is in screen coordinates, and the message goes to the
 		// focused window, or with Windows' inactive scrolling to the one under
 		// the pointer. Either way the UI targets whatever lies at the position.
-		// Horizontal scrolling arrives as WM_MOUSEHWHEEL, which is not handled.
+		// WM_MOUSEHWHEEL is already positive to the right.
 		p := point{x: int32(int16(lp & 0xffff)), y: int32(int16(lp >> 16 & 0xffff))}
 		if b.api.screenToClient(w.hwnd, &p) != nil {
 			return false
 		}
 		scale := w.scale()
-		delta := int16(wp >> 16 & 0xffff)
-		b.send(w, platform.Input{Kind: platform.Wheel, X: float64(p.x) / scale, Y: float64(p.y) / scale,
-			Scroll: float64(delta) / wheelDelta, Modifiers: wheelModifiers(wp, b.modifiers())})
+		in := platform.Input{Kind: platform.Wheel, X: float64(p.x) / scale, Y: float64(p.y) / scale, Modifiers: wheelModifiers(wp, b.modifiers())}
+		notches := float64(int16(wp>>16&0xffff)) / wheelDelta
+		if msg == wmMouseHWheel {
+			in.ScrollX = notches
+		} else {
+			in.Scroll = notches
+		}
+		b.send(w, in)
 		return true
 	case wmKeyDown, wmKeyUp:
 		in := platform.Input{Kind: platform.KeyUp, Key: virtualKeys[wp], Modifiers: b.modifiers()}

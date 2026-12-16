@@ -104,9 +104,34 @@ func TestNativeEventsBecomeCopiedLogicalInput(t *testing.T) {
 	}
 }
 
+// GDK sends a double-click after its second plain press, and a triple-click's
+// extra press after its third.
+func TestADoubleClickFollowsItsSecondPress(t *testing.T) {
+	replaceNative(t)
+	press := nativeEvent{kind: gdkButtonPress, x: 3, y: 4, button: 1}
+	release := nativeEvent{kind: gdkButtonRelease, x: 3, y: 4, button: 1}
+	double := nativeEvent{kind: gdkDoublePress, x: 3, y: 4, button: 1}
+	triple := nativeEvent{kind: 6, x: 3, y: 4, button: 1}
+	b, got := inputBackend(t)
+	for _, event := range installEvents(t, press, release, press, double, release, press, triple) {
+		b.input(7, event)
+	}
+	var kinds []platform.InputKind
+	for _, in := range *got {
+		if in.Button != platform.ButtonLeft || in.X != 3 || in.Y != 4 {
+			t.Fatalf("input %+v", in)
+		}
+		kinds = append(kinds, in.Kind)
+	}
+	want := []platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.DoubleClick, platform.PointerUp, platform.PointerDown}
+	if !slices.Equal(kinds, want) {
+		t.Fatalf("kinds %v, want %v", kinds, want)
+	}
+}
+
 func TestEveryKeyAWidgetUsesIsMappedToItsOwnKey(t *testing.T) {
 	want := map[platform.Key]int{platform.KeyTab: 2, platform.KeySpace: 2, platform.KeyArrowUp: 2, platform.KeyArrowDown: 2,
-		platform.KeyArrowLeft: 2, platform.KeyArrowRight: 2, platform.KeyPageUp: 2, platform.KeyPageDown: 2, platform.KeyHome: 2, platform.KeyEnd: 2}
+		platform.KeyArrowLeft: 2, platform.KeyArrowRight: 2, platform.KeyPageUp: 2, platform.KeyPageDown: 2, platform.KeyHome: 2, platform.KeyEnd: 2, platform.KeyEnter: 2}
 	got := map[platform.Key]int{}
 	for _, key := range gdkKeys {
 		got[key]++
@@ -122,7 +147,7 @@ func TestOtherEventsKeepTheirNativeMeaningAndRequestNoFrame(t *testing.T) {
 		nativeEvent{kind: gdkKeyPress, keyval: 0x61},     // a letter
 		nativeEvent{kind: gdkKeyRelease, keyval: 0xffbe}, // F1
 		nativeEvent{kind: gdkButtonPress, button: 8},     // a side button
-		nativeEvent{kind: 5, button: 1},                  // GDK_2BUTTON_PRESS, an extra after two plain presses
+		nativeEvent{kind: gdkDoublePress, button: 3},     // only the left button double-clicks
 		nativeEvent{kind: 6, button: 1},                  // GDK_3BUTTON_PRESS
 	)
 	b, got := inputBackend(t)
@@ -232,21 +257,23 @@ func TestContentCreationPreparesInputBeforeShowing(t *testing.T) {
 	}
 }
 
-// Wheel input is vertical, positive up, one unit to a notch, with fractions
-// from smooth devices. Horizontal scrolling, a smooth scroll's empty stop and a
-// discrete step GDK emulated from smooth input it also delivers are not wheel
-// input, and GTK keeps handling them.
-func TestScrollEventsBecomeVerticalWheelInput(t *testing.T) {
+// Wheel input is positive up and to the right, one unit to a notch, with
+// fractions from smooth devices. A smooth scroll's empty stop and a discrete
+// step GDK emulated from smooth input it also delivers are not wheel input, and
+// GTK keeps handling them.
+func TestScrollEventsBecomeWheelInput(t *testing.T) {
 	replaceNative(t)
 	events := installEvents(t,
 		nativeEvent{kind: gdkScroll, x: 5, y: 6, direction: gdkScrollUp, state: gdkControlMask},
 		nativeEvent{kind: gdkScroll, x: 5, y: 6, direction: gdkScrollDown},
 		nativeEvent{kind: gdkScroll, x: 7.5, y: -2, smooth: true, dy: -0.25, state: gdkMod1Mask},
 		nativeEvent{kind: gdkScroll, x: 7.5, y: -2, smooth: true, dx: 0.3, dy: 1.5},
-		nativeEvent{kind: gdkScroll, smooth: true, dx: 2}, // horizontal only
-		nativeEvent{kind: gdkScroll, smooth: true},        // a touchpad's stop
-		nativeEvent{kind: gdkScroll, direction: 2},        // GDK_SCROLL_LEFT
+		nativeEvent{kind: gdkScroll, smooth: true, dx: 2, state: gdkShiftMask},
+		nativeEvent{kind: gdkScroll, direction: gdkScrollLeft},
+		nativeEvent{kind: gdkScroll, direction: gdkScrollRight},
+		nativeEvent{kind: gdkScroll, smooth: true}, // a touchpad's stop
 		nativeEvent{kind: gdkScroll, direction: gdkScrollUp, emulated: true},
+		nativeEvent{kind: gdkScroll, direction: gdkScrollRight, emulated: true},
 	)
 	b, got := inputBackend(t)
 	var handled []int32
@@ -257,12 +284,15 @@ func TestScrollEventsBecomeVerticalWheelInput(t *testing.T) {
 		{Kind: platform.Wheel, X: 5, Y: 6, Scroll: 1, Modifiers: platform.ModControl},
 		{Kind: platform.Wheel, X: 5, Y: 6, Scroll: -1},
 		{Kind: platform.Wheel, X: 7.5, Y: -2, Scroll: 0.25, Modifiers: platform.ModAlt},
-		{Kind: platform.Wheel, X: 7.5, Y: -2, Scroll: -1.5},
+		{Kind: platform.Wheel, X: 7.5, Y: -2, Scroll: -1.5, ScrollX: 0.3},
+		{Kind: platform.Wheel, ScrollX: 2, Modifiers: platform.ModShift},
+		{Kind: platform.Wheel, ScrollX: -1},
+		{Kind: platform.Wheel, ScrollX: 1},
 	}
 	if !reflect.DeepEqual(*got, want) {
 		t.Fatalf("input %+v\nwant %+v", *got, want)
 	}
-	if !slices.Equal(handled, []int32{1, 1, 1, 1, 0, 0, 0, 0}) {
+	if !slices.Equal(handled, []int32{1, 1, 1, 1, 1, 1, 1, 0, 0, 0}) {
 		t.Fatalf("handled %v", handled)
 	}
 }

@@ -22,4 +22,4 @@ make
 mixer -controls
 ```
 
-`make` installs the root module's examples into `GOBIN` (or `GOPATH/bin` when unset) with `CGO_ENABLED=0`. Put that directory on `PATH`. `make test` runs tests and vet; `make clean` cleans the root packages and removes the installed `mixer`, `lifetime`, `webview`, `dfx2_example_counter`, `dfx2_example_composition`, `dfx2_example_faders`, `dfx2_example_meters`, `dfx2_example_actions` and `dfx2_example_dash` examples. See the [mixer README](examples/mixer/README.md) for platform prerequisites and audition controls.
+`make` installs the root module's examples into `GOBIN` (or `GOPATH/bin` when unset) with `CGO_ENABLED=0`. Put that directory on `PATH`. `make test` runs tests and vet; `make clean` cleans the root packages and removes the installed `mixer`, `lifetime`, `webview`, `dfx2_example_counter`, `dfx2_example_composition`, `dfx2_example_faders`, `dfx2_example_meters`, `dfx2_example_actions`, `dfx2_example_dash` and `dfx2_example_filetree` examples. See the [mixer README](examples/mixer/README.md) for platform prerequisites and audition controls.

@@ -5,10 +5,10 @@ import "github.com/michaelquigley/dfx2/internal/platform"
 // Virtual keys shortcuts use beyond the widget keys, and modifier keys read
 // for AltGr and Super.
 const (
-	vkBack, vkReturn, vkEscape, vkDelete = 0x08, 0x0d, 0x1b, 0x2e
-	vkF1, vkF4, vkF10                    = 0x70, 0x73, 0x79
-	vkLWin, vkRWin, vkRMenu              = 0x5b, 0x5c, 0xa5
-	mapVKToChar                          = 2 // MAPVK_VK_TO_CHAR
+	vkBack, vkEscape, vkDelete = 0x08, 0x1b, 0x2e
+	vkF1, vkF4, vkF10          = 0x70, 0x73, 0x79
+	vkLWin, vkRWin, vkRMenu    = 0x5b, 0x5c, 0xa5
+	mapVKToChar                = 2 // MAPVK_VK_TO_CHAR
 )
 
 // namedShortcutKeys are the non-character keys shortcuts can name. The main

@@ -51,9 +51,9 @@ func TestPointerEventsCopyLogicalCoordinatesAndTakeCapture(t *testing.T) {
 // wparam packs a wheel delta into WM_MOUSEWHEEL's high word.
 func wparam(delta int16) uintptr { return uintptr(uint16(delta)) << 16 }
 
-// WM_MOUSEWHEEL carries screen coordinates and multiples of WHEEL_DELTA. The
-// backend sends logical client coordinates and notches, positive up, with
-// fractions from high-resolution wheels and touchpads.
+// Both wheel messages carry screen coordinates and multiples of WHEEL_DELTA. The
+// backend sends logical client coordinates and notches, positive up and to the
+// right, with fractions from high-resolution wheels and touchpads.
 func TestWheelMessagesBecomeLogicalNotchesAtClientCoordinates(t *testing.T) {
 	f := model(t)
 	f.dpi = 192
@@ -66,12 +66,19 @@ func TestWheelMessagesBecomeLogicalNotchesAtClientCoordinates(t *testing.T) {
 	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(-240), lparam(1000, -200))
 	f.keysDown = nil
 	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(30), lparam(900, -300)) // outside the client area
+	if windowMessage(&f.api, w.hwnd, wmMouseHWheel, wparam(120)|mkShift, lparam(1040, -160)) != 0 {
+		t.Fatal("sideways wheel not handled")
+	}
+	windowMessage(&f.api, w.hwnd, wmMouseHWheel, wparam(-60), lparam(1000, -200))
 	f.screenError = errors.New("no conversion")
 	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120), lparam(1040, -160)) // dropped
+	windowMessage(&f.api, w.hwnd, wmMouseHWheel, wparam(120), lparam(1040, -160))
 	want := []platform.Input{
 		{Kind: platform.Wheel, X: 20, Y: 20, Scroll: 1, Modifiers: platform.ModControl},
 		{Kind: platform.Wheel, X: 0, Y: 0, Scroll: -2, Modifiers: platform.ModAlt},
 		{Kind: platform.Wheel, X: -50, Y: -50, Scroll: 0.25},
+		{Kind: platform.Wheel, X: 20, Y: 20, ScrollX: 1, Modifiers: platform.ModShift},
+		{Kind: platform.Wheel, ScrollX: -0.5},
 	}
 	if got := f.inputs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("input %+v\nwant %+v", got, want)
@@ -87,9 +94,11 @@ func TestWheelModifiersFollowTheMessageNotTheLaterKeyboardState(t *testing.T) {
 	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120)|mkControl|mkShift, lparam(10, 10))
 	f.keysDown = map[int32]bool{vkControl: true, vkShift: true, vkMenu: true} // pressed since
 	windowMessage(&f.api, w.hwnd, wmMouseWheel, wparam(120), lparam(10, 10))
+	windowMessage(&f.api, w.hwnd, wmMouseHWheel, wparam(120), lparam(10, 10))
 	want := []platform.Input{
 		{Kind: platform.Wheel, X: 10, Y: 10, Scroll: 1, Modifiers: platform.ModControl | platform.ModShift},
 		{Kind: platform.Wheel, X: 10, Y: 10, Scroll: 1, Modifiers: platform.ModAlt},
+		{Kind: platform.Wheel, X: 10, Y: 10, ScrollX: 1, Modifiers: platform.ModAlt},
 	}
 	if got := f.inputs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("input %+v\nwant %+v", got, want)
@@ -219,7 +228,8 @@ func TestKeysWidgetsUseAreDeliveredAndOthersAreLeftAlone(t *testing.T) {
 	windowMessage(&f.api, w.hwnd, wmKeyDown, vkTab, 0)
 	f.keysDown = nil
 	for virtual, key := range map[uintptr]platform.Key{vkSpace: platform.KeySpace, vkUp: platform.KeyArrowUp, vkDown: platform.KeyArrowDown,
-		vkLeft: platform.KeyArrowLeft, vkRight: platform.KeyArrowRight, vkPrior: platform.KeyPageUp, vkNext: platform.KeyPageDown, vkHome: platform.KeyHome, vkEnd: platform.KeyEnd} {
+		vkLeft: platform.KeyArrowLeft, vkRight: platform.KeyArrowRight, vkPrior: platform.KeyPageUp, vkNext: platform.KeyPageDown, vkHome: platform.KeyHome, vkEnd: platform.KeyEnd,
+		vkReturn: platform.KeyEnter} {
 		f.events = nil
 		windowMessage(&f.api, w.hwnd, wmKeyDown, virtual, 0)
 		windowMessage(&f.api, w.hwnd, wmKeyUp, virtual, 0)
@@ -255,6 +265,49 @@ func TestMiddleAndRightButtonsAreDeliveredWithoutCapture(t *testing.T) {
 	}
 	if got := f.inputs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("input %+v", got)
+	}
+}
+
+// With CS_DBLCLKS a double-click message replaces the second press. Each button
+// still delivers two presses, the left one under capture, and only the left adds
+// the double-click.
+func TestDoubleClickMessagesDeliverTheSecondPress(t *testing.T) {
+	f := model(t)
+	if f.classStyle&csDblClks == 0 {
+		t.Fatalf("class style %#x", f.classStyle)
+	}
+	w := openContent(t, f, 7, 100, 100)
+	for _, m := range []struct {
+		down, up, double uintptr
+		button           platform.Button
+		captured         bool
+		want             []platform.InputKind
+	}{
+		{wmLButtonDown, wmLButtonUp, wmLButtonDblClk, platform.ButtonLeft, true,
+			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.DoubleClick, platform.PointerUp}},
+		{wmRButtonDown, wmRButtonUp, wmRButtonDblClk, platform.ButtonRight, false,
+			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.PointerUp}},
+		{wmMButtonDown, wmMButtonUp, wmMButtonDblClk, platform.ButtonMiddle, false,
+			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.PointerUp}},
+	} {
+		f.events = nil
+		windowMessage(&f.api, w.hwnd, m.down, 0, lparam(3, 4))
+		windowMessage(&f.api, w.hwnd, m.up, 0, lparam(3, 4))
+		windowMessage(&f.api, w.hwnd, m.double, 0, lparam(3, 4))
+		if w.captured != m.captured || (f.capture == w.hwnd) != m.captured {
+			t.Errorf("button %d: captured=%t native %d", m.button, w.captured, f.capture)
+		}
+		windowMessage(&f.api, w.hwnd, m.up, 0, lparam(3, 4))
+		var kinds []platform.InputKind
+		for _, in := range f.inputs() {
+			if in.Button != m.button || in.X != 3 || in.Y != 4 {
+				t.Errorf("input %+v", in)
+			}
+			kinds = append(kinds, in.Kind)
+		}
+		if !reflect.DeepEqual(kinds, m.want) {
+			t.Errorf("button %d delivered %v, want %v", m.button, kinds, m.want)
+		}
 	}
 }
 

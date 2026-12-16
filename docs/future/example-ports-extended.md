@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**[Stage 6](#stage-6-file-tree)'s design is settled and its [work order](example-ports-filetree-work-order.md) is ready to build.** Implementation waits for Michael's go-ahead. Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**[Stage 6](#stage-6-file-tree) is built to its [work order](example-ports-filetree-work-order.md) and passes Linux automated checks.** Its [record](../../evidence/example-ports/stage-6.md) says what remains. Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The actions and dash sections preserve the original design decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining stage needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -386,7 +386,7 @@ So whenever a panel is unconstrained, the dimension being resized equals the pre
 
 ## Stage 6: file tree
 
-Michael approved this division of responsibilities on 2026-12-15. The nine decisions below and the [work order](example-ports-filetree-work-order.md) are approved, and the order [passed plan review](example-ports-filetree-work-order.md#plan-review-status). Implementation waits for his go-ahead.
+Michael approved this division of responsibilities on 2026-12-15. The nine decisions below and the [work order](example-ports-filetree-work-order.md) are approved, and the order [passed plan review](example-ports-filetree-work-order.md#plan-review-status). The [stage record](../../evidence/example-ports/stage-6.md) covers the implementation.
 
 - **Scroll area.** Provide reusable scrolling, clipping, scrollbars and wheel routing for ordinary UI content. A single wheel event must have one consumer, including when a fader sits inside the area.
 - **Tree control.** Present application-owned data with stable node IDs. Support expansion, row selection, arrow navigation and activation by double-click or keyboard. Keep the focused row visible during keyboard navigation.

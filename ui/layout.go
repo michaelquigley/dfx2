@@ -90,6 +90,8 @@ type node struct {
 	region     *regionMark // set for an ActionRegion's column
 	face       bool        // drawn as an empty region's panel
 	dash       *dashNode   // set for a Dash, whose children it places
+	scroll     *scrollNode // set for a scroll area, whose one child is its content
+	tree       *treeNode   // set for a tree's leaf, the content of its scroll area
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
@@ -111,6 +113,7 @@ type solver struct {
 	c     *content
 	f     *Frame
 	scale float64
+	err   error // a failure while placing, which returns none
 }
 
 func (s *solver) px(v float64) int {
@@ -149,6 +152,9 @@ func (s *solver) solve(n *node, o offer) error {
 	}
 	if n.dash != nil {
 		return s.solveDash(n, o)
+	}
+	if n.scroll != nil {
+		return s.solveScroll(n, o)
 	}
 	outer, low, high, definite := s.bounds(n.layout, o)
 	padding, gap := s.px(n.layout.Padding), s.px(n.layout.Gap)
@@ -370,6 +376,8 @@ func (s *solver) leaf(n *node, o offer) error {
 		}
 		n.lines, n.textHeight = lines, height
 		n.size = [2]int{min(width+2*padX, room), height + 2*padY}
+	case roleTree:
+		return s.solveTree(n)
 	case roleSizeDebugger:
 		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {
 			if n.size[a] = o.room[a]; n.size[a] >= unbounded {
@@ -398,18 +406,27 @@ func (s *solver) text(value string, room int) ([]text.Line, int, int, error) {
 	if err != nil {
 		return nil, 0, 0, err
 	}
+	width, height := extent(lines)
+	return lines, width, height, nil
+}
+
+// extent is the size of wrapped lines in whole pixels.
+func extent(lines []text.Line) (width, height int) {
 	var widest text.Fixed
 	for _, line := range lines {
 		widest = max(widest, line.Width)
 	}
-	return lines, int(math.Ceil(float64(widest.Float()))), int(math.Ceil(float64(text.Height(lines).Float()))), nil
+	return int(math.Ceil(float64(widest.Float()))), int(math.Ceil(float64(text.Height(lines).Float())))
 }
 
 // hit is one control in the last completed layout: its stable identity, its
-// rectangle and the part of it the enclosing clips leave reachable.
+// rectangle and the part of it the enclosing clips show. A control is reachable
+// if it shows, or would once the scroll areas around it scrolled.
 type hit struct {
 	path          string
 	role          role
 	rect, visible image.Rectangle
+	reachable     bool
 	region        int // the innermost enclosing action region, or -1
+	area          int // the innermost enclosing scroll area, or -1
 }

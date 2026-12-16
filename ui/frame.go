@@ -23,6 +23,7 @@ type Frame struct {
 	keys    map[string]bool
 	regions map[string]bool // action region paths recorded this frame
 	dashed  bool            // a dash was recorded; the first owns the default shortcut route
+	trees   []*treeNode
 	animate bool
 	done    bool
 	root    *node
@@ -39,6 +40,7 @@ const (
 	roleCheckbox
 	roleButton
 	roleSizeDebugger
+	roleTree
 )
 
 func (r role) String() string {
@@ -55,6 +57,8 @@ func (r role) String() string {
 		return "button"
 	case roleSizeDebugger:
 		return "size debugger"
+	case roleTree:
+		return "tree"
 	}
 	return "unknown"
 }
@@ -193,7 +197,8 @@ func (f *Frame) Meter(key string, level float64) {
 // frames follow value again. Drag its thumb with the left button, which moves
 // it by the pointer's travel from the grab, without a jump; a press elsewhere on
 // the fader does nothing. Scroll over it, 0.01 a wheel notch upward, ten times
-// that with Control and a tenth with Alt; or use the arrow keys (0.01), Page Up
+// that with Control and a tenth with Alt; with Shift the wheel scrolls sideways
+// instead. Or use the arrow keys (0.01), Page Up
 // and Page Down (0.1), and Home and End (0 and 1). Scrolling leaves focus where
 // it is and does nothing during a drag.
 func (f *Frame) Fader(key string, value float64) (float64, bool) {

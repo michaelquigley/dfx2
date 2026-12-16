@@ -7,6 +7,7 @@ import (
 	"math"
 
 	"github.com/michaelquigley/dfx2/internal/appcore"
+	"github.com/michaelquigley/dfx2/internal/platform"
 	"github.com/michaelquigley/dfx2/internal/render"
 	"github.com/michaelquigley/dfx2/internal/text"
 	"github.com/michaelquigley/dfx2/internal/text/gotext"
@@ -64,6 +65,14 @@ type content struct {
 	hitScale                  float64
 	gutters                   []gutterHit           // likewise its draggable dash gutters
 	edges                     map[string]*edgeState // dash panels' visibility transitions, by path
+	scrolls                   []scrollHit           // likewise its scroll areas, parents first
+	trees                     []treeHit             // and its trees
+	bar                       *barDrag              // the scrollbar drag in progress, while capture names its area
+	hold                      *wheelHold            // the area the wheel stays with
+	reveal                    string                // a control that input asked to bring into view, at the end of this frame
+	spent                     platform.Key          // a key that only revealed: its repeats do nothing until a fresh press
+	presses                   [2]rowPress           // the last two left presses, for a double-click; empty outside trees
+	deferredPress             *rowPress             // a press on a tree's row that waits for the view
 
 	// Actions: the window's registry, the last completed layout's regions in
 	// recorded order (parents first), the region whose background has focus,
@@ -72,7 +81,7 @@ type content struct {
 	fallback    *ActionRegistry
 	regions     []regionHit
 	regionFocus string
-	invoked     bool
+	invoked     bool // a handler ran or a tree changed: the view goes next
 	window      context.Context
 }
 
@@ -93,6 +102,8 @@ type scene struct {
 	hits     []hit
 	regions  []regionHit
 	gutters  []gutterHit
+	scrolls  []scrollHit
+	trees    []treeHit
 	commands []command
 	animate  bool
 }
@@ -179,9 +190,10 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		return appcore.FrameResult{}, err
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
-	c.hits, c.regions, c.gutters, c.hitScale = s.hits, s.regions, s.gutters, req.Surface.Scale
-	if c.spaceHeld != "" && c.keyboardControl(c.spaceHeld) == nil {
-		// Clipping cancels the armed gesture, but keep spaceDown so a repeat
+	c.hits, c.regions, c.gutters, c.scrolls, c.trees, c.hitScale = s.hits, s.regions, s.gutters, s.scrolls, s.trees, req.Surface.Scale
+	c.checkScrolls()
+	if _, shown := c.keyboardControl(c.spaceHeld); c.spaceHeld != "" && !shown {
+		// Clipping or scrolling cancels the armed gesture, but keep spaceDown so a repeat
 		// cannot rearm it if a later layout makes the control visible again.
 		c.spaceHeld = ""
 	}
@@ -232,7 +244,8 @@ func (c *content) Release() {
 	}
 	c.canvas.Release()
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
-	c.deferredWheel, c.resize, c.gutters, c.edges = nil, nil, nil, nil
+	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
+	c.scrolls, c.trees, c.bar, c.hold = nil, nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
@@ -244,46 +257,60 @@ func (c *content) layout(f *Frame, width, height int, scale float64) (*scene, er
 	if err != nil {
 		return nil, err
 	}
+	sv.reveals()
 	s := &scene{items: f.items, animate: f.animate, rects: make([]image.Rectangle, len(f.items))}
 	s.commands = append(s.commands, command{op: opClear, color: background})
 	surface := image.Rect(0, 0, width, height)
 	for _, child := range f.root.children {
-		c.emit(s, sv, child, image.Point{}, surface, -1)
+		c.emit(s, sv, child, placing{clip: surface, reach: surface, region: -1, area: -1})
 	}
 	s.commands = append(s.commands, sv.regionCommands(s)...)
-	return s, nil
+	return s, sv.err
+}
+
+// placing is where a node is placed: its parent's origin, the clip it draws in,
+// and the clip it would have if the scroll areas around it scrolled to show it,
+// which is the same outside them. region and area are the innermost enclosing
+// action region's and scroll area's indexes in the scene, or -1.
+type placing struct {
+	origin       image.Point
+	clip, reach  image.Rectangle
+	region, area int
 }
 
 // emit places a node under its parent and records its commands. Every container
 // and widget clips to its own rectangle, so overflow never paints over a
 // neighbour; what a clip hides cannot be pressed either.
-// region is the innermost enclosing action region's index in s.regions, or -1.
-func (c *content) emit(s *scene, sv *solver, n *node, origin image.Point, clip image.Rectangle, region int) {
-	at := origin.Add(image.Pt(n.pos[axisX], n.pos[axisY]))
+func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
+	at := in.origin.Add(image.Pt(n.pos[axisX], n.pos[axisY]))
 	r := image.Rectangle{Min: at, Max: at.Add(image.Pt(n.size[axisX], n.size[axisY]))}
-	visible := r.Intersect(clip)
+	visible := r.Intersect(in.clip)
+	in.origin, in.clip, in.reach = at, visible, r.Intersect(in.reach)
 	s.commands = append(s.commands, command{op: opClip, rect: r})
 	if n.region != nil {
 		s.regions = append(s.regions, regionHit{path: n.region.path, actions: n.region.actions, rect: r, visible: visible,
-			parent: region, standby: n.region.standby})
-		region = len(s.regions) - 1
+			parent: in.region, standby: n.region.standby})
+		in.region = len(s.regions) - 1
 	}
 	if n.region != nil || n.face {
 		s.commands = append(s.commands, command{op: opFill, rect: r, color: regionFace})
 	}
-	if n.item < 0 {
+	switch {
+	case n.scroll != nil:
+		c.emitScroll(s, sv, n, r, in)
+	case n.item < 0:
 		for _, child := range n.children {
-			c.emit(s, sv, child, at, visible, region)
+			c.emit(s, sv, child, in)
 		}
 		if n.dash != nil {
 			c.gutterCommands(s, sv, n, at, visible)
 		}
-	} else {
+	default:
 		it := &s.items[n.item]
 		s.rects[n.item] = r
 		s.commands = append(s.commands, sv.widget(it, n, r)...)
 		if it.role.interactive() {
-			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, region: region})
+			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, reachable: !in.reach.Empty(), region: in.region, area: in.area})
 		}
 	}
 	s.commands = append(s.commands, command{op: opUnclip})

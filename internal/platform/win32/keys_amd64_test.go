@@ -143,6 +143,21 @@ func TestShortcutChordsFollowTheKeyboardLayoutsSymbols(t *testing.T) {
 	if got, want := f.inputs(), []platform.Input{{Kind: platform.KeyDown, Key: platform.KeyHome, Modifiers: platform.ModControl, Repeat: true}}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("Home without actions: %+v", got)
 	}
+	// Widgets get either Enter, with actions or without; only the main one is a chord.
+	enter := platform.Input{Kind: platform.KeyDown, Key: platform.KeyEnter}
+	chorded := enter
+	chorded.Chord.Key = platform.KeyEnter
+	for _, c := range []struct {
+		actions, keypad bool
+		want            platform.Input
+	}{{false, false, enter}, {false, true, enter}, {true, false, chorded}, {true, true, enter}} {
+		f.b.SetActionKeys(7, c.actions)
+		f.events, f.keysDown = nil, nil
+		windowMessage(&f.api, w.hwnd, wmKeyDown, vkReturn, keyLP(28, c.keypad, false, false))
+		if got := f.inputs(); !reflect.DeepEqual(got, []platform.Input{c.want}) {
+			t.Errorf("Enter with actions %t, keypad %t: %+v", c.actions, c.keypad, got)
+		}
+	}
 }
 
 // AltGr beyond ASCII is looked for only when the ASCII scan found none, €
