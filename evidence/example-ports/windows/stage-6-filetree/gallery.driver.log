@@ -1,0 +1,38 @@
+driver 10:38:13.465 started pid 6744: C:/Cygwin64/tmp/dfx2-faders.exe 
+driver 10:38:14.982 window 0x10300240 "Faders" dpi 96 client 620x400 foreground=true
+driver 10:38:14.982 step start
+driver 10:38:15.528 ok   at its starting size no bar shows -- bars map[] held map[] tracks [34 178 322 466] faderTop 126
+driver 10:38:15.528 step narrow: only the sideways bar
+driver 10:38:16.276 ok   narrowing shows only the sideways bar -- bars map[x:(16,414)-(285,422)] held map[x:false] tracks [34 178 322] faderTop 160
+driver 10:38:17.425 ok   the sideways thumb follows 30 pixels and is blue -- bars map[x:(46,414)-(315,422)] held map[x:true] tracks [135 279] faderTop 160
+driver 10:38:17.911 ok   dragging continues off the bar, and returning restores the start -- moved (56,414)-(325,422) from (46,414)-(315,422); tracks [34 178 322], first 34
+driver 10:38:18.697 ok   the track pages to the end and back -- start (16,414)-(285,422) paged (135,414)-(404,422) back (16,414)-(285,422)
+driver 10:38:18.697 step sideways movement: Shift+wheel, WM_MOUSEHWHEEL, fractions
+driver 10:38:19.447 ok   Shift+wheel down over a fader moves the bank 70 right, and up brings it back -- offsets 70 0
+driver 10:38:20.075 ok   WM_MOUSEHWHEEL: a positive notch moves the bank 70 right, a negative one back -- offsets 70 0
+driver 10:38:20.697 ok   a third of a notch moves it in proportion -- offsets 23 0
+driver 10:38:21.449 ok   no fader changed by scrolling sideways -- differs (0,0)-(0,0)
+driver 10:38:21.449 step the hold: Shift+wheel leaves a fader under the pointer
+driver 10:38:24.767 ok   Shift+wheel leaves a fader under the pointer -- tracks [108 252 396], pointer x 108
+driver 10:38:25.505 ok   releasing Shift and scrolling on, after a pause, changes no fader -- differs (0,0)-(0,0)
+driver 10:38:27.005 ok   moving the pointer 10 units gives the fader the wheel -- differs (162,126)-(204,237)
+driver 10:38:27.005 step keyboard: the fourth fader starts out of view
+driver 10:38:28.581 ok   Tab brings the fourth fader into view -- bar (71,414)-(340,422) from (16,414)-(285,422)
+driver 10:38:30.450 ok   Up on the fader scrolled away brings it back unchanged -- away (16,414)-(285,422) (start (16,414)-(285,422)), back (71,414)-(340,422) (tabbed (71,414)-(340,422)), differs (0,0)-(0,0)
+driver 10:38:30.980 ok   Up again moves it -- differs (370,212)-(404,340)
+driver 10:38:30.980 step short: only the bar down the side
+driver 10:38:31.711 ok   shortening shows only the vertical bar -- bars map[y:(594,78)-(602,186)] held map[y:false] tracks [34 178 322 450 466 484] faderTop 126
+driver 10:38:32.541 ok   the vertical thumb follows 30 pixels off its bar, and back -- start (594,78)-(602,186) held (594,108)-(602,216)
+driver 10:38:33.293 ok   its track pages to the end and back -- paged (594,136)-(602,244)
+driver 10:38:38.666 ok   the wheel from a strip's name moves the bank to its end -- bars (594,78)-(602,186) (594,123)-(602,231) (594,136)-(602,244)
+driver 10:38:39.418 ok   scrolling on after a pause with a fader under the pointer changes none -- differs (0,0)-(0,0)
+driver 10:38:40.859 ok   moving the pointer 10 units gives the first fader the wheel -- differs (18,85)-(50,104)
+driver 10:38:40.859 step a lone Alt tap, then the wheel
+driver 10:38:41.636 ok   after a lone Alt tap the wheel still scrolls -- bar (594,123)-(602,231) from (594,78)-(602,186)
+driver 10:38:42.388 step both bars, then none
+driver 10:38:43.109 ok   narrow and short shows both bars, with an empty corner -- bars map[x:(70,234)-(322,242) y:(394,112)-(402,168)] held map[x:false y:false] tracks [242 370] faderTop 160
+driver 10:38:43.838 ok   both go when everything fits again -- bars map[] held map[] tracks [34 178 322 450 466 484] faderTop 126
+driver 10:38:43.838 step a double press on a fader's thumb that becomes a drag out of the window
+driver 10:38:44.991 ok   a double press on the thumb dragged below the window keeps capture: the handle follows to the bottom and the release lands -- pointer y 767, window bottom 647; handle {164 182} -> {266 286} -> {266 286}, accent fill 0 px, pressed while outside true, after release false
+driver 10:38:48.992 ok   a settled window is idle -- 0.0 ms of CPU over 3 s
+driver 10:38:49.016 ok   closing the window: exit 0 and empty stderr -- exit 0; stderr []

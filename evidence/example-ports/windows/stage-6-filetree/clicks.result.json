@@ -1,0 +1,51 @@
+{
+ "case": "clicks",
+ "checks": [
+  {
+   "check": "each spaced click changes the label",
+   "ok": true
+  },
+  {
+   "check": "closing the window: exit 0 and empty stderr",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  },
+  {
+   "check": "two quick clicks on the button count twice",
+   "ok": true,
+   "detail": "against 2 clicks differs (0,0)-(0,0); against 1 click differs (72,88)-(79,98)"
+  },
+  {
+   "check": "and again",
+   "ok": true,
+   "detail": "against 4 clicks differs (0,0)-(0,0); against 3 clicks differs (71,88)-(80,98)"
+  },
+  {
+   "check": "closing the second window: exit 0 and empty stderr",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "420x200",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-counter.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, both wheels and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-16T10:38:05-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "spaced clicks for reference",
+   "at": "10:38:06.669"
+  },
+  {
+   "name": "quick clicks on a fresh window",
+   "at": "10:38:09.918"
+  }
+ ],
+ "untested": null,
+ "window": "0xffffffffa75802f8 \"Counter\""
+}

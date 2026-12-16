@@ -1,0 +1,100 @@
+driver 10:40:39.677 started pid 6884: C:/Cygwin64/tmp/dfx2-dash.exe 
+driver 10:40:41.201 window 0x28a03de "Dash" dpi 96 foreground=true
+driver 10:40:41.201 step start
+driver 10:40:41.708 ok   the stored sizes are printed at the start -- sizes: left 300 right 250 top 200 bottom 150
+driver 10:40:41.795 ok   start: horizontal precedence at the stored sizes -- dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]
+driver 10:40:41.795 ok   the default center is outlined -- (322,262)-(928,600)
+driver 10:40:41.795 step routing
+driver 10:40:42.327 ok   nothing focused: Shift+Alt+D is the center's -- center: size label off
+driver 10:40:44.059 ok   left focused: only its label toggles -- left: size label off | left: size label on
+driver 10:40:45.248 ok   right focused: only its label toggles -- right: size label off | right: size label on
+driver 10:40:46.414 ok   top focused: only its label toggles -- top: size label off | top: size label on
+driver 10:40:47.592 ok   bottom focused: only its label toggles -- bottom: size label off | bottom: size label on
+driver 10:40:48.161 ok   left is outlined and the center is not -- (16,262)-(316,600) (322,262)-(928,600)
+driver 10:40:49.255 ok   toolbar focus returns the default to the center, with left still shown -- right: hidden | center: size label off; dash (16,56)-(1184,756) across [300 862] bands [200 338 150]
+driver 10:40:50.284 ok   the checkbox shows right again -- center: size label on | right: shown; dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]
+driver 10:40:51.729 ok   hiding the focused edge returns the default to the center -- left: hidden | center: size label off | center: size label on | left: shown
+driver 10:40:52.747 ok   Alt+T toggles top -- top: hidden | top: shown; bands [544 150]
+driver 10:40:53.778 ok   Alt+B toggles bottom -- bottom: hidden | bottom: shown; bands [200 494]
+driver 10:40:53.778 step transition after an idle gap
+driver 10:40:57.842 ok   hide-right: after an idle gap the panel moves and settles -- widths [207 33 0 0 0 0 0 0 0 0 0 0] at [53 114 174 206 237 269 299 331 362 394 424 454] ms; 12 captures, 2 mid-transition (2 saved)
+driver 10:40:57.842 ok   hide-right: the moving panel is an empty face -- 2 mid-transition captures
+driver 10:40:58.203 ok   hide-right: printed -- right: hidden
+driver 10:40:58.905 ok   show-right: after an idle gap the panel moves and settles -- widths [44 172 250 250 250 250 250 250 250 250 250 250 250] at [44 106 168 199 230 261 293 325 356 388 418 449 480] ms; 13 captures, 2 mid-transition (2 saved)
+driver 10:40:58.905 ok   show-right: the moving panel is an empty face -- 2 mid-transition captures
+driver 10:40:59.263 ok   show-right: printed -- right: shown
+driver 10:40:59.263 step precedence
+driver 10:41:00.661 ok   Alt+P gives left and right the corners and keeps left's focus -- precedence: vertical | left: size label off | left: size label on; dash (16,56)-(1184,756) full-height column [700] across [300 606 250] center column [200 338 150]
+driver 10:41:01.567 ok   the toolbar button swaps back -- precedence: horizontal; dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]
+driver 10:41:01.567 step resizing, with the desktop's cursor
+driver 10:41:02.765 ok   dragging left's gutter out shrinks it by the pointer's travel -- sizes: left 280 right 250 top 200 bottom 150 | sizes: left 260 right 250 top 200 bottom 150; spans [260 646 250]
+driver 10:41:02.765 ok   left's grip mark lights during the drag -- 
+driver 10:41:02.765 ok   left: arrow off the gutter, sizewe over it -- cursors [arrow sizewe]
+driver 10:41:03.607 ok   left drags back -- sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:03.607 ok   left: the release that puts the gutter back under the pointer leaves the resize cursor -- cursor sizewe
+driver 10:41:04.740 ok   left: past its minimum the cursor holds off the gutter, and the release alone restores the arrow -- cursors [sizewe arrow], pointer (99,282), spans [120 786 250], clear of gutters 37, sizes: left 210 right 250 top 200 bottom 150 | sizes: left 120 right 250 top 200 bottom 150
+driver 10:41:05.459 ok   left returns from its minimum -- sizes: left 210 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:06.632 ok   dragging right's gutter out shrinks it by the pointer's travel -- sizes: left 300 right 230 top 200 bottom 150 | sizes: left 300 right 210 top 200 bottom 150; spans [300 646 210]
+driver 10:41:06.632 ok   right's grip mark lights during the drag -- 
+driver 10:41:06.632 ok   right: arrow off the gutter, sizewe over it -- cursors [arrow sizewe]
+driver 10:41:07.484 ok   right drags back -- sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:07.484 ok   right: the release that puts the gutter back under the pointer leaves the resize cursor -- cursor sizewe
+driver 10:41:08.614 ok   right: past its minimum the cursor holds off the gutter, and the release alone restores the arrow -- cursors [sizewe arrow], pointer (1101,282), spans [300 736 120], clear of gutters 37, sizes: left 300 right 185 top 200 bottom 150 | sizes: left 300 right 120 top 200 bottom 150
+driver 10:41:09.332 ok   right returns from its minimum -- sizes: left 300 right 185 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:10.514 ok   dragging top's gutter out shrinks it by the pointer's travel -- sizes: left 300 right 250 top 180 bottom 150 | sizes: left 300 right 250 top 160 bottom 150; spans [160 378 150]
+driver 10:41:10.514 ok   top's grip mark lights during the drag -- 
+driver 10:41:10.514 ok   top: arrow off the gutter, sizens over it -- cursors [arrow sizens]
+driver 10:41:11.359 ok   top drags back -- sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:11.359 ok   top: the release that puts the gutter back under the pointer leaves the resize cursor -- cursor sizens
+driver 10:41:12.482 ok   top: past its minimum the cursor holds off the gutter, and the release alone restores the arrow -- cursors [sizens arrow], pointer (76,99), spans [80 458 150], clear of gutters 37, sizes: left 300 right 250 top 140 bottom 150 | sizes: left 300 right 250 top 80 bottom 150
+driver 10:41:13.197 ok   top returns from its minimum -- sizes: left 300 right 250 top 140 bottom 150 | sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:14.400 ok   dragging bottom's gutter out shrinks it by the pointer's travel -- sizes: left 300 right 250 top 200 bottom 130 | sizes: left 300 right 250 top 200 bottom 110; spans [200 378 110]
+driver 10:41:14.400 ok   bottom's grip mark lights during the drag -- 
+driver 10:41:14.400 ok   bottom: arrow off the gutter, sizens over it -- cursors [arrow sizens]
+driver 10:41:15.243 ok   bottom drags back -- sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:15.243 ok   bottom: the release that puts the gutter back under the pointer leaves the resize cursor -- cursor sizens
+driver 10:41:16.394 ok   bottom: past its minimum the cursor holds off the gutter, and the release alone restores the arrow -- cursors [sizens arrow], pointer (76,713), spans [200 408 80], clear of gutters 37, sizes: left 300 right 250 top 200 bottom 115 | sizes: left 300 right 250 top 200 bottom 80
+driver 10:41:17.096 ok   bottom returns from its minimum -- sizes: left 300 right 250 top 200 bottom 115 | sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:17.096 step a held press canceled by hiding its panel; the pointer never moves
+driver 10:41:18.535 ok   Alt+L cancels left's drag and restores the arrow under a still pointer -- cursors [sizewe arrow]; left: hidden
+driver 10:41:19.227 ok   showing left again puts the cursor back under a still pointer -- cursor sizewe; left: shown
+driver 10:41:20.059 ok   a click on a gutter changes nothing -- 
+driver 10:41:20.059 step a press placed and pressed in one batch, without hovering the gutter first
+driver 10:41:20.969 ok   a press on a gutter without prior hover shows the resize cursor at once -- cursors [arrow sizewe]; pointer landed at client (319,282), gutter x 316..322; 
+driver 10:41:20.969 step the window's own frame cursors
+driver 10:41:21.602 ok   the frame's own cursors: sizewe at the left edge, sizens at the bottom edge, arrow on the caption -- [sizewe sizens arrow]
+driver 10:41:21.602 step another process's window on top of this one keeps its own cursor
+driver 10:41:25.171 ok   another window on top keeps its own arrow while this window's zones change under it -- foreground is A: true; WindowFromPoint is B: true; cursors [arrow arrow arrow]; right: hidden | right: shown
+driver 10:41:25.187 ok   closing the second process's window: exit code 0 -- exit 0
+driver 10:41:25.187 ok   stderr empty -- 
+driver 10:41:25.708 ok   with the other window gone, the gutter under the pointer shows sizewe at the next motion -- cursor sizewe
+driver 10:41:25.708 step hover does no frame work
+driver 10:41:37.026 ok   hovering in and out of a gutter renders nothing -- hover 0.0 ms, drag 1250.0 ms of CPU for 80 moves each; sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150
+driver 10:41:37.026 step constrained widths and heights, measured on the dash itself
+driver 10:41:37.817 ok   dash width 1000 -- dash (16,56)-(1016,756) across [300 438 250] bands [200 338 150]
+driver 10:41:38.577 ok   dash width 642 -- dash (16,56)-(658,756) across [300 80 250] bands [200 338 150]
+driver 10:41:39.324 ok   dash width 600 -- dash (16,56)-(616,756) across [300 80 208] bands [200 338 150]
+driver 10:41:40.073 ok   dash width 512 -- dash (16,56)-(528,739) across [300 80 120] bands [200 321 150]
+driver 10:41:40.817 ok   dash width 450 -- dash (16,56)-(466,739) across [238 80 120] bands [200 321 150]
+driver 10:41:41.562 ok   dash width 332 -- dash (16,56)-(348,739) across [120 80 120] bands [200 321 150]
+driver 10:41:42.307 ok   dash width 252 -- dash (16,56)-(268,722) across [120 120] bands [200 304 150]
+driver 10:41:43.055 ok   dash width 200 -- dash (16,56)-(216,722) across [120 68] bands [200 304 150]
+driver 10:41:43.805 ok   dash width 252 -- dash (16,56)-(268,722) across [120 120] bands [200 304 150]
+driver 10:41:44.563 ok   dash width 332 -- dash (16,56)-(348,739) across [120 80 120] bands [200 321 150]
+driver 10:41:45.318 ok   dash width 450 -- dash (16,56)-(466,739) across [238 80 120] bands [200 321 150]
+driver 10:41:46.072 ok   dash width 512 -- dash (16,56)-(528,739) across [300 80 120] bands [200 321 150]
+driver 10:41:46.835 ok   dash width 600 -- dash (16,56)-(616,756) across [300 80 208] bands [200 338 150]
+driver 10:41:47.607 ok   dash width 642 -- dash (16,56)-(658,756) across [300 80 250] bands [200 338 150]
+driver 10:41:48.370 ok   dash width 1000 -- dash (16,56)-(1016,756) across [300 438 250] bands [200 338 150]
+driver 10:41:48.720 ok   widths changed no stored size -- 
+driver 10:41:49.473 ok   dash height 442 -- dash (16,56)-(1016,498) across [300 438 250] bands [200 80 150]
+driver 10:41:50.228 ok   dash height 372 -- dash (16,56)-(1016,428) across [300 438 250] bands [200 80 80]
+driver 10:41:50.972 ok   dash height 252 -- dash (16,56)-(1016,308) across [300 438 250] bands [80 80 80]
+driver 10:41:52.105 ok   heights come back -- dash (16,56)-(1016,765) across [300 438 250] bands [200 347 150]; 
+driver 10:41:52.105 step the reversal at width 600
+driver 10:41:54.141 ok   at 600, left in by 10 lets right recover, and back restores both -- inward [290 80 218] (sizes: left 295 right 250 top 200 bottom 150 | sizes: left 290 right 250 top 200 bottom 150), back [300 80 208] (sizes: left 295 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150)
+driver 10:41:54.141 step idle, then Ctrl+Q
+driver 10:41:58.145 ok   a settled window is idle -- 0.0 ms of CPU over 3 s
+driver 10:41:58.661 ok   Ctrl+Q quits -- window: quit
+driver 10:41:58.661 ok   Ctrl+Q: exit code 0 -- exit 0
+driver 10:41:58.661 ok   stderr empty -- 

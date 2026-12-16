@@ -1,0 +1,190 @@
+{
+ "case": "gallery",
+ "checks": [
+  {
+   "check": "at its starting size no bar shows",
+   "ok": true,
+   "detail": "bars map[] held map[] tracks [34 178 322 466] faderTop 126"
+  },
+  {
+   "check": "narrowing shows only the sideways bar",
+   "ok": true,
+   "detail": "bars map[x:(16,414)-(285,422)] held map[x:false] tracks [34 178 322] faderTop 160"
+  },
+  {
+   "check": "the sideways thumb follows 30 pixels and is blue",
+   "ok": true,
+   "detail": "bars map[x:(46,414)-(315,422)] held map[x:true] tracks [135 279] faderTop 160"
+  },
+  {
+   "check": "dragging continues off the bar, and returning restores the start",
+   "ok": true,
+   "detail": "moved (56,414)-(325,422) from (46,414)-(315,422); tracks [34 178 322], first 34"
+  },
+  {
+   "check": "the track pages to the end and back",
+   "ok": true,
+   "detail": "start (16,414)-(285,422) paged (135,414)-(404,422) back (16,414)-(285,422)"
+  },
+  {
+   "check": "Shift+wheel down over a fader moves the bank 70 right, and up brings it back",
+   "ok": true,
+   "detail": "offsets 70 0"
+  },
+  {
+   "check": "WM_MOUSEHWHEEL: a positive notch moves the bank 70 right, a negative one back",
+   "ok": true,
+   "detail": "offsets 70 0"
+  },
+  {
+   "check": "a third of a notch moves it in proportion",
+   "ok": true,
+   "detail": "offsets 23 0"
+  },
+  {
+   "check": "no fader changed by scrolling sideways",
+   "ok": true,
+   "detail": "differs (0,0)-(0,0)"
+  },
+  {
+   "check": "Shift+wheel leaves a fader under the pointer",
+   "ok": true,
+   "detail": "tracks [108 252 396], pointer x 108"
+  },
+  {
+   "check": "releasing Shift and scrolling on, after a pause, changes no fader",
+   "ok": true,
+   "detail": "differs (0,0)-(0,0)"
+  },
+  {
+   "check": "moving the pointer 10 units gives the fader the wheel",
+   "ok": true,
+   "detail": "differs (162,126)-(204,237)"
+  },
+  {
+   "check": "Tab brings the fourth fader into view",
+   "ok": true,
+   "detail": "bar (71,414)-(340,422) from (16,414)-(285,422)"
+  },
+  {
+   "check": "Up on the fader scrolled away brings it back unchanged",
+   "ok": true,
+   "detail": "away (16,414)-(285,422) (start (16,414)-(285,422)), back (71,414)-(340,422) (tabbed (71,414)-(340,422)), differs (0,0)-(0,0)"
+  },
+  {
+   "check": "Up again moves it",
+   "ok": true,
+   "detail": "differs (370,212)-(404,340)"
+  },
+  {
+   "check": "shortening shows only the vertical bar",
+   "ok": true,
+   "detail": "bars map[y:(594,78)-(602,186)] held map[y:false] tracks [34 178 322 450 466 484] faderTop 126"
+  },
+  {
+   "check": "the vertical thumb follows 30 pixels off its bar, and back",
+   "ok": true,
+   "detail": "start (594,78)-(602,186) held (594,108)-(602,216)"
+  },
+  {
+   "check": "its track pages to the end and back",
+   "ok": true,
+   "detail": "paged (594,136)-(602,244)"
+  },
+  {
+   "check": "the wheel from a strip's name moves the bank to its end",
+   "ok": true,
+   "detail": "bars (594,78)-(602,186) (594,123)-(602,231) (594,136)-(602,244)"
+  },
+  {
+   "check": "scrolling on after a pause with a fader under the pointer changes none",
+   "ok": true,
+   "detail": "differs (0,0)-(0,0)"
+  },
+  {
+   "check": "moving the pointer 10 units gives the first fader the wheel",
+   "ok": true,
+   "detail": "differs (18,85)-(50,104)"
+  },
+  {
+   "check": "after a lone Alt tap the wheel still scrolls",
+   "ok": true,
+   "detail": "bar (594,123)-(602,231) from (594,78)-(602,186)"
+  },
+  {
+   "check": "narrow and short shows both bars, with an empty corner",
+   "ok": true,
+   "detail": "bars map[x:(70,234)-(322,242) y:(394,112)-(402,168)] held map[x:false y:false] tracks [242 370] faderTop 160"
+  },
+  {
+   "check": "both go when everything fits again",
+   "ok": true,
+   "detail": "bars map[] held map[] tracks [34 178 322 450 466 484] faderTop 126"
+  },
+  {
+   "check": "a double press on the thumb dragged below the window keeps capture: the handle follows to the bottom and the release lands",
+   "ok": true,
+   "detail": "pointer y 767, window bottom 647; handle {164 182} -\u003e {266 286} -\u003e {266 286}, accent fill 0 px, pressed while outside true, after release false"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "closing the window: exit 0 and empty stderr",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "620x400",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-faders.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, both wheels and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-16T10:38:13-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "start",
+   "at": "10:38:14.982"
+  },
+  {
+   "name": "narrow: only the sideways bar",
+   "at": "10:38:15.528"
+  },
+  {
+   "name": "sideways movement: Shift+wheel, WM_MOUSEHWHEEL, fractions",
+   "at": "10:38:18.697"
+  },
+  {
+   "name": "the hold: Shift+wheel leaves a fader under the pointer",
+   "at": "10:38:21.449"
+  },
+  {
+   "name": "keyboard: the fourth fader starts out of view",
+   "at": "10:38:27.005"
+  },
+  {
+   "name": "short: only the bar down the side",
+   "at": "10:38:30.980"
+  },
+  {
+   "name": "a lone Alt tap, then the wheel",
+   "at": "10:38:40.859"
+  },
+  {
+   "name": "both bars, then none",
+   "at": "10:38:42.388"
+  },
+  {
+   "name": "a double press on a fader's thumb that becomes a drag out of the window",
+   "at": "10:38:43.838"
+  }
+ ],
+ "untested": null,
+ "window": "0x10300240 \"Faders\""
+}

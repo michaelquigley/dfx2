@@ -1,0 +1,14 @@
+driver 10:42:01.065 started pid 7068: C:/Cygwin64/tmp/dfx2-faders.exe 
+driver 10:42:02.475 window 0x7b03f6 "Faders" dpi 96 foreground=true; hover at client (18,155) = screen (234,394)
+driver 10:42:02.976 step plain-1 (wheel up)
+driver 10:42:03.477 step alt-down
+driver 10:42:03.678 step alt-wheel (wheel up, Alt held)
+driver 10:42:03.878 step alt-up
+driver 10:42:04.679 step plain-2 (wheel up after Alt release)
+driver 10:42:05.180 step plain-3 (wheel down after Alt release)
+driver 10:42:05.681 step tab-1
+driver 10:42:06.181 step plain-4 (wheel up after first Tab)
+driver 10:42:06.682 step tab-2
+driver 10:42:07.185 step plain-5 (wheel up after second Tab)
+driver 10:42:07.686 step close (WM_CLOSE)
+driver 10:42:07.710 exit code 0

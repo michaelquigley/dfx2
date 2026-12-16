@@ -1,0 +1,12 @@
+driver 10:38:05.135 started pid 272: C:/Cygwin64/tmp/dfx2-counter.exe 
+driver 10:38:06.669 window 0x4330290 "Counter" dpi 96 client 420x200 foreground=true
+driver 10:38:06.669 step spaced clicks for reference
+driver 10:38:06.984 button face (16,44)-(100,74)
+driver 10:38:09.891 ok   each spaced click changes the label -- 
+driver 10:38:09.918 ok   closing the window: exit 0 and empty stderr -- exit 0; stderr []
+driver 10:38:09.918 step quick clicks on a fresh window
+driver 10:38:09.925 started pid 8148: C:/Cygwin64/tmp/dfx2-counter.exe 
+driver 10:38:11.451 window 0xffffffffa75802f8 "Counter" dpi 96 client 420x200 foreground=true
+driver 10:38:12.546 ok   two quick clicks on the button count twice -- against 2 clicks differs (0,0)-(0,0); against 1 click differs (72,88)-(79,98)
+driver 10:38:13.392 ok   and again -- against 4 clicks differs (0,0)-(0,0); against 3 clicks differs (71,88)-(80,98)
+driver 10:38:13.419 ok   closing the second window: exit 0 and empty stderr -- exit 0; stderr []

@@ -1,0 +1,4 @@
+driver 10:41:58.692 started pid 9416: C:/Cygwin64/tmp/dfx2-dash.exe 
+driver 10:42:00.232 window 0x28b03de "Dash" dpi 96 foreground=true
+driver 10:42:00.755 ok   closing the window: exit code 0 -- exit 0
+driver 10:42:00.755 ok   stderr empty -- 
