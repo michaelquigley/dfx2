@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**The [stage 7.1 work order for named view switching](example-ports-workspace-work-order.md) passed Mercurius review (`ready_to_build`, round 5).** Michael completed the Linux hands-on pass for this first [workspace](#stage-7-workspace) increment. Windows validation and acceptance remain pending ([record](../../evidence/example-ports/stage-7.md)). Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15, then [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16, with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**The [stage 7.2 work order](example-ports-editing-work-order.md) for [text entry and editing](#stage-72-text-entry-and-editing) passed Mercurius review.** Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -821,6 +821,8 @@ The dfx workspace shows one named view at a time. Preserve stable IDs separate f
 
 ### First increment: named view switching
 
+Michael accepted [stage 7.1](../../evidence/example-ports/stage-7.md) on 2026-12-17. The twelve decisions below preserve the design behind the [completed work order](example-ports-workspace-work-order.md). See [Combo](../current/ui.md#combo) and [Workspace](../current/ui.md#workspace) for current behavior.
+
 In `../dfx` at `92848de`, `workspace.go` keeps an ordered list of views. The first one added becomes current. An optional combo selects by display name, and the current component draws in the remaining space. The example registers Editor, Viewer and Settings once. Its selector, shortcuts and Workspace menu all use the same switching logic. A change calls `OnSwitch(oldID, newID)` once.
 
 In `../baab/studio` at `b48e769`, `shell.go` puts the workspace in the center of a dash. Leaving the performance or composition lens deactivates its inputs. Entering the kit lens runs its setup. `shellExtension.go` saves and restores the active lens by ID. A switch from code needs the same effects as a switch from the selector.
@@ -994,11 +996,151 @@ Approved by Michael on 2026-12-16. Use [one work order](example-ports-workspace-
 
 Cover the control and manager contracts with focused tests, including a workspace inside a dash. Drive the example in the nested Linux shell on Wayland and XWayland and with `SendInput` on Windows. Check switching by keyboard and selector, preserved values, local reset, scrolling the eleven zoom choices and cancellation without activating the control underneath. Rerun the actions and dash regressions on both hosts. Michael checks appearance and interaction hands-on on both.
 
+### Stage 7.2: text entry and editing
+
+Michael approved the eleven decisions below on 2026-12-17. The [work order](example-ports-editing-work-order.md) passed review in round 11. Implementation awaits Michael's go-ahead. Give Settings an editable username and replace Editor's read-only sample with a multiline field. Keep the scope to ordinary text editing. Syntax highlighting and a general document model are outside this increment.
+
+In `../dfx` at `92848de`, `controls.go` provides `Input` and `InputMultiline`. Both take a string and return the edited string and a change flag. The workspace example stores both strings in application code. Switching views preserves the text, and resetting Settings restores the username to `user`.
+
+#### Decision 1: who owns the text
+
+Approved by Michael on 2026-12-17. Follow dfx for both fields. The application supplies the current string and stores each edit, so the text survives a workspace switch. The two controls share editing behavior. The framework keeps the caret, selection, scroll position and unfinished composition under the control's key while the field is present. The key is independent of the label. Use dfx2's layout to give the multiline field the space left above the status line.
+
+```go
+// Settings keeps the draft separate from the submitted name.
+name, changed, submitted := f.InputWithSubmit("username", "Username", d.draft)
+if changed {
+    d.draft = name
+}
+if submitted {
+    d.username = name
+}
+
+// Editor
+if value, changed := f.InputMultiline("source", ui.Layout{Flex: 1}, d.source); changed {
+    d.source = value
+}
+```
+
+#### Decision 2: live edits and submission
+
+Approved by Michael on 2026-12-17. Keep live changes and submission independent.
+
+In `../baab/studio` at `b48e769`, `libraryLens.go` filters as the search string changes and `nodeInspector.go` issues one rename command on Enter. The node picker in `nodeRegistry.go` needs both signals in the same field. Typing filters the results, and Enter creates the chosen node.
+
+Keep `Input` and `InputMultiline` returning the current string and a change flag. Offer `InputWithSubmit` for single-line fields that also need to act on Enter. It uses the same editing code and returns the string, `changed` and `submitted`. The application can keep a draft separate from the value a command will change.
+
+A fresh Enter press submits once, even when the text is unchanged. Enter used by an input method to finish composition belongs to that input method. Tab and focus loss never submit. In a multiline field, Enter inserts a newline.
+
+#### Decision 3: native text input and composition
+
+Approved by Michael on 2026-12-17. Let the host input method handle composition. Give it the focused field's caret location from the last completed layout and let it present any intermediate feedback and candidate list. Losing editing focus or receiving a different draft from the application cancels unfinished composition. A replacement keeps focus. Ignore late results so they cannot edit the replacement or another field. Defer drawing unfinished text inside the field ourselves. Feedback during composition can vary by input method.
+
+When a click or a traversal key changes fields, cancel the old composition before filtering the next key. Ordinary typing immediately after the switch must reach the new field.
+
+**Accepted timing limit.** If a user starts a new composition immediately after Tab, the first dead key can arrive before the host learns which field gained focus. The new field may miss the start of that composition. Composition must never edit the wrong field. Revisit focus synchronization if native use shows a practical problem.
+
+Keep text separate from key commands in the internal input queue. Ordinary typing follows queued focus changes even when delivered through the input method. A composition result belongs to the field and draft where it began. The editor inserts a committed string once, replacing any selection. Until then the application string stays unchanged. For example, composing `é` after `caf` produces one edit to `café`. Cancelling that composition leaves `caf`. A key used to confirm a candidate cannot also submit a form or insert a newline. Preserve the [stage 4 rule](#focused-controls-and-text-input) that an active editor suppresses application shortcuts.
+
+On Linux, use [GTK's input context](https://docs.gtk.org/gtk3/class.IMContext.html) for key filtering and committed text. [Requesting external feedback](https://docs.gtk.org/gtk3/method.IMContext.set_use_preedit.html) leaves its availability to the input method. On Windows, handle Unicode [character messages](https://learn.microsoft.com/en-us/windows/win32/inputdev/wm-char) and leave [composition display](https://learn.microsoft.com/en-us/windows/win32/intl/wm-ime-composition) to the default input method window. Validate dead keys, AltGr and composition on each host where available. Record any missing coverage separately.
+
+#### Decision 4: focus and leaving an editor
+
+Approved by Michael on 2026-12-17. Clicking a field or reaching it by Tab starts editing immediately. While it owns keyboard input, application shortcuts including workspace switching, reset and quit are suppressed. System commands keep their usual behavior. Give the input method first use of keys during composition. A key it consumes has no second effect.
+
+Keep ordinary text and editing commands available in windows whose last layout contains a field or a workspace with at least one view. A switch, Tab and the first letter can all arrive before the new view draws. Only the focused editor accepts text. This can cost a frame for unbound typing in a workspace without editors, while shortcut delivery still depends on the registered actions.
+
+| Key | Single line | Multiline |
+| --- | --- | --- |
+| Tab or Shift+Tab | Move to the next or previous control | Same, with no tab character inserted |
+| Enter | Leave the field. Only `InputWithSubmit` reports submission | Insert a newline and keep editing |
+| Escape | Leave the field and keep the current text | Same |
+
+Leaving by Escape or single-line Enter returns focus to the enclosing action region if there is one, otherwise it clears control focus. If the application replaces the draft targeted by a queued Enter, that Enter neither submits nor moves focus. A subsequent shortcut follows the resulting focus. For example, edit several lines, press Escape, then press `Ctrl+2` to switch to Viewer. Returning to Editor shows the edits.
+
+dfx uses ImGui's default Escape behavior, which restores the text from the start of the edit. In dfx2, Escape is also the keyboard route back to application shortcuts. Restoring that earlier value could discard an entire editing session just to switch views. Applications that need a cancellable rename can keep a draft and apply it only on submission.
+
+#### Decision 5: caret movement and selection
+
+Approved by Michael on 2026-12-17. Use the same editing gestures in all three fields. Follow the familiar dfx interactions and use the existing go-text segmenter for character and word boundaries.
+
+- Click to place the caret, drag to select, double-click to select a word. Shift+click or Shift with a movement key extends the selection from its anchor. Ctrl+A selects the whole field.
+- Tab into a single-line field to select its contents for replacement. In the multiline editor, return to the last caret position while the control is present, initially at the start. Entering it by Tab never selects the entire document automatically.
+- With a selection, plain Left collapses it to its logical start and plain Right to its end, without an extra step. Otherwise Left and Right move one user-perceived character (grapheme) at a time. Backspace and Delete remove the preceding or following grapheme. Ctrl with these keys moves or deletes by word. A selection takes priority for deletion and replacement.
+- Home and End reach the beginning and end of the line. Ctrl+Home and Ctrl+End reach the beginning and end of the field. In multiline text, Up and Down move by line, keeping the preferred horizontal position across short lines.
+
+For example, Backspace at the end of `café` leaves `caf` whether the accent was stored separately or as part of `é`. Keep the letters of `fi` separately editable even when the font draws them together. Include trailing spaces in caret positions and pointer hit testing. The current label layout excludes their advance.
+
+Use logical text order for horizontal movement in this increment. The existing renderer still draws bidirectional text. In a line mixing left-to-right and right-to-left text the caret can move in a different direction on screen. Defer visual arrow navigation across direction changes.
+
+#### Decision 6: clipboard
+
+Approved by Michael on 2026-12-17. Use the system clipboard for plain Unicode text in all three fields. Keep clipboard access internal to the controls for this increment.
+
+- Ctrl+C copies the selection. Ctrl+X copies it and removes it only if the clipboard accepts the text. With no selection, both leave the field and clipboard alone. Use Ctrl+A first to copy or cut the whole field.
+- Ctrl+V replaces the selection or inserts at the caret as one edit. Empty, unavailable or non-text clipboard contents leave the field and selection alone. Pasting never submits a field.
+- Later keyboard and pointer input to controls in the same window waits for a pending paste. Process a clipboard reply, Escape and native window focus loss in arrival order, even within one frame. If the reply arrives first, check the draft even for an empty or failed read. If the draft is still current, resolve the paste and run waiting input before Escape or focus loss.
+- Escape or window focus loss cancels a still-pending paste. Escape leaves the field. Window focus loss preserves the draft and control focus left by earlier input. Replacing the draft cancels the paste and keeps the field focused on the new value. Field removal and input cancellation also end the wait. On cancellation, discard the held input, including clicks and Enter, and ignore any late reply.
+- Treat CRLF, CR and LF as line breaks. In a single-line field, replace each line break or tab with one space. In multiline text, use LF for pasted line breaks and preserve tabs so pasted Go code keeps its indentation. The Tab key still moves focus.
+
+dfx uses ImGui's default behavior, where cutting with no selection can empty a single-line field. Requiring a selection avoids that surprise and keeps the same rule in both kinds of field. Leave rich text, Linux primary selection and middle-click paste for later.
+
+#### Decision 7: undo and redo
+
+Approved by Michael on 2026-12-17. Keep a small, bounded undo history per text field. In dfx, ImGui handles text undo while `app.go` suppresses application shortcuts. Baab's `studio/nodeInspector.go` submits a rename as one application command, and `studio/shell.go` routes undo to the active document. Keep that distinction in dfx2.
+
+- While editing, Ctrl+Z undoes a text edit. Ctrl+Shift+Z or Ctrl+Y redoes it. An empty history still consumes the shortcut. Once editing ends, the application's normal shortcut routing resumes.
+- Group consecutive typing within a word. Moving the caret, changing the selection or leaving the field ends the group. Each cut, paste or selection replacement is one edit. Undo and redo restore text, caret and selection, report a change and never submit. A new edit clears redo.
+- Keep history across focus changes while the field remains in the view. Clear it when the application supplies a different value from the one the field last returned, or when the field leaves the view. Switching workspace views preserves the application string and discards the field's history.
+
+**Difference from dfx.** In dfx's `cimgui-go` v1.6.1, ImGui keeps one text editing state per context. Clicking a checkbox and returning to the same unchanged field can preserve its history. Activating a second text field replaces that state. Keeping history by control key in dfx2 lets a user move between two fields and still undo typing in the first. It costs a separate history for each edited field that remains in the view.
+
+Keep document history and command undo in the application. No public history API is needed for the workspace.
+
+#### Decision 8: scrolling and long lines
+
+Approved by Michael on 2026-12-17. Follow dfx's workspace editor. Only explicit line breaks start a new line. Narrowing the window leaves the sample's line numbers and the meaning of Up, Down, Home and End unchanged. Defer optional word wrapping.
+
+- Single-line fields scroll horizontally to keep the caret visible, with no scrollbar. The wheel stays available to the surrounding area.
+- The multiline field scrolls on both axes. Reuse the [scroll area](../current/ui.md#scroll-areas) rules for bars, wheel input and Shift+wheel. Show each bar only when needed. The field owns its scroll position.
+- Scrolling to read leaves the caret and selection in place. The next edit or keyboard movement takes effect immediately and brings the resulting caret into view. For example, scroll up to check a declaration, then type. The first character goes where the caret was, and the editor shows it.
+- If an outer area has scrolled the entire field out of sight, Escape still exits immediately and Tab still traverses. The first editing gesture, including Enter, only reveals the field. For printable input, the committed text triggers that reveal, even when it arrives without a separate key event. Ignore repeats of the revealing key. The next fresh gesture acts normally.
+- Page Up and Page Down move the multiline caret by a screenful of lines with one line of overlap. Shift extends the selection. Dragging a selection beyond an edge scrolls in that direction while there is more text to reach.
+
+#### Decision 9: field appearance and feedback
+
+Approved by Michael on 2026-12-17. Use dfx's familiar text field and I-beam pointer, with dfx2's existing control metrics and colors.
+
+- Match the [combo](../current/ui.md#combo) for single-line fields. The field is 200 logical units wide or the available width if smaller, one button high, with an optional caption to its right. The multiline editor takes the space assigned by its layout. Use the normal UI typeface and inset the text from the field edges.
+- Show the usual focus outline and a thin, steady caret in the foreground color while editing. Hide the caret when the field or window loses focus. Dim the outline when the window is inactive.
+- Highlight selected text in blue. Use a subdued gray distinct from the field background when the selection is inactive.
+- Show an I-beam over the editable area, including blank space. Exclude the caption and scrollbars. Reuse the backend cursor zones so moving the pointer over text requires no frames.
+
+dfx uses ImGui's blinking caret. The existing dfx2 animation request schedules another frame after 1/60 second. A steady caret lets a focused field sit idle without adding a separate blink timer.
+
+#### Decision 10: workspace example
+
+Approved by Michael on 2026-12-17. Extend `dfx2_example_workspace` in its existing 800 × 600 window. Keep the selector, view shortcuts and Viewer unchanged. As agreed in decision 4, application shortcuts resume after leaving a field.
+
+- **Editor.** Make the Go sample editable with `InputMultiline`. Replace the Line numbers checkbox with Show statistics, on by default. Draw a status line below the editor with the current line and byte counts when enabled. Editor's Ctrl+R restores the checkbox only, preserving the user's text.
+- **Settings.** Use `InputWithSubmit` for Username. Show the current draft in the field and the last submitted username below it. Enter applies the draft. Escape and Tab leave it available for further editing. Reset and Ctrl+R restore both strings to `user` along with the current dark mode and volume defaults.
+- **Switching views.** Keep the sample text, statistics preference and both username strings in the application. Returning to a view restores those values.
+
+The original dfx example shows counts below the editor. Stage 7.1 added a line-number column to demonstrate state surviving a switch. Its separate labels cannot follow the editor's private scroll position. Using a statistics toggle keeps the same demonstration without adding a line-number API. Adapt the Linux and Windows workspace checks to verify the new preference and edited text across switches and local resets.
+
+#### Decision 11: implementation and validation
+
+Approved by Michael on 2026-12-17. Use one [work order](example-ports-editing-work-order.md) for stage 7.2. Build the shared editing behavior and the single-line fields first. Try typing, submission, clipboard and shortcut suppression in Settings on Linux before extending the same code to multiline editing and scrolling. Run one integrated Terminus review after the Linux checks.
+
+- **Focused tests.** Cover all three controls, including plain `Input` without an action registry. Check exact text and selection, grapheme movement, submission, clipboard behavior and the boundary between field and application undo. Edit two fields and return to the first. Verify Ctrl+Z affects only that field, even when its history runs out, and reaches a bound application action after Escape.
+- **Native runs.** Extend the [Linux workspace driver](../../evidence/example-ports/linux/workspace_drive.py) on Wayland and XWayland and the [Windows driver](../../evidence/example-ports/windows/workspace/) using `SendInput`. Cover typing through the keyboard separately from pasting Unicode text. Check selection, scrolling, submission, switching, reset, a focused editor at idle and clean exit. Keep the combo checks and rerun actions, dash and file tree on both hosts.
+- **Hands-on.** Michael checks typing, caret placement, selection, scrolling, clipboard exchange with another application and the return to shortcuts on each host. Exercise dead keys, AltGr and composition where available. Record unsupported or untested cases separately from modeled results.
+
+Run the usual cgo-free tests, vet and builds, with targeted race checks on Linux. Michael tries the Linux candidate and commits it for Windows validation. Keep stage 7.1 evidence intact and record the stage 7.2 results, limits and review dispositions in the [workspace record](../../evidence/example-ports/stage-7.md).
+
 ### Later increments
 
-The source's editor, viewer and settings intentionally exercise more than switching: single-line and multiline text input, selection/clipboard behavior, a zoom control with custom drawing, and menus. Plan these as reviewed increments within stage 7, beginning with view switching and then adding the missing editing and menu controls. Do not call a static label replacement an editor port.
-
-Text editing needs an explicit native text-input/composition contract, caret/selection and scrolling behavior before implementation. Identify what Linux and Windows can actually support and validate. Do not infer committed text from shortcut key-downs. This is ordinary text editing, not a syntax-highlighting IDE or general document system. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
+Plan continuous zoom, custom drawing, the horizontal slider and menus as further reviewed increments within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
 
 ## Stage 8: node canvas
 

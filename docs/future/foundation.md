@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md) and [scrolling and the file tree](../../evidence/example-ports/stage-6.md) are accepted with their recorded limits. Design [workspace](example-ports-extended.md#stage-7-workspace) in increments, beginning with named view switching. [Node canvas](example-ports-extended.md#stage-8-node-canvas) follows.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md), [scrolling and the file tree](../../evidence/example-ports/stage-6.md), and [combos and named workspace views](../../evidence/example-ports/stage-7.md) are accepted with their recorded limits. The next workspace increment covers [text entry and editing](example-ports-extended.md#stage-72-text-entry-and-editing). [Node canvas](example-ports-extended.md#stage-8-node-canvas) follows.
 
 ## Sessionmixer integration plan
 

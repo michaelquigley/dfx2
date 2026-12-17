@@ -1,12 +1,12 @@
 # Example ports stage 7 — named view switching
 
-**Stage 7.1 passed [Mercurius review](#review-evidence-and-handoff) on 2026-12-16 (`ready_to_build`, round 5).** This first increment of [stage 7 workspace](example-ports-extended.md#stage-7-workspace) covers the [twelve decisions](example-ports-extended.md#decision-1-workspace-ownership) and [proposed details](#draft-details-for-review). It is built; the [stage 7 record](../../evidence/example-ports/stage-7.md) holds the results and what is pending.
+Completed. Michael accepted [stage 7.1](../../evidence/example-ports/stage-7.md) on 2026-12-17 with the recorded limits. This order preserves the [twelve decisions](example-ports-extended.md#decision-1-workspace-ownership), [additional details](#implementation-details) and [Mercurius review](#review-evidence-and-handoff) (`ready_to_build`, round 5). See [Combo](../current/ui.md#combo) and [Workspace](../current/ui.md#workspace) for the implemented contracts.
 
 ## Outcome and scope
 
 A user can switch among Editor, Viewer and Settings by name or shortcut, change each view independently and come back to the values they left. After switching to Viewer, `Ctrl+R` immediately resets Viewer alone. The workspace selector and Viewer's zoom control use the same reusable combo.
 
-Build in this order once authorized.
+The planned build order was as follows.
 
 1. `Frame.Combo`, its private dropdown and Escape delivery.
 2. `Workspace` and `Frame.Workspace`, including focus and local shortcuts.
@@ -167,9 +167,9 @@ Use eleven zoom choices from 50% to 300% in steps of 25 percentage points. Size 
 
 The example README gives the run command, bindings, hands-on checklist and differences from dfx. Call out the read-only sample, debug boxes and settings controls. The editor, custom drawing and menu portions of stage 7 remain open.
 
-## Draft details for review
+## Implementation details
 
-These choices fill gaps in the decisions and can be adjusted before implementation.
+These choices supplement the twelve design decisions.
 
 - Follow dfx for name lookups. `GetName` returns `""` and `SetName` returns false for an unknown ID. `Actions` on an unknown ID panics so a mistyped binding is caught at setup. Replacing a registered view by ID keeps its registry.
 - Use `float64` logical units for `SelectorWidth`, with zero meaning the default 200. Apply the usual layout checks for negative or non-finite sizes. Use the normal frame key and layout checks and reject a nil workspace.

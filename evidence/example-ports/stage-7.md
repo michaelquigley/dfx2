@@ -2,7 +2,7 @@
 
 ## Stage 7.1: named view switching
 
-Built on 2026-12-16 from `3abe30e` following the [work order](../../docs/future/example-ports-workspace-work-order.md) for [`Frame.Combo`](../../docs/current/ui.md#combo), [`Workspace`](../../docs/current/ui.md#workspace) and [`dfx2_example_workspace`](../../examples/dfx2_example_workspace/README.md). The candidate with [hover feedback](#hover-in-the-open-list) and the [review fix](#review-status) passed Michael's [Linux hands-on](#hands-on) on 2026-12-17. The [Linux runs](#native-linux-runs) record one intermittent XWayland file tree check. The candidate commit is `55e973a`, and its [Windows results](#windows-results) match the model and Linux. Michael walked the [Windows checklist](#windows-hands-on-checklist-for-michael) on 2026-12-17 and reported that everything he was able to test seemed reasonable. Acceptance is next. Text editing, custom drawing, sliders and menus remain open in stage 7.
+Built on 2026-12-16 from `3abe30e` following the [work order](../../docs/future/example-ports-workspace-work-order.md) for [`Frame.Combo`](../../docs/current/ui.md#combo), [`Workspace`](../../docs/current/ui.md#workspace) and [`dfx2_example_workspace`](../../examples/dfx2_example_workspace/README.md). The candidate with [hover feedback](#hover-in-the-open-list) and the [review fix](#review-status) passed Michael's [Linux hands-on](#hands-on) on 2026-12-17. The [Linux runs](#native-linux-runs) record one intermittent XWayland file tree check. The [Windows return](#windows-results) in `7c774d8` tested `55e973a` with no production changes. Michael reported that everything he could try on the [Windows checklist](#windows-hands-on-checklist) seemed reasonable. **Michael accepted stage 7.1 on 2026-12-17** with the recorded limits and [review dispositions](#review-status). Text editing, custom drawing, sliders and menus remain open in stage 7.
 
 Host: Linux 7.0.0-48-generic amd64, Go 1.27.4, the nested headless GNOME Shell that earlier stages used. The runs used the uncommitted working tree on `3abe30e`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -93,13 +93,13 @@ Terminus `8a663c8c55b5` (project rubric, 11 qualities, all 30 starting-point fil
 
 - **`workspace-switch-drops-next-shortcut` (blocking, fixed).** Without window actions, a view that has no registry turned native shortcut delivery off, so a shortcut pressed before the next view's first frame was lost in the backend. Delivery now stays on while any view of a recorded workspace has a registry. Routing is unchanged.
 - **`departed-workspace-tree-pointer-callback` (blocking, accepted as a limit).** Pointer input keeps targeting the last layout drawn, with no special case for workspaces. The [current documentation](../../docs/current/ui.md#workspace) states it.
-- **`realized-workspace-design-still-in-future` (advisory, deferred).** The planning documents stay in place until acceptance.
+- **`realized-workspace-design-still-in-future` (advisory, closed at acceptance).** The [completed work order](../../docs/future/example-ports-workspace-work-order.md) preserves the design and review history and points to [current UI behavior](../../docs/current/ui.md#workspace). The extended plan stays open for the remaining increments.
 
 ### Hands-on
 
 **Linux, 2026-12-17.** Michael identified the missing hover highlight in open combo lists as the main issue on his first pass. After trying the revised [workspace example](../../examples/dfx2_example_workspace/README.md#hands-on), he reported that the interaction felt right and the hover feedback worked well.
 
-**Windows, 2026-12-17.** Michael walked the Windows checklist below and reported that everything he was able to test seemed reasonable: an operator report, with no further measurement, and no word on which items were out of reach.
+**Windows, 2026-12-17.** Michael reported that everything he could try on the [checklist](#windows-hands-on-checklist) seemed reasonable. He did not specify which individual checks he completed.
 
 ### Windows handoff
 
@@ -113,7 +113,7 @@ Terminus `8a663c8c55b5` (project rubric, 11 qualities, all 30 starting-point fil
 
 ### Windows results
 
-Run on the Windows host on 2026-12-17 at **`55e973a9c519ffa81ae8041287a698ba8342a05c`** (the committed candidate), clean tree before the runs, `CGO_ENABLED=0` throughout, no production code changed. Host: Windows 10 Pro 10.0.19045.6466, Go 1.27.4, Remote Desktop session `rdp-tcp#13` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms, three lines a notch (ignored by design) and inactive-window scrolling on. Input is **synthetic `SendInput` in the interactive session** from a new driver, [`windows/workspace/`](windows/workspace/), following [`linux/workspace_drive.py`](linux/workspace_drive.py) operation for operation with the same check names, and the stage 6 driver's screen copies; no physical mouse, wheel or keyboard. Held keys are re-sent every 33 ms. Positions are read from the example's colors in client pixels, switches from its stdout. Evidence: [`windows/stage-7-workspace/`](windows/stage-7-workspace/), with SHA-256 in `binaries.sha256` and `regressions.sha256`. Michael.s hands-on pass, from the checklist below, is reported reasonable for everything he was able to test.
+Run on the Windows host on 2026-12-17 at **`55e973a9c519ffa81ae8041287a698ba8342a05c`** (the committed candidate), clean tree before the runs, `CGO_ENABLED=0` throughout, no production code changed. Host: Windows 10 Pro 10.0.19045.6466, Go 1.27.4, Remote Desktop session `rdp-tcp#13` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms, three lines a notch (ignored by design) and inactive-window scrolling on. Input is **synthetic `SendInput` in the interactive session** from a new driver, [`windows/workspace/`](windows/workspace/), following [`linux/workspace_drive.py`](linux/workspace_drive.py) operation for operation with the same check names, and the stage 6 driver's screen copies; no physical mouse, wheel or keyboard. Held keys are re-sent every 33 ms. Positions are read from the example's colors in client pixels, switches from its stdout. Evidence: [`windows/stage-7-workspace/`](windows/stage-7-workspace/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
 
 **Executables.** From the clean tree, stamped `vcs.modified=false`: `dfx2_example_workspace` `d070d010…`, and the regression examples `dfx2_example_actions` `22dbc13a…`, `dfx2_example_dash` `c8d824a8…` and `dfx2_example_filetree` `d33c1306…`, with their unchanged Windows drivers. The workspace driver (`1a850862…`) was built once its own source existed untracked, so it alone reads modified.
 
@@ -123,7 +123,7 @@ Run on the Windows host on 2026-12-17 at **`55e973a9c519ffa81ae8041287a698ba8342
 
 ![100% selected, 125% highlighted, 150% hovered, on Windows](windows/stage-7-workspace/workspace-10-zoom-three-rows.png)
 
-**Hover, natively.** Everything hover does on Win32 was modeled only until this run; it all behaved as modeled:
+**Hover on Windows.** The scripted run exercised the following interactions at 96 DPI.
 
 | Check | Result |
 | --- | --- |
@@ -133,7 +133,7 @@ Run on the Windows host on 2026-12-17 at **`55e973a9c519ffa81ae8041287a698ba8342
 | The scrollbar | no row lit with the pointer over the lane |
 | Leaving the window | `WM_MOUSELEAVE` cleared the row; coming back straight onto a row lit it |
 | **A captured drag of the thumb that ends outside** | the thumb followed 20 pixels with no row lit while held, the release 60 pixels right of the window left none lit ([held](windows/stage-7-workspace/workspace-12-thumb-held-outside.png), [released](windows/stage-7-workspace/workspace-13-thumb-released-outside.png)), and the next pointer motion onto a row lit it; Escape then closed the list with 175% kept |
-| The cost of motion | 120 moves within one row cost 130 M cycles, 120 with the list closed 123 M, and 120 across two rows 779 M: a change of row draws, motion within a row does not, and a closed list is back to the plain message cost |
+| The cost of motion | For 120 moves, the example used 130 million CPU cycles within one row, 123 million with the list closed and 779 million crossing rows. The driver compared CPU cycles. It did not count frames. |
 | **Activating another window** | with the list open on 100% and 125% highlighted, a second instance of the example activated by a click on its caption closed the list; the boxes kept 100% and nothing was switched; the second instance closed with exit 0 and the first took the foreground back |
 | After the list closes | the settled window used 0.0 ms over 3 s; the dash regression below shows the resize cursors unchanged |
 
@@ -148,9 +148,9 @@ Escape reached the list natively (`Escape keeps 300%`, and after the thumb drag)
 
 **Not covered here.** 175% display scaling and every scale but 1: this host's Remote Desktop session runs at 96 DPI, and changing the display scale needs a sign-out, so the coordinate rounding the journal describes has modeled coverage only (`cursor_amd64_test.go`). Physical mouse, keyboard and touchpad; another double-click time; other keyboard layouts; a workspace inside a dash, and a dash with a combo, since no example has either (the dash regression covers the resize cursors without a list, the workspace run the list without a dash); the opt-in from a workspace's views alone; another program taking the pointer without moving it.
 
-**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux audition, and the Win32 hover path behaved as modeled, `WM_MOUSELEAVE` and the end of capture outside the window included.
+**Return review.** All 258 recorded checks passed across eight result files, including 61 workspace checks and the separate close check. The file tree driver also reported the symlink case as untested. No product issue surfaced. The Windows motion check's name overstates its measurement. The Win32 model checks that movement within one row queues no additional hover event. Only the instrumented Linux run counted frames directly.
 
-### Windows hands-on checklist (completed by Michael, 2026-12-17)
+### Windows hands-on checklist
 
 With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `d070d010…`) and a physical mouse and keyboard, the [README's five hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on). On this host also:
 
@@ -159,4 +159,4 @@ With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `d070d010…
 3. **Display scale,** if you can spare a sign-out or have a 125% or 175% display at hand: open Zoom and move slowly down the rows. The gray row should always be the one under the pointer, with no row lighting late or staying dark at a row boundary.
 4. **A dash and a combo together** have no example; nothing to do unless you have one.
 
-Michael reported that everything he was able to test seemed reasonable; which items were out of reach was not stated.
+See the [hands-on report](#hands-on) for Michael's observations.

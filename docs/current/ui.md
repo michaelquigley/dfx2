@@ -14,7 +14,7 @@ Stage 5 adds resizable [dash panels](#dash), `Frame.SizeDebugger`, backend-owned
 
 Stage 6 adds [scroll areas](#scroll-areas), the [tree](#tree), sideways wheel movement, native double-clicks and the [file tree example](../../examples/dfx2_example_filetree/README.md), and restores sideways scrolling to the fader gallery. The [stage 6 record](../../evidence/example-ports/stage-6.md) covers portable tests, modeled backend tests and native runs on Wayland, XWayland and [Windows](../../evidence/example-ports/stage-6.md#windows-results). Michael completed both examples’ hands-on checklists on Linux and Windows. Stage 6 is accepted with its recorded coverage limits and review dispositions.
 
-Stage 7.1 adds the [combo](#combo), the [workspace](#workspace) and the [workspace example](../../examples/dfx2_example_workspace/README.md). It has portable tests and automated Linux runs on Wayland and XWayland ([record](../../evidence/example-ports/stage-7.md)). Hands-on checks and native Windows validation are pending.
+Stage 7.1 adds the [combo](#combo), the [workspace](#workspace) and the [workspace example](../../examples/dfx2_example_workspace/README.md). The [stage 7 record](../../evidence/example-ports/stage-7.md) covers portable tests, native runs on Wayland, XWayland and [Windows](../../evidence/example-ports/stage-7.md#windows-results), and Michael’s hands-on reports on both hosts. Michael accepted stage 7.1 on 2026-12-17 with its recorded limits and review dispositions.
 
 The [runtime contract](runtime.md) still governs lifetime, threads, posting, failure and shutdown. This document covers only what UI content adds.
 
