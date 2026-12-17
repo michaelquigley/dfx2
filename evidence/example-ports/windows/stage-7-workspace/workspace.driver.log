@@ -1,0 +1,74 @@
+driver 13:01:53.956 started pid 8092: C:\Cygwin64\tmp\dfx2-workspace.exe
+driver 13:01:55.471 window 0xffffffffffb40052 "Workspace" dpi 96 client 800x600 foreground=true
+driver 13:01:55.471 step start
+driver 13:01:56.296 ok   the client is 800 by 600 -- client 800x600; fields [{28 58}]; list none mark none highlight none hover none thumb false; side -1 checked false fill 0
+driver 13:01:56.829 ok   Ctrl+1 reselects Editor without a word -- stdout [], want []
+driver 13:01:57.294 ok   Viewer starts at 100% -- client 800x600; fields [{28 58} {96 126}]; list none mark none highlight none hover none thumb false; side 50 checked false fill 0
+driver 13:01:57.764 ok   Settings starts with Dark mode on and some volume -- client 800x600; fields [{28 58} {298 328}]; list none mark none highlight none hover none thumb false; side -1 checked true fill 60
+driver 13:01:58.298 ok   with no click, the shortcuts go round -- stdout [switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'editor'], want [switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'editor']
+driver 13:01:58.298 step a value in each view
+driver 13:01:59.296 ok   line numbers are on -- client 800x600; fields [{28 58}]; list none mark none highlight none hover none thumb false; side -1 checked true fill 0
+driver 13:02:00.421 ok   the zoom list shows eight rows and a bar -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 checked false fill 0
+driver 13:02:00.421 ok   its rows are 22 high -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 checked false fill 0
+driver 13:02:00.421 ok   it opens on the current choice -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 checked false fill 0
+driver 13:02:01.439 ok   150% sizes the boxes -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 75 checked false fill 0
+driver 13:02:04.170 ok   Dark mode is off and the volume is up -- client 800x600; fields [{28 58} {298 328}]; list none mark none highlight none hover none thumb false; side -1 checked false fill 74
+driver 13:02:06.126 ok   by selector, Editor kept its line numbers -- client 800x600; fields [{30 56}]; list none mark none highlight none hover none thumb false; side -1 checked true fill 0
+driver 13:02:07.784 ok   Viewer kept its zoom -- client 800x600; fields [{30 56} {96 126}]; list none mark none highlight none hover none thumb false; side 75 checked false fill 0
+driver 13:02:09.408 ok   Settings kept both values -- client 800x600; fields [{30 56} {298 328}]; list none mark none highlight none hover none thumb false; side -1 checked false fill 74
+driver 13:02:09.810 ok   each choice in the selector is one switch -- stdout [switched from 'settings' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings'], want [switched from 'settings' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings']
+driver 13:02:11.526 ok   choosing the view that shows is none -- stdout [], want []
+driver 13:02:11.526 step Ctrl+R resets the view that shows, with no click
+driver 13:02:12.264 ok   Ctrl+2 then Ctrl+R, with no click, resets Viewer -- client 800x600; fields [{30 56} {96 126}]; list none mark none highlight none hover none thumb false; side 50 checked false fill 0
+driver 13:02:12.720 ok   and not Editor -- client 800x600; fields [{30 56}]; list none mark none highlight none hover none thumb false; side -1 checked true fill 0
+driver 13:02:13.188 ok   nor Settings -- client 800x600; fields [{30 56} {298 328}]; list none mark none highlight none hover none thumb false; side -1 checked false fill 74
+driver 13:02:13.490 step the far end of a long list
+driver 13:02:15.887 ok   the wheel scrolls the list and keeps it open -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark none highlight none hover 149..171 thumb true; side 50 checked false fill 0
+driver 13:02:16.908 ok   the last row is 300% -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 150 checked false fill 0
+driver 13:02:18.517 ok   a held Enter opens the list once, at the last row -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 285..299 highlight 281..303 hover 281..303 thumb true; side 150 checked false fill 0
+driver 13:02:19.034 ok   Up moves the highlight two rows -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 285..299 highlight 237..259 hover 281..303 thumb true; side 150 checked false fill 0
+driver 13:02:19.440 ok   Escape keeps 300% -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 150 checked false fill 0
+driver 13:02:20.032 ok   Space opens it, and Home and Enter choose 50% -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 25 checked false fill 0
+driver 13:02:20.533 ok   Tab closes it without a choice -- client 800x600; fields [{30 56} {96 126}]; list none mark none highlight none hover none thumb false; side 25 checked false fill 0
+driver 13:02:20.933 ok   none of that switches views -- stdout [], want []
+driver 13:02:20.933 step the selection, the keyboard's row and the pointer's row, from 100%
+driver 13:02:22.033 ok   the list opens on 100% -- mark 2 highlight 2 hover -1, want 2 2 -1; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 checked false fill 0
+driver 13:02:22.829 ok   100% selected, 125% highlighted and 150% hovered all show -- mark 2 highlight 3 hover 4, want 2 3 4; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 193..215 hover 215..237 thumb true; side 50 checked false fill 0
+driver 13:02:23.158 ok   and the boxes keep 100% -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 193..215 hover 215..237 thumb true; side 50 checked false fill 0
+driver 13:02:23.564 ok   Enter chooses 125%, not the hovered 150% -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 63 checked false fill 0
+driver 13:02:24.906 ok   reopened, 125% is selected -- mark 3 highlight 3 hover 5, want 3 3 5; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover 237..259 thumb true; side 63 checked false fill 0
+driver 13:02:25.634 ok   hover on the highlight shows both -- mark 3 highlight 3 hover 3, want 3 3 3; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover 193..215 thumb true; side 63 checked false fill 0
+driver 13:02:26.033 ok   the scrollbar lights no row -- mark 3 highlight 3 hover -1, want 3 3 -1; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover none thumb true; side 63 checked false fill 0
+driver 13:02:26.720 ok   back on a row -- mark 3 highlight 3 hover 5, want 3 3 5; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover 237..259 thumb true; side 63 checked false fill 0
+driver 13:02:27.094 ok   leaving the window clears it -- mark 3 highlight 3 hover -1, want 3 3 -1; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover none thumb true; side 63 checked false fill 0
+driver 13:02:27.784 ok   entering straight onto a row lights it -- mark 3 highlight 3 hover 6, want 3 3 6; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 193..215 hover 259..281 thumb true; side 63 checked false fill 0
+driver 13:02:28.407 ok   after a notch the row now under the pointer is lit -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 131..145 highlight 127..149 hover 259..281 thumb true; side 63 checked false fill 0
+driver 13:02:29.033 ok   after a notch the row now under the pointer is lit -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 131..145 highlight 127..149 hover 259..281 thumb true; side 63 checked false fill 0
+driver 13:02:29.439 ok   Home scrolls back under the pointer -- mark 3 highlight 0 hover 6, want 3 0 6; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 197..211 highlight 127..149 hover 259..281 thumb true; side 63 checked false fill 0
+driver 13:02:30.408 ok   a click chooses the hovered row, 175% -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 88 checked false fill 0
+driver 13:02:30.809 ok   hovering and choosing switch no view -- stdout [], want []
+driver 13:02:30.809 step Windows: a captured drag of the list's scrollbar that ends outside the window
+driver 13:02:32.160 ok   reopened on 175%, a row is lit -- mark 5 highlight 5 hover 3, want 5 5 3; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 241..255 highlight 237..259 hover 193..215 thumb true; side 88 checked false fill 0
+driver 13:02:33.174 ok   the thumb follows a drag out of the window, with no row lit while held or after the release outside -- thumb {127 255} -> [{147 275}]; held: client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 213..227 highlight 209..231 hover none thumb false; side 88 checked false fill 0; released: client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 213..227 highlight 209..231 hover none thumb true; side 88 checked false fill 0
+driver 13:02:33.876 ok   coming back onto a row lights it -- client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 213..227 highlight 209..231 hover 165..187 thumb true; side 88 checked false fill 0
+driver 13:02:34.283 ok   Escape closes it with 175% kept -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 88 checked false fill 0
+driver 13:02:34.283 step Windows: activating another window closes the list without a change
+driver 13:02:35.501 ok   the list is open on 100% with 125% highlighted -- mark 2 highlight 3 hover -1, want 2 3 -1; client 800x600; fields [{28 58} {98 124}]; list 126..304 mark 175..189 highlight 193..215 hover none thumb true; side 50 checked false fill 0
+driver 13:02:35.505 started pid 8680: C:\Cygwin64\tmp\dfx2-workspace.exe
+driver 13:02:37.533 window 0x5590086 "Workspace" dpi 96 client 800x600 foreground=true
+driver 13:02:37.857 ok   activating another window closes the list -- client 800x600; fields [{28 58} {98 124}]; list none mark none highlight none hover none thumb false; side 50 checked false fill 0
+driver 13:02:38.258 ok   and switches no view -- stdout [], want []
+driver 13:02:38.286 ok   the other window closes cleanly -- exit 0; stderr []
+driver 13:02:39.314 ok   the first window is active again -- foreground 0xffffffffffb40052, window 0xffffffffffb40052
+driver 13:02:39.314 step an open list keeps the window's input
+driver 13:02:40.943 ok   Ctrl+2 behind the open selector does nothing -- stdout [], want []
+driver 13:02:41.300 ok   Settings and the list stay -- client 800x600; fields [{30 56} {298 328}]; list 58..126 mark 107..121 highlight 103..125 hover none thumb false; side -1 checked false fill 74
+driver 13:02:41.300 ok   the list is open -- client 800x600; fields [{30 56} {298 328}]; list 58..126 mark 107..121 highlight 103..125 hover none thumb false; side -1 checked false fill 74
+driver 13:02:42.317 ok   a click on Reset only closes the list -- client 800x600; fields [{30 56} {298 328}]; list none mark none highlight none hover none thumb false; side -1 checked false fill 74
+driver 13:02:43.327 ok   the next one resets -- client 800x600; fields [{28 58} {300 326}]; list none mark none highlight none hover none thumb false; side -1 checked true fill 60
+driver 13:02:43.727 ok   still no switch -- stdout [], want []
+driver 13:02:43.727 step a small window, and the cost of pointer motion
+driver 13:02:45.534 ok   in a small window the list fits and scrolls -- client 420x260; fields [{28 58} {98 124}]; list 126..260 mark 175..189 highlight 171..193 hover none thumb true; side 50 checked false fill 0
+driver 13:03:06.370 ok   motion within a row draws nothing, and costs nothing with the list closed -- cycles: 129759060 within a row, 122554692 with the list closed, 778991073 across rows (120 moves each)
+driver 13:03:11.075 ok   a settled window is idle -- 0.0 ms of CPU over 3 s
+driver 13:03:11.509 ok   Ctrl+Q exits cleanly -- exit 0; stderr []

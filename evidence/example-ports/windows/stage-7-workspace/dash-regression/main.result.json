@@ -1,0 +1,486 @@
+{
+ "case": "main",
+ "checks": [
+  {
+   "check": "the stored sizes are printed at the start",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "start: horizontal precedence at the stored sizes",
+   "ok": true,
+   "detail": "dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]"
+  },
+  {
+   "check": "the default center is outlined",
+   "ok": true,
+   "detail": "(322,262)-(928,600)"
+  },
+  {
+   "check": "nothing focused: Shift+Alt+D is the center's",
+   "ok": true,
+   "detail": "center: size label off"
+  },
+  {
+   "check": "left focused: only its label toggles",
+   "ok": true,
+   "detail": "left: size label off | left: size label on"
+  },
+  {
+   "check": "right focused: only its label toggles",
+   "ok": true,
+   "detail": "right: size label off | right: size label on"
+  },
+  {
+   "check": "top focused: only its label toggles",
+   "ok": true,
+   "detail": "top: size label off | top: size label on"
+  },
+  {
+   "check": "bottom focused: only its label toggles",
+   "ok": true,
+   "detail": "bottom: size label off | bottom: size label on"
+  },
+  {
+   "check": "left is outlined and the center is not",
+   "ok": true,
+   "detail": "(16,262)-(316,600) (322,262)-(928,600)"
+  },
+  {
+   "check": "toolbar focus returns the default to the center, with left still shown",
+   "ok": true,
+   "detail": "right: hidden | center: size label off; dash (16,56)-(1184,756) across [300 862] bands [200 338 150]"
+  },
+  {
+   "check": "the checkbox shows right again",
+   "ok": true,
+   "detail": "center: size label on | right: shown; dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]"
+  },
+  {
+   "check": "hiding the focused edge returns the default to the center",
+   "ok": true,
+   "detail": "left: hidden | center: size label off | center: size label on | left: shown"
+  },
+  {
+   "check": "Alt+T toggles top",
+   "ok": true,
+   "detail": "top: hidden | top: shown; bands [544 150]"
+  },
+  {
+   "check": "Alt+B toggles bottom",
+   "ok": true,
+   "detail": "bottom: hidden | bottom: shown; bands [200 494]"
+  },
+  {
+   "check": "hide-right: after an idle gap the panel moves and settles",
+   "ok": true,
+   "detail": "widths [207 36 0 0 0 0 0 0 0 0 0 0] at [51 109 171 209 236 268 299 329 360 393 424 457] ms; 12 captures, 2 mid-transition (2 saved)"
+  },
+  {
+   "check": "hide-right: the moving panel is an empty face",
+   "ok": true,
+   "detail": "2 mid-transition captures"
+  },
+  {
+   "check": "hide-right: printed",
+   "ok": true,
+   "detail": "right: hidden"
+  },
+  {
+   "check": "show-right: after an idle gap the panel moves and settles",
+   "ok": true,
+   "detail": "widths [44 173 250 250 250 250 250 250 250 250 250 250 250] at [44 105 171 203 231 264 296 322 357 386 416 446 479] ms; 13 captures, 2 mid-transition (2 saved)"
+  },
+  {
+   "check": "show-right: the moving panel is an empty face",
+   "ok": true,
+   "detail": "2 mid-transition captures"
+  },
+  {
+   "check": "show-right: printed",
+   "ok": true,
+   "detail": "right: shown"
+  },
+  {
+   "check": "Alt+P gives left and right the corners and keeps left's focus",
+   "ok": true,
+   "detail": "precedence: vertical | left: size label off | left: size label on; dash (16,56)-(1184,756) full-height column [700] across [300 606 250] center column [200 338 150]"
+  },
+  {
+   "check": "the toolbar button swaps back",
+   "ok": true,
+   "detail": "precedence: horizontal; dash (16,56)-(1184,756) across [300 606 250] bands [200 338 150]"
+  },
+  {
+   "check": "dragging left's gutter out shrinks it by the pointer's travel",
+   "ok": true,
+   "detail": "sizes: left 280 right 250 top 200 bottom 150 | sizes: left 260 right 250 top 200 bottom 150; spans [260 646 250]"
+  },
+  {
+   "check": "left's grip mark lights during the drag",
+   "ok": true
+  },
+  {
+   "check": "left: arrow off the gutter, sizewe over it",
+   "ok": true,
+   "detail": "cursors [arrow sizewe]"
+  },
+  {
+   "check": "left drags back",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "left: the release that puts the gutter back under the pointer leaves the resize cursor",
+   "ok": true,
+   "detail": "cursor sizewe"
+  },
+  {
+   "check": "left: past its minimum the cursor holds off the gutter, and the release alone restores the arrow",
+   "ok": true,
+   "detail": "cursors [sizewe arrow], pointer (99,282), spans [120 786 250], clear of gutters 37, sizes: left 210 right 250 top 200 bottom 150 | sizes: left 120 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "left returns from its minimum",
+   "ok": true,
+   "detail": "sizes: left 210 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "dragging right's gutter out shrinks it by the pointer's travel",
+   "ok": true,
+   "detail": "sizes: left 300 right 230 top 200 bottom 150 | sizes: left 300 right 210 top 200 bottom 150; spans [300 646 210]"
+  },
+  {
+   "check": "right's grip mark lights during the drag",
+   "ok": true
+  },
+  {
+   "check": "right: arrow off the gutter, sizewe over it",
+   "ok": true,
+   "detail": "cursors [arrow sizewe]"
+  },
+  {
+   "check": "right drags back",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "right: the release that puts the gutter back under the pointer leaves the resize cursor",
+   "ok": true,
+   "detail": "cursor sizewe"
+  },
+  {
+   "check": "right: past its minimum the cursor holds off the gutter, and the release alone restores the arrow",
+   "ok": true,
+   "detail": "cursors [sizewe arrow], pointer (1101,282), spans [300 736 120], clear of gutters 37, sizes: left 300 right 185 top 200 bottom 150 | sizes: left 300 right 120 top 200 bottom 150"
+  },
+  {
+   "check": "right returns from its minimum",
+   "ok": true,
+   "detail": "sizes: left 300 right 185 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "dragging top's gutter out shrinks it by the pointer's travel",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 180 bottom 150 | sizes: left 300 right 250 top 160 bottom 150; spans [160 378 150]"
+  },
+  {
+   "check": "top's grip mark lights during the drag",
+   "ok": true
+  },
+  {
+   "check": "top: arrow off the gutter, sizens over it",
+   "ok": true,
+   "detail": "cursors [arrow sizens]"
+  },
+  {
+   "check": "top drags back",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "top: the release that puts the gutter back under the pointer leaves the resize cursor",
+   "ok": true,
+   "detail": "cursor sizens"
+  },
+  {
+   "check": "top: past its minimum the cursor holds off the gutter, and the release alone restores the arrow",
+   "ok": true,
+   "detail": "cursors [sizens arrow], pointer (76,99), spans [80 458 150], clear of gutters 37, sizes: left 300 right 250 top 140 bottom 150 | sizes: left 300 right 250 top 80 bottom 150"
+  },
+  {
+   "check": "top returns from its minimum",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 140 bottom 150 | sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "dragging bottom's gutter out shrinks it by the pointer's travel",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 130 | sizes: left 300 right 250 top 200 bottom 110; spans [200 378 110]"
+  },
+  {
+   "check": "bottom's grip mark lights during the drag",
+   "ok": true
+  },
+  {
+   "check": "bottom: arrow off the gutter, sizens over it",
+   "ok": true,
+   "detail": "cursors [arrow sizens]"
+  },
+  {
+   "check": "bottom drags back",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "bottom: the release that puts the gutter back under the pointer leaves the resize cursor",
+   "ok": true,
+   "detail": "cursor sizens"
+  },
+  {
+   "check": "bottom: past its minimum the cursor holds off the gutter, and the release alone restores the arrow",
+   "ok": true,
+   "detail": "cursors [sizens arrow], pointer (76,713), spans [200 408 80], clear of gutters 37, sizes: left 300 right 250 top 200 bottom 115 | sizes: left 300 right 250 top 200 bottom 80"
+  },
+  {
+   "check": "bottom returns from its minimum",
+   "ok": true,
+   "detail": "sizes: left 300 right 250 top 200 bottom 115 | sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "Alt+L cancels left's drag and restores the arrow under a still pointer",
+   "ok": true,
+   "detail": "cursors [sizewe arrow]; left: hidden"
+  },
+  {
+   "check": "showing left again puts the cursor back under a still pointer",
+   "ok": true,
+   "detail": "cursor sizewe; left: shown"
+  },
+  {
+   "check": "a click on a gutter changes nothing",
+   "ok": true
+  },
+  {
+   "check": "a press on a gutter without prior hover shows the resize cursor at once",
+   "ok": true,
+   "detail": "cursors [arrow sizewe]; pointer landed at client (319,282), gutter x 316..322; "
+  },
+  {
+   "check": "the frame's own cursors: sizewe at the left edge, sizens at the bottom edge, arrow on the caption",
+   "ok": true,
+   "detail": "[sizewe sizens arrow]"
+  },
+  {
+   "check": "another window on top keeps its own arrow while this window's zones change under it",
+   "ok": true,
+   "detail": "foreground is A: true; WindowFromPoint is B: true; cursors [arrow arrow arrow]; right: hidden | right: shown"
+  },
+  {
+   "check": "closing the second process's window: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  },
+  {
+   "check": "with the other window gone, the gutter under the pointer shows sizewe at the next motion",
+   "ok": true,
+   "detail": "cursor sizewe"
+  },
+  {
+   "check": "hovering in and out of a gutter renders nothing",
+   "ok": true,
+   "detail": "hover 0.0 ms, drag 609.4 ms of CPU for 80 moves each; sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150 | sizes: left 270 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150"
+  },
+  {
+   "check": "dash width 1000",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,756) across [300 438 250] bands [200 338 150]"
+  },
+  {
+   "check": "dash width 642",
+   "ok": true,
+   "detail": "dash (16,56)-(658,756) across [300 80 250] bands [200 338 150]"
+  },
+  {
+   "check": "dash width 600",
+   "ok": true,
+   "detail": "dash (16,56)-(616,756) across [300 80 208] bands [200 338 150]"
+  },
+  {
+   "check": "dash width 512",
+   "ok": true,
+   "detail": "dash (16,56)-(528,739) across [300 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 450",
+   "ok": true,
+   "detail": "dash (16,56)-(466,739) across [238 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 332",
+   "ok": true,
+   "detail": "dash (16,56)-(348,739) across [120 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 252",
+   "ok": true,
+   "detail": "dash (16,56)-(268,722) across [120 120] bands [200 304 150]"
+  },
+  {
+   "check": "dash width 200",
+   "ok": true,
+   "detail": "dash (16,56)-(216,722) across [120 68] bands [200 304 150]"
+  },
+  {
+   "check": "dash width 252",
+   "ok": true,
+   "detail": "dash (16,56)-(268,722) across [120 120] bands [200 304 150]"
+  },
+  {
+   "check": "dash width 332",
+   "ok": true,
+   "detail": "dash (16,56)-(348,739) across [120 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 450",
+   "ok": true,
+   "detail": "dash (16,56)-(466,739) across [238 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 512",
+   "ok": true,
+   "detail": "dash (16,56)-(528,739) across [300 80 120] bands [200 321 150]"
+  },
+  {
+   "check": "dash width 600",
+   "ok": true,
+   "detail": "dash (16,56)-(616,756) across [300 80 208] bands [200 338 150]"
+  },
+  {
+   "check": "dash width 642",
+   "ok": true,
+   "detail": "dash (16,56)-(658,756) across [300 80 250] bands [200 338 150]"
+  },
+  {
+   "check": "dash width 1000",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,756) across [300 438 250] bands [200 338 150]"
+  },
+  {
+   "check": "widths changed no stored size",
+   "ok": true
+  },
+  {
+   "check": "dash height 442",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,498) across [300 438 250] bands [200 80 150]"
+  },
+  {
+   "check": "dash height 372",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,428) across [300 438 250] bands [200 80 80]"
+  },
+  {
+   "check": "dash height 252",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,308) across [300 438 250] bands [80 80 80]"
+  },
+  {
+   "check": "heights come back",
+   "ok": true,
+   "detail": "dash (16,56)-(1016,765) across [300 438 250] bands [200 347 150]; "
+  },
+  {
+   "check": "at 600, left in by 10 lets right recover, and back restores both",
+   "ok": true,
+   "detail": "inward [290 80 218] (sizes: left 295 right 250 top 200 bottom 150 | sizes: left 290 right 250 top 200 bottom 150), back [300 80 208] (sizes: left 295 right 250 top 200 bottom 150 | sizes: left 300 right 250 top 200 bottom 150)"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "Ctrl+Q quits",
+   "ok": true,
+   "detail": "window: quit"
+  },
+  {
+   "check": "Ctrl+Q: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:\\Cygwin64\\tmp\\dfx2-dash.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; cursor shapes from GetCursorInfo against LoadCursorW handles",
+ "started_at": "2026-12-17T13:03:58-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "start",
+   "at": "13:04:00.002"
+  },
+  {
+   "name": "routing",
+   "at": "13:04:00.599"
+  },
+  {
+   "name": "transition after an idle gap",
+   "at": "13:04:12.732"
+  },
+  {
+   "name": "precedence",
+   "at": "13:04:18.222"
+  },
+  {
+   "name": "resizing, with the desktop's cursor",
+   "at": "13:04:20.525"
+  },
+  {
+   "name": "a held press canceled by hiding its panel; the pointer never moves",
+   "at": "13:04:36.100"
+  },
+  {
+   "name": "a press placed and pressed in one batch, without hovering the gutter first",
+   "at": "13:04:39.070"
+  },
+  {
+   "name": "the window's own frame cursors",
+   "at": "13:04:39.956"
+  },
+  {
+   "name": "another process's window on top of this one keeps its own cursor",
+   "at": "13:04:40.589"
+  },
+  {
+   "name": "hover does no frame work",
+   "at": "13:04:44.677"
+  },
+  {
+   "name": "constrained widths and heights, measured on the dash itself",
+   "at": "13:04:56.416"
+  },
+  {
+   "name": "the reversal at width 600",
+   "at": "13:05:11.501"
+  },
+  {
+   "name": "idle, then Ctrl+Q",
+   "at": "13:05:13.536"
+  }
+ ],
+ "untested": null,
+ "window": "0x3640034 \"Dash\""
+}

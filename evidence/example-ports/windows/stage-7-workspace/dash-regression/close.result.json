@@ -1,0 +1,25 @@
+{
+ "case": "close",
+ "checks": [
+  {
+   "check": "closing the window: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:\\Cygwin64\\tmp\\dfx2-dash.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; cursor shapes from GetCursorInfo against LoadCursorW handles",
+ "started_at": "2026-12-17T13:05:18-05:00",
+ "stderr": null,
+ "steps": null,
+ "untested": null,
+ "window": "0x3650034 \"Dash\""
+}
