@@ -2,6 +2,7 @@ package win32
 
 import (
 	"image"
+	"unsafe"
 
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
@@ -15,8 +16,9 @@ var cursorIDs = [...]uintptr{
 }
 
 // SetCursorZones replaces a drawn window's zones and, unless a press in any
-// window holds the cursor, applies them to a stationary pointer. WM_SETCURSOR does the rest, so
-// no motion is tracked and hover never reaches the core.
+// window holds the cursor, applies them to a stationary pointer. WM_SETCURSOR does
+// the rest of the cursor's work; only a zone that asks for hover needs the
+// pointer's motion.
 func (b *Backend) SetCursorZones(id platform.ID, zones []platform.CursorZone) error {
 	b.mu.Lock()
 	w := b.windows[id]
@@ -66,9 +68,42 @@ func (b *Backend) refreshCursor(w *window) {
 	if b.api.cursorPos(&p) != nil || b.api.windowFromPoint(p) != w.hwnd || b.api.screenToClient(w.hwnd, &p) != nil ||
 		p.x < 0 || p.y < 0 || p.x >= w.pixelWidth || p.y >= w.pixelHeight {
 		w.cursor = platform.CursorDefault // whoever is under the pointer sets its own
+		b.hoverAway(w)
 		return
 	}
 	b.showCursor(w, platform.CursorAt(w.zones, image.Pt(int(p.x), int(p.y))))
+	b.hover(w, p)
+}
+
+// hover reports an unpressed pointer's client position to the core, only when
+// that changes the hover zone it is over. While there are such zones Windows is
+// asked to say when the pointer leaves, which it does once for each request.
+func (b *Backend) hover(w *window, p point) {
+	if !platform.HasHover(w.zones) {
+		return
+	}
+	if !w.leaving {
+		w.leaving = b.api.trackMouse(&trackMouseEvent{size: uint32(unsafe.Sizeof(trackMouseEvent{})), flags: tmeLeave, hwnd: w.hwnd})
+	}
+	if platform.HoverChanged(w.zones, w.pointer, w.corePixel(p)) {
+		b.pointerEvent(w, platform.PointerMove, 0, p)
+	}
+}
+
+// corePixel is the pixel the core derives from a client position sent to it in
+// logical units. At some scales, 175% among them, that can be one less.
+func (w *window) corePixel(p point) image.Point {
+	scale := w.scale()
+	return platform.Pixel(float64(p.x)/scale, float64(p.y)/scale, scale)
+}
+
+// hoverAway reports that the pointer is over no part of the window.
+func (b *Backend) hoverAway(w *window) {
+	away := image.Pt(-1, -1)
+	if platform.HoverChanged(w.zones, w.pointer, away) {
+		w.pointer = away
+		b.send(w, platform.Input{Kind: platform.PointerMove, X: platform.PointerAway, Y: platform.PointerAway})
+	}
 }
 
 // capturing reports whether any window holds a left press.

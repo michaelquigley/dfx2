@@ -3,6 +3,7 @@ package gtk
 import (
 	"image"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/michaelquigley/dfx2/internal/platform"
@@ -14,6 +15,7 @@ type fakePointer struct {
 	x, y    int32
 	mask    int32
 	queries int
+	under   uintptr // the window under the pointer; the area's is 20
 	set     []uintptr
 }
 
@@ -30,6 +32,11 @@ func installPointer(t *testing.T) *fakePointer {
 	t.Helper()
 	p := &fakePointer{mask: areaEvents}
 	n.widgetWindow = func(uintptr) uintptr { return 20 }
+	n.windowAtPointer = func(_ uintptr, x, y *float64) uintptr {
+		p.queries++
+		*x, *y = float64(p.x), float64(p.y)
+		return p.under
+	}
 	n.displayDefault = func() uintptr { return 21 }
 	n.defaultSeat = func(uintptr) uintptr { return 22 }
 	n.seatPointer = func(uintptr) uintptr { return 23 }
@@ -77,7 +84,7 @@ func TestHoverOverCursorZonesChangesTheCursorAndNeverQueuesInput(t *testing.T) {
 	}
 	b.SetCursorZones(7, []platform.CursorZone{
 		zone(75, 0, 84, 30, platform.CursorResizeHorizontal), zone(0, 60, 60, 64, platform.CursorResizeVertical)})
-	if p.mask != areaEvents|gdkPointerMotion {
+	if p.mask != areaEvents|gdkHoverMask {
 		t.Fatalf("mask with zones %#x", p.mask)
 	}
 	p.expect(t, "pointer outside the new zones")
@@ -148,4 +155,125 @@ func TestAPressHoldsItsCursorUntilReleaseOrCancellation(t *testing.T) {
 		end()
 		p.expect(t, name, 0)
 	}
+}
+
+// hoverRows are three rows of 20 physical pixels, as an open list gives them,
+// next to a strip that is none.
+func hoverRows(top int) (zones []platform.CursorZone) {
+	for y := top; y < top+60; y += 20 {
+		zones = append(zones, platform.CursorZone{Rect: image.Rect(5, y, 90, y+20), Hover: true})
+	}
+	return zones
+}
+
+// moves takes the reported positions, which must all be motion.
+func moves(t *testing.T, got *[]platform.Input) (at [][2]float64) {
+	t.Helper()
+	for _, in := range *got {
+		if in.Kind != platform.PointerMove {
+			t.Errorf("hover reported %+v", in)
+		}
+		at = append(at, [2]float64{in.X, in.Y})
+	}
+	*got = nil
+	return at
+}
+
+func TestHoverReachesTheCoreOnlyWhenItsZoneChanges(t *testing.T) {
+	replaceNative(t)
+	p := installPointer(t)
+	p.x, p.y, p.under = 100, 5, 20
+	steps := []struct {
+		what     string
+		event    nativeEvent
+		reported bool
+	}{
+		{"into the first row", nativeEvent{kind: gdkMotionNotify, x: 10, y: 5}, true},
+		{"along it", nativeEvent{kind: gdkMotionNotify, x: 40, y: 9.5}, false},
+		{"into the second", nativeEvent{kind: gdkMotionNotify, x: 40, y: 13}, true},
+		{"off the rows", nativeEvent{kind: gdkMotionNotify, x: 46, y: 13}, true},
+		{"elsewhere off them", nativeEvent{kind: gdkMotionNotify, x: 47, y: 2}, false},
+		{"into the third", nativeEvent{kind: gdkMotionNotify, x: 40, y: 21}, true},
+		{"dragging in it", nativeEvent{kind: gdkMotionNotify, x: 40, y: 22, state: gdkButton1Mask}, true},
+		{"leaving during a drag", nativeEvent{kind: gdkLeaveNotify, x: 40, y: 22, state: gdkButton1Mask}, false},
+		{"where the drag left it", nativeEvent{kind: gdkMotionNotify, x: 40, y: 24}, false},
+	}
+	var native []nativeEvent
+	for _, s := range steps {
+		native = append(native, s.event)
+	}
+	events := installEvents(t, append(native, nativeEvent{kind: gdkLeaveNotify, x: 40, y: 21}, nativeEvent{kind: gdkEnterNotify, x: 40, y: 2})...)
+	leave, enter := events[len(steps)], events[len(steps)+1]
+	b, got := inputBackend(t)
+	b.windows[7].reported.Scale = 2
+	b.input(7, events[0])
+	b.SetCursorZones(7, hoverRows(0))
+	if at := moves(t, got); at != nil || p.mask != areaEvents|gdkHoverMask {
+		t.Fatalf("before the pointer moves: motion %v, mask %#x", at, p.mask)
+	}
+	for i, s := range steps {
+		b.input(7, events[i])
+		if at := moves(t, got); (at != nil) != s.reported || s.reported && at[0] != [2]float64{s.event.x, s.event.y} {
+			t.Fatalf("%s: motion %v, want it reported %t", s.what, at, s.reported)
+		}
+	}
+	// Another window can cover the row, so leaving reports no position in it.
+	b.input(7, leave)
+	b.input(7, leave)
+	if at := moves(t, got); !reflect.DeepEqual(at, [][2]float64{{platform.PointerAway, platform.PointerAway}}) {
+		t.Fatalf("leaving twice reported %v", at)
+	}
+	b.input(7, enter) // which Wayland follows with no motion
+	b.input(7, enter)
+	if at := moves(t, got); !reflect.DeepEqual(at, [][2]float64{{40, 2}}) {
+		t.Fatalf("entering onto a row reported %v", at)
+	}
+	b.input(7, leave)
+	moves(t, got)
+	p.expect(t, "rows keep the default cursor")
+
+	b.SetCursorZones(7, nil)
+	for i := range 6 {
+		b.input(7, events[i])
+	}
+	b.input(7, leave)
+	if at := moves(t, got); at != nil || p.mask != areaEvents {
+		t.Fatalf("with the list closed: motion %v, mask %#x", at, p.mask)
+	}
+}
+
+func TestRowsThatMoveUnderAStationaryPointerReportItOnce(t *testing.T) {
+	replaceNative(t)
+	p := installPointer(t)
+	events := installEvents(t, nativeEvent{kind: gdkMotionNotify, x: 10, y: 5}, nativeEvent{kind: gdkMotionNotify, x: 10, y: 18},
+		nativeEvent{kind: gdkButtonPress, x: 10, y: 45, button: 1}, nativeEvent{kind: gdkButtonRelease, x: 10, y: 45, button: 1})
+	b, got := inputBackend(t)
+	b.windows[7].reported.Scale = 1
+	step := func(what string, zones []platform.CursorZone, want ...[2]float64) {
+		t.Helper()
+		b.SetCursorZones(7, zones)
+		if at := moves(t, got); !slices.Equal(at, want) {
+			t.Fatalf("%s: motion %v, want %v", what, at, want)
+		}
+	}
+	away := [2]float64{platform.PointerAway, platform.PointerAway}
+	p.x, p.y, p.under = 10, 45, 20
+	step("a list opened under the pointer", hoverRows(0), [2]float64{10, 45})
+	b.input(7, events[0])
+	moves(t, got)
+	b.input(7, events[1]) // within the row: the core still has (10, 5)
+	p.y = 18
+	step("a scroll that moves both into the second row", hoverRows(-20))
+	step("a scroll that parts them", hoverRows(-30), [2]float64{10, 18})
+	p.under = 99
+	step("the pointer over another window", hoverRows(-40), away)
+
+	p.under = 20
+	b.input(7, events[2])
+	*got = nil
+	p.y = 5
+	step("during a press, which reports its own motion", hoverRows(0))
+	b.input(7, events[3])
+	*got = nil
+	step("no list", nil)
 }

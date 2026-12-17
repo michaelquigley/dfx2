@@ -35,6 +35,8 @@ func TestWindowsX64Layouts(t *testing.T) {
 		{"CREATESTRUCTW.dwExStyle", unsafe.Offsetof(createStruct{}.extendedStyle), 72},
 		{"RECT.sizeof", unsafe.Sizeof(rect{}), 16},
 		{"POINT.sizeof", unsafe.Sizeof(point{}), 8},
+		{"TRACKMOUSEEVENT.sizeof", unsafe.Sizeof(trackMouseEvent{}), 24},
+		{"TRACKMOUSEEVENT.hwndTrack", unsafe.Offsetof(trackMouseEvent{}.hwnd), 8},
 		{"PAINTSTRUCT.sizeof", unsafe.Sizeof(paintStruct{}), 72},
 		{"PAINTSTRUCT.rcPaint", unsafe.Offsetof(paintStruct{}.paint), 12},
 		{"BITMAPINFOHEADER.sizeof", unsafe.Offsetof(bitmapInfo{}.colors), 40},
@@ -65,7 +67,7 @@ func TestSyscallArgumentCounts(t *testing.T) {
 		"SetTimer": 4, "KillTimer": 2, "VirtualAlloc": 4, "VirtualFree": 3,
 		"SetDIBitsToDevice": 12, "GetStockObject": 1,
 		"SetCapture": 1, "ReleaseCapture": 0, "GetKeyState": 1, "ScreenToClient": 2,
-		"GetCursorPos": 1, "WindowFromPoint": 1, "SetCursor": 1,
+		"GetCursorPos": 1, "WindowFromPoint": 1, "SetCursor": 1, "TrackMouseEvent": 1,
 		"GetKeyboardLayout": 1, "VkKeyScanExW": 2, "MapVirtualKeyExW": 3,
 	}
 	file, err := parser.ParseFile(token.NewFileSet(), "native_windows_amd64.go", nil, 0)

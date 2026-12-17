@@ -23,8 +23,8 @@ import (
 // A region the view leaves out, or one clipped out of sight, receives nothing.
 //
 // The region draws a faint panel, and outlines itself while it holds the
-// window's keyboard focus, or while it is the dash center shortcuts default to
-// (see Dash).
+// window's keyboard focus, or while it is where shortcuts start by default (see
+// Dash and Workspace).
 func (f *Frame) ActionRegion(key string, layout Layout, actions *ActionRegistry, body func(*Frame)) {
 	f.check("ActionRegion")
 	if body == nil {
@@ -47,7 +47,12 @@ func (f *Frame) region(what, key string, layout Layout, mark regionMark, body fu
 type regionMark struct {
 	path    string
 	actions *ActionRegistry
-	standby bool // a dash center that takes shortcuts while no region is focused
+	// standby is the default dash center, or the first workspace in it, which take
+	// shortcuts while no region is focused. standalone is the first workspace
+	// outside any dash, which does so only if the view records no dash.
+	standby, standalone bool
+	workspace           *Workspace // set for a Workspace, with the ID of the view it drew
+	view                string
 }
 
 // regionHit is an action region in the last completed layout. parent is the
@@ -58,6 +63,8 @@ type regionHit struct {
 	rect, visible image.Rectangle
 	parent        int
 	standby       bool
+	workspace     *Workspace
+	view          string
 }
 
 // regionAt returns the innermost visible region under a logical point, or -1.
@@ -102,19 +109,27 @@ func (c *content) focusedRegionOf(hits []hit, regions []regionHit) int {
 	return -1
 }
 
-// routedRegion is where a shortcut starts in a given layout: the focused
-// region, or else the one standby center while it can be seen. The standby is
-// not focus, so traversal never consults it, and no other dash replaces it.
-func (c *content) routedRegion(hits []hit, regions []regionHit) int {
-	if at := c.focusedRegionOf(hits, regions); at >= 0 {
-		return at
-	}
-	for i := range regions {
+// route lists the regions a shortcut tries in a given layout, in order. It starts
+// at the focused region, or else at the innermost standby that can be seen. The
+// standby is not focus, so traversal never consults it, and nothing replaces one
+// that is out of sight. A workspace that has switched since drops out with
+// everything inside it, and its surroundings remain.
+func (c *content) route(hits []hit, regions []regionHit) []int {
+	at := c.focusedRegionOf(hits, regions)
+	for i := len(regions) - 1; i >= 0 && at < 0; i-- {
 		if regions[i].standby && !regions[i].visible.Empty() {
-			return i
+			at = i
 		}
 	}
-	return -1
+	var route []int
+	for ; at >= 0; at = regions[at].parent {
+		if regions[at].departed() {
+			route = route[:0]
+		} else {
+			route = append(route, at)
+		}
+	}
+	return route
 }
 
 // enterRegion moves focus from a focused region background to its first or
@@ -156,13 +171,15 @@ func (c *content) within(r, ancestor int) bool {
 
 // actionKeys reports whether any registry is attached: the window's, or a
 // region's in the last completed layout. The backend delivers shortcut keys
-// only then.
+// only then. A workspace counts every view's: a shortcut pressed right after a
+// switch arrives before the new view's first layout, and the backend would
+// otherwise have dropped it.
 func (c *content) actionKeys() bool {
 	if c.fallback != nil {
 		return true
 	}
 	for i := range c.regions {
-		if c.regions[i].actions != nil {
+		if r := &c.regions[i]; r.actions != nil || r.workspace != nil && r.workspace.hasActions() {
 			return true
 		}
 	}
@@ -197,11 +214,11 @@ func (c *content) shortcut(in platform.Input) bool {
 	if c.awaitingView() {
 		return false
 	}
-	var route []*ActionRegistry
-	for r := c.routedRegion(c.hits, c.regions); r >= 0; r = c.regions[r].parent {
-		route = append(route, c.regions[r].actions)
+	var registries []*ActionRegistry
+	for _, r := range c.route(c.hits, c.regions) {
+		registries = append(registries, c.regions[r].actions)
 	}
-	for _, actions := range append(route, c.fallback) {
+	for _, actions := range append(registries, c.fallback) {
 		a := actions.lookup(in.Chord)
 		if a == nil || !a.enabled() {
 			continue
@@ -219,11 +236,11 @@ func (c *content) shortcut(in platform.Input) bool {
 // regionCommands outlines the region shortcuts start at, inside
 // its visible area, after everything else in the scene.
 func (s *solver) regionCommands(sc *scene) []command {
-	at := s.c.routedRegion(sc.hits, sc.regions)
-	if at < 0 {
+	route := s.c.route(sc.hits, sc.regions)
+	if len(route) == 0 {
 		return nil
 	}
-	r := sc.regions[at]
+	r := sc.regions[route[0]]
 	color := idleFocus
 	if s.c.active {
 		color = accent

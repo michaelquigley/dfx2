@@ -45,6 +45,8 @@ const (
 	wheelDelta                    = 120            // one notch of a discrete wheel
 	mkShift, mkControl            = 0x0004, 0x0008 // the wheel messages' key-state bits
 	wmCaptureChanged              = 0x0215
+	wmMouseLeave                  = 0x02a3
+	tmeLeave                      = 2              // TRACKMOUSEEVENT: send one WM_MOUSELEAVE
 	scKeyMenu, scClose            = 0xf100, 0xf060 // WM_SYSCOMMAND commands, in the high 12 bits of wParam
 	wmEnterSizeMove               = 0x0231
 	wmExitSizeMove                = 0x0232
@@ -79,6 +81,11 @@ type classEx struct {
 	smallIcon                          uintptr
 }
 type point struct{ x, y int32 }
+type trackMouseEvent struct {
+	size, flags uint32
+	hwnd        uintptr
+	hoverTime   uint32
+}
 type rect struct{ left, top, right, bottom int32 }
 type message struct {
 	hwnd           uintptr
@@ -164,6 +171,7 @@ type native struct {
 	cursorPos       func(*point) error
 	windowFromPoint func(point) uintptr
 	setCursor       func(cursor uintptr)
+	trackMouse      func(*trackMouseEvent) bool // a failure only leaves a hover highlight behind
 	// Shortcut symbols under the thread's keyboard layout: GetKeyboardLayout,
 	// VkKeyScanExW (-1 when the layout has no key for the character) and
 	// MapVirtualKeyExW, whose MAPVK_VK_TO_CHAR result has its high bit set for

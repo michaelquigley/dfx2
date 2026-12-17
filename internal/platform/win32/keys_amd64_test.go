@@ -322,3 +322,23 @@ func TestAnAltGestureKeepsItsClaimAfterTheLastRegistryDetaches(t *testing.T) {
 		t.Fatalf("input %+v\nwant %+v", got, want)
 	}
 }
+
+// Escape reaches widgets like Enter, and is a shortcut only with actions.
+func TestEscapeReachesWidgetsWithAndWithoutActions(t *testing.T) {
+	f := model(t)
+	layout := uintptr(usLayout)
+	installLayouts(f, &layout)
+	w := openContent(t, f, 7, 100, 100)
+	for _, actions := range []bool{false, true} {
+		f.b.SetActionKeys(7, actions)
+		f.events, f.keysDown = nil, nil
+		windowMessage(&f.api, w.hwnd, wmKeyDown, vkEscape, keyLP(1, false, false, false))
+		want := platform.Input{Kind: platform.KeyDown, Key: platform.KeyEscape}
+		if actions {
+			want.Chord.Key = platform.KeyEscape
+		}
+		if got := f.inputs(); !reflect.DeepEqual(got, []platform.Input{want}) {
+			t.Errorf("Escape with actions %t: %+v", actions, got)
+		}
+	}
+}

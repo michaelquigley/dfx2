@@ -21,8 +21,10 @@ type Frame struct {
 	now     time.Time
 	items   []item
 	keys    map[string]bool
-	regions map[string]bool // action region paths recorded this frame
-	dashed  bool            // a dash was recorded; the first owns the default shortcut route
+	regions map[string]bool     // action region paths recorded this frame
+	dashed  bool                // a dash was recorded; the first owns the default shortcut route
+	place   framePlace          // where the view is recording, for that route
+	spaced  [placePart + 1]bool // the places that have recorded a workspace: the first in each counts
 	trees   []*treeNode
 	animate bool
 	done    bool
@@ -41,6 +43,7 @@ const (
 	roleButton
 	roleSizeDebugger
 	roleTree
+	roleCombo
 )
 
 func (r role) String() string {
@@ -59,6 +62,8 @@ func (r role) String() string {
 		return "size debugger"
 	case roleTree:
 		return "tree"
+	case roleCombo:
+		return "combo"
 	}
 	return "unknown"
 }
@@ -69,7 +74,7 @@ type item struct {
 	role    role
 	key     string // full scope path; empty for stateless labels
 	name    string
-	value   float64 // meter level, fader value, or 1 for a checked checkbox or a labeled size debugger
+	value   float64 // meter level, fader value, combo index, or 1 for a checked checkbox or a labeled size debugger
 	peak    float64 // displayed meter peak at this frame's time
 	focused bool
 	pressed bool

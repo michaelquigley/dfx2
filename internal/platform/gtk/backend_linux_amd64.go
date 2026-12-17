@@ -3,6 +3,7 @@ package gtk
 import (
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"sync"
 	"sync/atomic"
@@ -35,14 +36,14 @@ const (
 	gdkWindowStateWithdrawn uint32 = 1 << 0
 	gdkWindowStateIconified uint32 = 1 << 1
 
-	// Only left-button motion: no widget uses hover, so idle pointer movement
-	// must not request frames. Cursor zones add gdkPointerMotion while a window
-	// has them, and the backend keeps that motion to itself. Smooth scrolling
-	// also delivers touchpad deltas; with it, GDK marks the discrete steps it
-	// derives as emulated.
+	// Only left-button motion: idle pointer movement must not request frames.
+	// Cursor zones add gdkHoverMask while a window has them, and the backend
+	// reports only changes of hover zone from it. Smooth scrolling also delivers
+	// touchpad deltas; with it, GDK marks the discrete steps it derives as
+	// emulated.
 	gdkInputMask = 1<<5 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 | 1<<21 | 1<<23 // BUTTON1_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE, SCROLL, SMOOTH_SCROLL
 
-	gdkPointerMotion int32 = 1 << 2 // plain motion, only while a window has cursor zones
+	gdkHoverMask int32 = 1<<2 | 1<<12 | 1<<13 // POINTER_MOTION, ENTER_NOTIFY, LEAVE_NOTIFY, only while a window has cursor zones
 
 	gdkMotionNotify  int32 = 3
 	gdkButtonPress   int32 = 4 // GDK sends this for every press; 2BUTTON/3BUTTON_PRESS are extras after it
@@ -50,6 +51,8 @@ const (
 	gdkButtonRelease int32 = 7
 	gdkKeyPress      int32 = 8
 	gdkKeyRelease    int32 = 9
+	gdkEnterNotify   int32 = 10
+	gdkLeaveNotify   int32 = 11
 	gdkScroll        int32 = 31
 
 	gdkScrollUp    uint32 = 0
@@ -188,6 +191,7 @@ type window struct {
 	zones      []platform.CursorZone
 	cursor     platform.Cursor
 	cursorHeld bool
+	pointer    image.Point // the pixel of the last pointer position the core was sent
 
 	// Browser shells: the toplevel is the parent container a browser
 	// attachment fills. The backend draws nothing in it.
@@ -328,6 +332,8 @@ func (b *Backend) attachContent(w *window) error {
 		{area, "button-press-event", callbacks.input},
 		{area, "button-release-event", callbacks.input},
 		{area, "motion-notify-event", callbacks.input},
+		{area, "enter-notify-event", callbacks.input},
+		{area, "leave-notify-event", callbacks.input},
 		{area, "key-press-event", callbacks.input},
 		{area, "key-release-event", callbacks.input},
 		{area, "scroll-event", callbacks.input},
@@ -448,7 +454,7 @@ var gdkKeys = map[uint32]platform.Key{
 	0xff51: platform.KeyArrowLeft, 0xff96: platform.KeyArrowLeft, 0xff53: platform.KeyArrowRight, 0xff98: platform.KeyArrowRight,
 	0xff55: platform.KeyPageUp, 0xff9a: platform.KeyPageUp, 0xff56: platform.KeyPageDown, 0xff9b: platform.KeyPageDown,
 	0xff50: platform.KeyHome, 0xff95: platform.KeyHome, 0xff57: platform.KeyEnd, 0xff9c: platform.KeyEnd,
-	0xff0d: platform.KeyEnter, 0xff8d: platform.KeyEnter,
+	0xff0d: platform.KeyEnter, 0xff8d: platform.KeyEnter, 0xff1b: platform.KeyEscape,
 }
 
 // input copies a pointer or key event into the core and returns whether GTK
@@ -472,9 +478,20 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		if state&gdkButton1Mask == 0 {
 			if !w.cursorHeld {
 				b.setCursor(w, w.cursorAt(in.X, in.Y))
+				b.hover(id, w, in.X, in.Y)
 			}
-			return 0 // hover never reaches the core
+			return 0
 		}
+	case gdkEnterNotify, gdkLeaveNotify:
+		// Wayland sends no motion with an entry.
+		if state&gdkButton1Mask == 0 && !w.cursorHeld {
+			in.X, in.Y = platform.PointerAway, platform.PointerAway
+			if kind == gdkEnterNotify {
+				n.eventCoords(event, &in.X, &in.Y)
+			}
+			b.hover(id, w, in.X, in.Y)
+		}
+		return 0
 	case gdkButtonPress, gdkButtonRelease:
 		var button uint32
 		n.eventButton(event, &button)
@@ -525,6 +542,9 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		n.eventCoords(event, &in.X, &in.Y)
 	default:
 		return 0 // a triple-click's extra press; its plain press already came
+	}
+	if in.Kind != platform.KeyDown && in.Kind != platform.KeyUp {
+		w.pointer = platform.Pixel(in.X, in.Y, w.reported.Scale)
 	}
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: in})
 	return 1

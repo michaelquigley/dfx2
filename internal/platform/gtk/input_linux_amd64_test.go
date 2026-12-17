@@ -131,7 +131,7 @@ func TestADoubleClickFollowsItsSecondPress(t *testing.T) {
 
 func TestEveryKeyAWidgetUsesIsMappedToItsOwnKey(t *testing.T) {
 	want := map[platform.Key]int{platform.KeyTab: 2, platform.KeySpace: 2, platform.KeyArrowUp: 2, platform.KeyArrowDown: 2,
-		platform.KeyArrowLeft: 2, platform.KeyArrowRight: 2, platform.KeyPageUp: 2, platform.KeyPageDown: 2, platform.KeyHome: 2, platform.KeyEnd: 2, platform.KeyEnter: 2}
+		platform.KeyArrowLeft: 2, platform.KeyArrowRight: 2, platform.KeyPageUp: 2, platform.KeyPageDown: 2, platform.KeyHome: 2, platform.KeyEnd: 2, platform.KeyEnter: 2, platform.KeyEscape: 1}
 	got := map[platform.Key]int{}
 	for _, key := range gdkKeys {
 		got[key]++

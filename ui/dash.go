@@ -107,7 +107,8 @@ var (
 // bottom and center inside key's scope, so focus and control state survive a
 // change of Precedence. While no region in the window is focused, shortcuts
 // try the center of the first dash recorded, then its enclosing regions and the
-// window's actions, and that center is outlined. A focused panel never falls
+// window's actions, and that center is outlined. A Workspace in that center comes
+// before it, and takes the outline. A focused panel never falls
 // back to the center. For actions of the whole dash, record it in an
 // ActionRegion.
 //
@@ -136,9 +137,15 @@ func (f *Frame) Dash(key string, layout Layout, m *DashManager, views DashViews)
 	parent := f.scope
 	f.scope = path
 	defer func() { f.scope = parent }()
+	place := f.place
+	defer func() { f.place = place }()
 	f.container("Dash", &node{layout: layout, dash: d}, func(f *Frame) {
 		for _, e := range order {
+			f.place = placePart
 			if e == dashCenter {
+				if standby {
+					f.place = placeCenter
+				}
 				draw := views.Center
 				if draw == nil {
 					draw = func(*Frame) {}

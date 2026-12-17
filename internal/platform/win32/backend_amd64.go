@@ -3,6 +3,7 @@ package win32
 import (
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"strings"
 	"sync"
@@ -39,8 +40,12 @@ type window struct {
 	actions, focused bool
 	claims           map[uint32]bool
 	// Cursor zones in physical pixels, and the shape this window last showed.
-	zones       []platform.CursorZone
-	cursor      platform.Cursor
+	zones  []platform.CursorZone
+	cursor platform.Cursor
+	// Hover zones: the client pixel of the last pointer position the core was
+	// sent, and whether Windows will report the pointer leaving.
+	pointer     image.Point
+	leaving     bool
 	reported    platform.Surface
 	image       retained
 	unfreed     [][]byte // allocations whose free failed; retirement waits for them
@@ -325,7 +330,7 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 		if w.content && b.paint(w) {
 			return 0
 		}
-	case wmMouseMove, wmLButtonDown, wmLButtonUp, wmLButtonDblClk, wmRButtonDown, wmRButtonUp, wmRButtonDblClk,
+	case wmMouseMove, wmMouseLeave, wmLButtonDown, wmLButtonUp, wmLButtonDblClk, wmRButtonDown, wmRButtonUp, wmRButtonDblClk,
 		wmMButtonDown, wmMButtonUp, wmMButtonDblClk, wmMouseWheel, wmMouseHWheel,
 		wmKeyDown, wmKeyUp, wmSysKeyDown, wmSysKeyUp, wmSysChar, wmSysDeadChar, wmSetFocus, wmKillFocus, wmCaptureChanged:
 		if w.content && !w.closing && !w.destroyed && b.input(w, msg, wp, lp) {

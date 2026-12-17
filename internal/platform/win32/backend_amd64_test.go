@@ -56,6 +56,7 @@ type systemModel struct {
 	pointerError error
 	under        uintptr
 	cursors      []uintptr
+	tracked      []uintptr // each request for WM_MOUSELEAVE
 	screenError  error
 }
 
@@ -86,6 +87,13 @@ func unopenedModel(t *testing.T) *systemModel {
 	f.api.setCursor = func(cursor uintptr) { f.cursors = append(f.cursors, cursor) }
 	f.api.cursorPos = func(p *point) error { *p = f.pointer; return f.pointerError }
 	f.api.windowFromPoint = func(point) uintptr { return f.under }
+	f.api.trackMouse = func(e *trackMouseEvent) bool {
+		if e.size != 24 || e.flags != tmeLeave {
+			t.Errorf("track request %+v", *e)
+		}
+		f.tracked = append(f.tracked, e.hwnd)
+		return true
+	}
 	f.api.register = func(class *classEx) error {
 		f.classStyle = class.style
 		f.trace = append(f.trace, "register")

@@ -20,7 +20,7 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"/usr/include/glib-2.0/glib/gmain.h", "/usr/include/glib-2.0/gobject/gsignal.h", "/usr/include/glib-2.0/gobject/gobject.h",
 		"/usr/include/gtk-3.0/gtk/gtkdrawingarea.h", "/usr/include/gtk-3.0/gtk/gtkcontainer.h", "/usr/include/gtk-3.0/gdk/gdkwindow.h",
 		"/usr/include/gtk-3.0/gdk/gdkevents.h", "/usr/include/gtk-3.0/gdk/gdkkeys.h", "/usr/include/gtk-3.0/gdk/gdkdisplay.h",
-		"/usr/include/gtk-3.0/gdk/gdkcursor.h", "/usr/include/gtk-3.0/gdk/gdkseat.h",
+		"/usr/include/gtk-3.0/gdk/gdkcursor.h", "/usr/include/gtk-3.0/gdk/gdkdevice.h", "/usr/include/gtk-3.0/gdk/gdkseat.h",
 		"/usr/include/cairo/cairo.h",
 	}
 	var corpus strings.Builder
@@ -64,7 +64,7 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"gdk_window_get_events": n.windowEvents, "gdk_window_set_events": n.windowSetEvents,
 		"gdk_cursor_new_from_name": n.cursorNew, "gdk_window_set_cursor": n.windowSetCursor,
 		"gdk_display_get_default_seat": n.defaultSeat, "gdk_seat_get_pointer": n.seatPointer,
-		"gdk_window_get_device_position": n.devicePosition,
+		"gdk_window_get_device_position": n.devicePosition, "gdk_device_get_window_at_position_double": n.windowAtPointer,
 	}
 	stripName := regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\s*$`)
 	for name, binding := range bindings {

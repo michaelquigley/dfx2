@@ -124,7 +124,7 @@ func (b *treeBench) state(selected, open string) {
 	}
 }
 
-func (b *treeBench) filled(color any) []image.Rectangle {
+func (b *bench) filled(color any) []image.Rectangle {
 	var out []image.Rectangle
 	for _, cmd := range b.c.last.commands {
 		if cmd.op == opFill && any(cmd.color) == color {

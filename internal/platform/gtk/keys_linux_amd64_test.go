@@ -31,6 +31,7 @@ var modelKeys = map[uint16]modelKey{
 	39:  {levels: [2][3]uint32{{'s', 'S'}, {'s', 'S'}}, lockShifts: true},      // AC02
 	67:  {levels: [2][3]uint32{{0xffbe, 0xffbe}, {0xffbe, 0xffbe}}},            // F1
 	87:  {levels: [2][3]uint32{{0xff9c, 0xffb1}, {0xff9c, 0xffb1}}},            // KP_End / KP_1
+	9:   {levels: [2][3]uint32{{0xff1b, 0xff1b}, {0xff1b, 0xff1b}}},            // Escape
 	36:  {levels: [2][3]uint32{{0xff0d, 0xff0d}, {0xff0d, 0xff0d}}},            // Return
 	104: {levels: [2][3]uint32{{0xff8d, 0xff8d}, {0xff8d, 0xff8d}}},            // KP_Enter
 	110: {levels: [2][3]uint32{{0xff50, 0xff50}, {0xff50, 0xff50}}},            // Home
@@ -157,6 +158,24 @@ func TestBothEnterKeysReachWidgetsWithAndWithoutActions(t *testing.T) {
 		}
 		if !reflect.DeepEqual(*got, want) {
 			t.Fatalf("actions %t: %+v\nwant %+v", actions, *got, want)
+		}
+	}
+}
+
+// Escape reaches widgets like Enter, and is a shortcut only with actions.
+func TestEscapeReachesWidgetsWithAndWithoutActions(t *testing.T) {
+	replaceNative(t)
+	installKeymap(t)
+	address := installEvents(t, press(9, 0, 0))[0]
+	for _, actions := range []bool{false, true} {
+		b, got := inputBackend(t)
+		b.keymap, b.windows[7].actions = 1, actions
+		want := platform.Input{Kind: platform.KeyDown, Key: platform.KeyEscape}
+		if actions {
+			want.Chord.Key = platform.KeyEscape
+		}
+		if b.input(7, address) != 1 || !reflect.DeepEqual(*got, []platform.Input{want}) {
+			t.Errorf("Escape with actions %t: %+v", actions, *got)
 		}
 	}
 }

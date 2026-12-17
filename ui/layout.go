@@ -89,9 +89,11 @@ type node struct {
 	children   []*node
 	region     *regionMark // set for an ActionRegion's column
 	face       bool        // drawn as an empty region's panel
+	fill       bool        // takes the cross-axis room it is offered, if bounded
 	dash       *dashNode   // set for a Dash, whose children it places
 	scroll     *scrollNode // set for a scroll area, whose one child is its content
 	tree       *treeNode   // set for a tree's leaf, the content of its scroll area
+	combo      *comboNode  // set for a combo's leaf
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
@@ -218,6 +220,8 @@ func (s *solver) solve(n *node, o offer) error {
 		case definite[a]:
 			n.size[a] = outer[a]
 		case axis(a) == main && shares:
+			n.size[a] = min(max(outer[a], low[a]), high[a])
+		case n.fill && outer[a] < unbounded:
 			n.size[a] = min(max(outer[a], low[a]), high[a])
 		default:
 			n.size[a] = min(max(measured[a], low[a]), high[a])
@@ -378,6 +382,8 @@ func (s *solver) leaf(n *node, o offer) error {
 		n.size = [2]int{min(width+2*padX, room), height + 2*padY}
 	case roleTree:
 		return s.solveTree(n)
+	case roleCombo:
+		return s.solveCombo(n, it.name, room)
 	case roleSizeDebugger:
 		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {
 			if n.size[a] = o.room[a]; n.size[a] >= unbounded {

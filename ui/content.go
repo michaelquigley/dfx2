@@ -73,6 +73,8 @@ type content struct {
 	spent                     platform.Key          // a key that only revealed: its repeats do nothing until a fresh press
 	presses                   [2]rowPress           // the last two left presses, for a double-click; empty outside trees
 	deferredPress             *rowPress             // a press on a tree's row that waits for the view
+	drop                      *dropdown             // the combo list that is open, and so owns input
+	pointer                   [2]float64            // the last position input gave, in logical units; an open list lights the row there
 
 	// Actions: the window's registry, the last completed layout's regions in
 	// recorded order (parents first), the region whose background has focus,
@@ -81,7 +83,7 @@ type content struct {
 	fallback    *ActionRegistry
 	regions     []regionHit
 	regionFocus string
-	invoked     bool // a handler ran or a tree changed: the view goes next
+	invoked     bool // a handler ran, a tree changed, or a combo opened or committed: the view goes next
 	window      context.Context
 }
 
@@ -197,8 +199,12 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		// cannot rearm it if a later layout makes the control visible again.
 		c.spaceHeld = ""
 	}
+	zones := cursorZones(c.gutters)
+	if c.drop != nil {
+		zones = c.drop.zones()
+	}
 	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed,
-		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: cursorZones(c.gutters)}, nil
+		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones}, nil
 }
 
 // prune discards the state of every key this view left out; reintroducing the
@@ -245,7 +251,7 @@ func (c *content) Release() {
 	c.canvas.Release()
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
 	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
-	c.scrolls, c.trees, c.bar, c.hold = nil, nil, nil, nil
+	c.scrolls, c.trees, c.bar, c.hold, c.drop = nil, nil, nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
@@ -265,6 +271,9 @@ func (c *content) layout(f *Frame, width, height int, scale float64) (*scene, er
 		c.emit(s, sv, child, placing{clip: surface, reach: surface, region: -1, area: -1})
 	}
 	s.commands = append(s.commands, sv.regionCommands(s)...)
+	if sv.err == nil {
+		sv.err = c.emitDrop(s, sv, surface)
+	}
 	return s, sv.err
 }
 
@@ -288,8 +297,9 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 	in.origin, in.clip, in.reach = at, visible, r.Intersect(in.reach)
 	s.commands = append(s.commands, command{op: opClip, rect: r})
 	if n.region != nil {
-		s.regions = append(s.regions, regionHit{path: n.region.path, actions: n.region.actions, rect: r, visible: visible,
-			parent: in.region, standby: n.region.standby})
+		m := n.region
+		s.regions = append(s.regions, regionHit{path: m.path, actions: m.actions, rect: r, visible: visible, parent: in.region,
+			standby: m.standby || m.standalone && !sv.f.dashed, workspace: m.workspace, view: m.view})
 		in.region = len(s.regions) - 1
 	}
 	if n.region != nil || n.face {
@@ -309,7 +319,11 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 		it := &s.items[n.item]
 		s.rects[n.item] = r
 		s.commands = append(s.commands, sv.widget(it, n, r)...)
-		if it.role.interactive() {
+		if n.combo != nil {
+			// Only the field is the control, and only while it offers a choice.
+			r, visible, in.reach = n.combo.fieldIn(r), n.combo.fieldIn(r).Intersect(visible), n.combo.fieldIn(r).Intersect(in.reach)
+		}
+		if it.role.interactive() && (n.combo == nil || n.combo.choices) {
 			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, reachable: !in.reach.Empty(), region: in.region, area: in.area})
 		}
 	}
@@ -373,6 +387,8 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 		label.Min.Y += (r.Dy() - n.textHeight) / 2
 		cmds = append(cmds, command{op: opText, rect: label, color: foreground, lines: n.lines})
 		cmds = append(cmds, s.focusCommands(it, r)...)
+	case roleCombo:
+		cmds = append(cmds, s.comboCommands(it, n.combo, r)...)
 	case roleSizeDebugger:
 		box := r.Inset(s.px(debuggerInset))
 		if box.Empty() {

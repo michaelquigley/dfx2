@@ -17,49 +17,59 @@ var virtualKeys = map[uintptr]platform.Key{
 	vkTab: platform.KeyTab, vkSpace: platform.KeySpace, vkPrior: platform.KeyPageUp, vkNext: platform.KeyPageDown,
 	vkEnd: platform.KeyEnd, vkHome: platform.KeyHome, vkLeft: platform.KeyArrowLeft, vkUp: platform.KeyArrowUp,
 	vkRight: platform.KeyArrowRight, vkDown: platform.KeyArrowDown, vkReturn: platform.KeyEnter,
+	vkEscape: platform.KeyEscape,
 }
 
 // input copies one native message into a core event and returns whether it was
 // handled. It never runs the view: the core only queues the copy. Windows has
 // no implicit grab, so a left press takes native capture to keep a drag routed
 // here outside the window, the same contract GTK provides by itself. Motion is
-// reported only under that capture: idle pointer movement must not request
-// frames, and the cursor over a zone is WM_SETCURSOR's business. A double-click
-// message replaces its second press, so it is delivered as one first.
+// reported only under that capture, or when it changes the hover zone under the
+// pointer: idle pointer movement must not request frames, and the cursor over a
+// zone is WM_SETCURSOR's business. A double-click message replaces its second
+// press, so it is delivered as one first.
 func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 	switch msg {
 	case wmMouseMove:
 		if w.captured {
-			b.pointerEvent(w, platform.PointerMove, 0, lp)
+			b.pointerEvent(w, platform.PointerMove, 0, clientPoint(lp))
+		} else {
+			b.hover(w, clientPoint(lp))
+		}
+		return true
+	case wmMouseLeave:
+		w.leaving = false
+		if !w.captured {
+			b.hoverAway(w)
 		}
 		return true
 	case wmLButtonDown, wmLButtonDblClk:
-		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, lp)
+		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, clientPoint(lp))
 		w.captured = true
 		b.operation(func() { b.api.setCapture(w.hwnd) })
 		b.pressCursor(w, lp)
 		if msg == wmLButtonDblClk {
-			b.pointerEvent(w, platform.DoubleClick, platform.ButtonLeft, lp)
+			b.pointerEvent(w, platform.DoubleClick, platform.ButtonLeft, clientPoint(lp))
 		}
 		return true
 	case wmLButtonUp:
-		b.pointerEvent(w, platform.PointerUp, platform.ButtonLeft, lp)
+		b.pointerEvent(w, platform.PointerUp, platform.ButtonLeft, clientPoint(lp))
 		b.releaseCapture(w)
 		return true
 	case wmRButtonDown, wmRButtonDblClk:
-		b.pointerEvent(w, platform.PointerDown, platform.ButtonRight, lp)
+		b.pointerEvent(w, platform.PointerDown, platform.ButtonRight, clientPoint(lp))
 	case wmRButtonUp:
-		b.pointerEvent(w, platform.PointerUp, platform.ButtonRight, lp)
+		b.pointerEvent(w, platform.PointerUp, platform.ButtonRight, clientPoint(lp))
 	case wmMButtonDown, wmMButtonDblClk:
-		b.pointerEvent(w, platform.PointerDown, platform.ButtonMiddle, lp)
+		b.pointerEvent(w, platform.PointerDown, platform.ButtonMiddle, clientPoint(lp))
 	case wmMButtonUp:
-		b.pointerEvent(w, platform.PointerUp, platform.ButtonMiddle, lp)
+		b.pointerEvent(w, platform.PointerUp, platform.ButtonMiddle, clientPoint(lp))
 	case wmMouseWheel, wmMouseHWheel:
 		// The position is in screen coordinates, and the message goes to the
 		// focused window, or with Windows' inactive scrolling to the one under
 		// the pointer. Either way the UI targets whatever lies at the position.
 		// WM_MOUSEHWHEEL is already positive to the right.
-		p := point{x: int32(int16(lp & 0xffff)), y: int32(int16(lp >> 16 & 0xffff))}
+		p := clientPoint(lp)
 		if b.api.screenToClient(w.hwnd, &p) != nil {
 			return false
 		}
@@ -71,6 +81,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		} else {
 			in.Scroll = notches
 		}
+		w.pointer = w.corePixel(p)
 		b.send(w, in)
 		return true
 	case wmKeyDown, wmKeyUp:
@@ -119,12 +130,17 @@ func (b *Backend) send(w *window, in platform.Input) {
 	b.sink(platform.Event{Kind: platform.InputReceived, Window: w.id, Input: in})
 }
 
-// pointerEvent converts physical client coordinates to logical. They are signed
+// clientPoint is the position in a pointer message. The coordinates are signed
 // 16-bit values: a captured pointer left of or above the window is negative.
-func (b *Backend) pointerEvent(w *window, kind platform.InputKind, button platform.Button, lp uintptr) {
+func clientPoint(lp uintptr) point {
+	return point{x: int32(int16(lp & 0xffff)), y: int32(int16(lp >> 16 & 0xffff))}
+}
+
+// pointerEvent converts physical client coordinates to logical.
+func (b *Backend) pointerEvent(w *window, kind platform.InputKind, button platform.Button, p point) {
 	scale := w.scale()
-	x, y := int16(lp&0xffff), int16(lp>>16&0xffff)
-	b.send(w, platform.Input{Kind: kind, Button: button, X: float64(x) / scale, Y: float64(y) / scale, Modifiers: b.modifiers()})
+	w.pointer = w.corePixel(p)
+	b.send(w, platform.Input{Kind: kind, Button: button, X: float64(p.x) / scale, Y: float64(p.y) / scale, Modifiers: b.modifiers()})
 }
 
 // wheelModifiers takes Control and Shift from the wheel message, which records

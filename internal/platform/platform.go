@@ -88,10 +88,11 @@ type Surface struct {
 }
 
 // InputKind names a normalized input event. Pointer and key values are edges,
-// delivered in native order. Motion is delivered only while the left button is
-// held: the one use of hover, the cursor over a CursorZone, stays in the
-// backend. A wheel event carries the pointer's own position, so targeting it
-// needs no hover tracking either.
+// delivered in native order. Motion is delivered while the left button is held.
+// Otherwise the backend keeps it, showing the cursor of the CursorZone under the
+// pointer, except for one PointerMove when the pointer enters or leaves a zone
+// that asks for Hover. A wheel event carries the pointer's own position, so
+// targeting it needs no hover tracking either.
 type InputKind uint8
 
 const (
@@ -123,7 +124,7 @@ const (
 	ButtonRight
 )
 
-// Key names a key. Tab through Enter are the keys widgets use; a backend
+// Key names a key. Tab through Escape are the keys widgets use; a backend
 // reports them in Input.Key for every drawn window, the keypad's Enter too. The
 // rest exist only as shortcut symbols in Input.Chord, delivered while a window
 // has actions attached. Printable symbols use their ASCII code: uppercase letters, digits
@@ -290,11 +291,14 @@ type Backend interface {
 	// native meaning. It never delivers events.
 	SetActionKeys(ID, bool) error
 	// SetCursorZones replaces a drawn window's cursor zones; an empty list turns
-	// them off. The backend resolves hover against them itself: hover motion is
-	// never reported as input. A left press fixes the cursor under it until the
-	// button is released or ReleaseCapture ends the gesture; zones that arrive
-	// at any other time apply to a stationary pointer at once. The caller does
-	// not modify the slice afterward. It never delivers events.
+	// them off. The backend resolves hover against them itself, and reports a
+	// PointerMove only when the zone with Hover under the pointer changes: to
+	// another, to none, or to PointerAway outside the window. A left press fixes
+	// the cursor under it until the button is released or ReleaseCapture ends
+	// the gesture; zones that arrive at any other time apply to a stationary
+	// pointer at once. The caller does not modify the slice afterward. The one
+	// event it may deliver is that PointerMove, for zones that arrive under a
+	// pointer the core last heard of elsewhere.
 	SetCursorZones(ID, []CursorZone) error
 	// ReleaseCapture ends the window's native pointer capture, if it holds one,
 	// because the gesture ended without a button-up edge. It reports no

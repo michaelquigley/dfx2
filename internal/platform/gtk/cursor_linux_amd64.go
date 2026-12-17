@@ -1,15 +1,10 @@
 package gtk
 
-import (
-	"image"
-	"math"
-
-	"github.com/michaelquigley/dfx2/internal/platform"
-)
+import "github.com/michaelquigley/dfx2/internal/platform"
 
 // Cursor zones. The backend resolves hover itself, so moving the pointer over a
-// window never queues input or requests a frame. Everything here runs on the
-// UI thread.
+// window queues no input and requests no frame, except on entering or leaving a
+// zone that asks for hover. Everything here runs on the UI thread.
 
 // cursorNames are GDK's CSS cursor names; the default shape is no cursor of
 // our own, so the area inherits the toplevel's.
@@ -18,9 +13,9 @@ var cursorNames = map[platform.Cursor]string{
 	platform.CursorResizeVertical:   "ns-resize",
 }
 
-// SetCursorZones replaces a drawn window's zones. Hover motion is reported to
-// the backend only while there are some, so a window that never has any keeps
-// its event mask and idle behavior.
+// SetCursorZones replaces a drawn window's zones. GDK reports hover to the
+// backend only while there are some, so a window that never has any keeps its
+// event mask and idle behavior.
 func (b *Backend) SetCursorZones(id platform.ID, zones []platform.CursorZone) error {
 	b.mu.Lock()
 	w := b.windows[id]
@@ -35,28 +30,58 @@ func (b *Backend) SetCursorZones(id platform.ID, zones []platform.CursorZone) er
 	}
 	if !w.cursorHeld {
 		b.refreshCursor(w)
+		b.refreshHover(id, w)
 	}
 	return nil
 }
 
-// trackHover adds or removes plain pointer motion in the area's live event
-// mask. gtk_widget_add_events can only add, and does this same call itself.
+// trackHover adds or removes plain pointer motion, and the pointer's comings and
+// goings, in the area's live event mask. gtk_widget_add_events can only add, and
+// does this same call itself.
 func (b *Backend) trackHover(w *window, on bool) {
 	gdk := n.widgetWindow(w.area)
 	if gdk == 0 {
 		return
 	}
-	events := n.windowEvents(gdk) &^ gdkPointerMotion
+	events := n.windowEvents(gdk) &^ gdkHoverMask
 	if on {
-		events |= gdkPointerMotion
+		events |= gdkHoverMask
 	}
 	n.windowSetEvents(gdk, events)
 }
 
 // cursorAt looks a logical position up in the zones.
 func (w *window) cursorAt(x, y float64) platform.Cursor {
-	scale := w.reported.Scale
-	return platform.CursorAt(w.zones, image.Pt(int(math.Floor(x*scale)), int(math.Floor(y*scale))))
+	return platform.CursorAt(w.zones, platform.Pixel(x, y, w.reported.Scale))
+}
+
+// hover reports an unpressed pointer's logical position to the core, only when
+// that changes the hover zone it is over.
+func (b *Backend) hover(id platform.ID, w *window, x, y float64) {
+	p := platform.Pixel(x, y, w.reported.Scale)
+	if platform.HoverChanged(w.zones, w.pointer, p) {
+		w.pointer = p
+		b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: platform.PointerMove, X: x, Y: y}})
+	}
+}
+
+// refreshHover finds the pointer for hover zones that have just arrived or
+// moved. Unlike refreshCursor it must know whether the pointer is over the area
+// at all: Wayland goes on answering a position query after the pointer has left.
+func (b *Backend) refreshHover(id platform.ID, w *window) {
+	gdk := n.widgetWindow(w.area)
+	if gdk == 0 || !platform.HasHover(w.zones) {
+		return
+	}
+	x, y := platform.PointerAway, platform.PointerAway
+	if seat := n.defaultSeat(n.displayDefault()); seat != 0 {
+		if pointer := n.seatPointer(seat); pointer != 0 {
+			if n.windowAtPointer(pointer, &x, &y) != gdk {
+				x, y = platform.PointerAway, platform.PointerAway
+			}
+		}
+	}
+	b.hover(id, w, x, y)
 }
 
 // refreshCursor applies the zones to wherever the pointer is now, without

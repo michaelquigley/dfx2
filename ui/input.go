@@ -7,10 +7,10 @@ import (
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
 
-// control is one fader's, checkbox's, button's or tree's retained state.
+// control is one fader's, checkbox's, button's, tree's or combo's retained state.
 // value is what the last evaluation returned, and is the base of the next edit,
 // so an edit never builds on a snapshot the user no longer sees. A checkbox
-// holds 1 when checked; a button or a tree holds no value.
+// holds 1 when checked; a button, a tree or a combo holds no value.
 type control struct {
 	role          role
 	value         float64
@@ -100,6 +100,9 @@ func (c *content) forget(path string) {
 	if c.spaceHeld == path {
 		c.spaceHeld = ""
 	}
+	if c.drop != nil && c.drop.path == path {
+		c.drop = nil
+	}
 }
 
 // cancelGesture clears pressed state without manufacturing an edit. Edits
@@ -133,13 +136,23 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 			return i
 		}
 		if c.invoked {
-			return i + 1 // the view sees a handler's result or a tree's change before later input
+			return i + 1 // the view sees a handler's result, a tree's change, or a combo's list or choice before later input
 		}
 	}
 	return len(events)
 }
 
 func (c *content) apply(in platform.Input) bool {
+	switch in.Kind {
+	case platform.PointerDown, platform.PointerUp, platform.PointerMove, platform.DoubleClick, platform.Wheel:
+		c.pointer = [2]float64{in.X, in.Y}
+	}
+	if c.drop != nil {
+		if h := c.hitOf(c.drop.path); h == nil || !c.departing(h) {
+			return c.dropInput(in)
+		}
+		c.closeDrop() // with the view it belongs to; this event goes on as usual
+	}
 	switch in.Kind {
 	case platform.PointerDown:
 		// What is pressed must not move before its release, and the wheel
@@ -171,16 +184,35 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.FocusGained:
 		c.active = true
 	case platform.FocusLost:
-		// Key releases now go elsewhere, so the Space hold is tracked only
-		// during continuous window focus.
-		c.active, c.spaceDown, c.hold = false, false, nil
-		c.cancelGesture()
+		c.lostFocus()
 	case platform.CaptureLost:
 		c.cancelGesture()
 	case platform.Wheel:
 		return c.wheel(in)
 	}
 	return true
+}
+
+// lostFocus ends what depends on native focus. Key releases now go elsewhere, so
+// the Space hold is tracked only during continuous window focus.
+func (c *content) lostFocus() {
+	c.active, c.spaceDown, c.hold = false, false, nil
+	c.cancelGesture()
+}
+
+// wheelMovement is the axis a wheel event moves along and how many notches toward
+// the content's end, which is down or right. It reports false for none.
+func wheelMovement(in platform.Input) (axis, float64, bool) {
+	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+	switch {
+	case !finite(in.Scroll) || !finite(in.ScrollX) || in.Scroll == 0 && in.ScrollX == 0:
+		return axisY, 0, false
+	case math.Abs(in.ScrollX) > math.Abs(in.Scroll):
+		return axisX, in.ScrollX, true
+	case in.Modifiers&platform.ModShift != 0:
+		return axisX, -in.Scroll, true
+	}
+	return axisY, -in.Scroll, true
 }
 
 // wheelStep is one wheel notch's movement, in the fader's normalized position.
@@ -210,18 +242,12 @@ func (c *content) wheel(in platform.Input) bool {
 		c.deferredWheel = nil
 		return true
 	}
-	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
-	if c.capture != "" || !finite(in.Scroll) || !finite(in.ScrollX) || in.Scroll == 0 && in.ScrollX == 0 {
+	towards, notches, ok := wheelMovement(in)
+	if c.capture != "" || !ok {
 		return true
 	}
 	if c.hold != nil && math.Hypot(in.X-c.hold.x, in.Y-c.hold.y) > wheelHoldReach {
 		c.hold = nil
-	}
-	towards, notches := axisY, -in.Scroll // toward the content's end
-	if math.Abs(in.ScrollX) > math.Abs(in.Scroll) {
-		towards, notches = axisX, in.ScrollX
-	} else if in.Modifiers&platform.ModShift != 0 {
-		towards = axisX
 	}
 	h := c.hitAt(in.X, in.Y)
 	if towards == axisX || c.hold != nil || h == nil || h.role != roleFader {
@@ -256,7 +282,8 @@ func nudge(ctl *control, delta float64) bool {
 // visible thumb starts its drag; the rest of a fader is like empty space. A press
 // on a tree's row acts at once, so it waits, keeping the row it hit, while an
 // earlier edit or activation awaits the view, which may be about to change the
-// selection or the nodes. No other press edits or is ever deferred.
+// selection or the nodes. No other press edits or is ever deferred. A press on a
+// combo's field opens its list.
 // A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
@@ -295,6 +322,11 @@ func (c *content) press(in platform.Input) bool {
 		if r := c.regionAt(in.X, in.Y); r >= 0 {
 			c.focus, c.regionFocus = "", c.regions[r].path
 		}
+		return true
+	}
+	if h.role == roleCombo {
+		c.focus, c.regionFocus = h.path, ""
+		c.openDrop(h.path)
 		return true
 	}
 	if h.role == roleFader {
@@ -400,8 +432,10 @@ func (c *content) keyDown(in platform.Input) bool {
 		c.spaceDown = true
 		ctl, shown := c.keyboardControl(c.focus)
 		switch {
-		case ctl == nil || ctl.role == roleFader || ctl.role == roleTree:
+		case ctl == nil || ctl.role == roleFader || ctl.role == roleTree || ctl.role == roleCombo && in.Modifiers != 0:
 			return c.shortcut(in)
+		case ctl.role == roleCombo:
+			c.comboKey(in, shown, !repeat && !in.Repeat)
 		case c.capture != "":
 		case !shown:
 			c.reveal, c.spent = c.focus, in.Key
@@ -415,6 +449,10 @@ func (c *content) keyDown(in platform.Input) bool {
 		if used, done := c.treeKey(in, shown); used {
 			return done
 		}
+	}
+	if ctl != nil && ctl.role == roleCombo && in.Key == platform.KeyEnter && in.Modifiers == 0 {
+		c.comboKey(in, shown, !in.Repeat)
+		return true
 	}
 	if ctl == nil || ctl.role != roleFader {
 		return c.shortcut(in)
@@ -473,7 +511,7 @@ func (c *content) keyUp(in platform.Input) bool {
 
 // interactive reports whether a role takes pointer and keyboard input.
 func (r role) interactive() bool {
-	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree
+	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree || r == roleCombo
 }
 
 // Eligibility comes from the completed layout, shared by all control roles. The
@@ -483,14 +521,23 @@ func (h *hit) shows() bool   { return h.role.interactive() && !h.visible.Empty()
 func (h *hit) reaches() bool { return h.role.interactive() && h.reachable }
 
 // keyboardControl returns the control at path if the keyboard reaches it, and
-// whether any of it shows.
+// whether any of it shows. Keys pass over a workspace's view once it has been
+// switched away from.
 func (c *content) keyboardControl(path string) (ctl *control, shown bool) {
-	for i := range c.hits {
-		if h := &c.hits[i]; h.path == path && h.reaches() {
-			return c.controls[path], h.shows()
-		}
+	if h := c.hitOf(path); h != nil && h.reaches() && !c.departing(h) {
+		return c.controls[path], h.shows()
 	}
 	return nil, false
+}
+
+// hitOf finds a control of the last completed layout by identity.
+func (c *content) hitOf(path string) *hit {
+	for i := range c.hits {
+		if c.hits[i].path == path {
+			return &c.hits[i]
+		}
+	}
+	return nil
 }
 
 // traverse moves focus through the controls in recorded order, wrapping. With
@@ -540,12 +587,7 @@ func (c *content) captured() *hit {
 	if c.capture == "" {
 		return nil
 	}
-	for i := range c.hits {
-		if c.hits[i].path == c.capture {
-			return &c.hits[i]
-		}
-	}
-	return nil
+	return c.hitOf(c.capture)
 }
 
 func (c *content) hitAt(x, y float64) *hit {
@@ -564,7 +606,7 @@ func (c *content) pointIn(x, y float64, r image.Rectangle) bool {
 }
 
 func (c *content) pixel(x, y float64) image.Point {
-	return image.Pt(int(math.Floor(x*c.hitScale)), int(math.Floor(y*c.hitScale)))
+	return platform.Pixel(x, y, c.hitScale)
 }
 
 // dragValue moves the grabbed value by the pointer's travel since the press,

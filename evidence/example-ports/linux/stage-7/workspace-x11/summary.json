@@ -1,0 +1,609 @@
+{
+  "gdk_backend": "x11",
+  "checks": [
+    {
+      "check": "the client is 800 by 600",
+      "ok": true,
+      "size": [
+        800,
+        600
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+1 reselects Editor without a word",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Viewer starts at 100%",
+      "ok": true,
+      "saw": {
+        "side": 50
+      },
+      "want": {
+        "side": 50
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Settings starts with Dark mode on and some volume",
+      "ok": true,
+      "fill": 60,
+      "run": "workspace"
+    },
+    {
+      "check": "with no click, the shortcuts go round",
+      "ok": true,
+      "stdout": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'editor'"
+      ],
+      "want": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'editor'"
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "line numbers are on",
+      "ok": true,
+      "saw": {
+        "checked": true
+      },
+      "want": {
+        "checked": true
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the zoom list shows eight rows and a bar",
+      "ok": true,
+      "saw": {
+        "thumb": true
+      },
+      "want": {
+        "thumb": true
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "its rows are 22 high",
+      "ok": true,
+      "list": [
+        132,
+        310
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "it opens on the current choice",
+      "ok": true,
+      "highlight": [
+        177,
+        199
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "150% sizes the boxes",
+      "ok": true,
+      "saw": {
+        "side": 75,
+        "list": null
+      },
+      "want": {
+        "side": 75,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Dark mode is off and the volume is up",
+      "ok": true,
+      "fill": 74,
+      "run": "workspace"
+    },
+    {
+      "check": "by selector, Editor kept its line numbers",
+      "ok": true,
+      "saw": {
+        "checked": true
+      },
+      "want": {
+        "checked": true
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Viewer kept its zoom",
+      "ok": true,
+      "saw": {
+        "side": 75
+      },
+      "want": {
+        "side": 75
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Settings kept both values",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "fill": 74
+      },
+      "want": {
+        "checked": false,
+        "fill": 74
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "each choice in the selector is one switch",
+      "ok": true,
+      "stdout": [
+        "switched from 'settings' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "want": [
+        "switched from 'settings' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "choosing the view that shows is none",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+2 then Ctrl+R, with no click, resets Viewer",
+      "ok": true,
+      "saw": {
+        "side": 50
+      },
+      "want": {
+        "side": 50
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "and not Editor",
+      "ok": true,
+      "saw": {
+        "checked": true
+      },
+      "want": {
+        "checked": true
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "nor Settings",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "fill": 74
+      },
+      "want": {
+        "checked": false,
+        "fill": 74
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the wheel scrolls the list and keeps it open",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "list": [
+          132,
+          310
+        ]
+      },
+      "want": {
+        "side": 50,
+        "list": [
+          132,
+          310
+        ]
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the last row is 300%",
+      "ok": true,
+      "saw": {
+        "side": 150,
+        "list": null
+      },
+      "want": {
+        "side": 150,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "a held Enter opens the list once, at the last row",
+      "ok": true,
+      "list": [
+        132,
+        310
+      ],
+      "highlight": [
+        287,
+        309
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Up moves the highlight two rows",
+      "ok": true,
+      "highlight": [
+        243,
+        265
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Escape keeps 300%",
+      "ok": true,
+      "saw": {
+        "side": 150,
+        "list": null
+      },
+      "want": {
+        "side": 150,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Space opens it, and Home and Enter choose 50%",
+      "ok": true,
+      "saw": {
+        "side": 25,
+        "list": null
+      },
+      "want": {
+        "side": 25,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Tab closes it without a choice",
+      "ok": true,
+      "saw": {
+        "side": 25,
+        "list": null
+      },
+      "want": {
+        "side": 25,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "none of that switches views",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "the list opens on 100%",
+      "ok": true,
+      "saw": {
+        "mark": 2,
+        "highlight": 2,
+        "hover": null
+      },
+      "want": {
+        "mark": 2,
+        "highlight": 2,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "100% selected, 125% highlighted and 150% hovered all show",
+      "ok": true,
+      "saw": {
+        "mark": 2,
+        "highlight": 3,
+        "hover": 4
+      },
+      "want": {
+        "mark": 2,
+        "highlight": 3,
+        "hover": 4
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "and the boxes keep 100%",
+      "ok": true,
+      "saw": {
+        "side": 50
+      },
+      "want": {
+        "side": 50
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Enter chooses 125%, not the hovered 150%",
+      "ok": true,
+      "saw": {
+        "side": 63,
+        "list": null
+      },
+      "want": {
+        "side": 63,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "reopened, 125% is selected",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "hover on the highlight shows both",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 3
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 3
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the scrollbar lights no row",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "back on a row",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "leaving the window clears it",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "entering straight onto a row lights it",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 6
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 6
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "after a notch the row now under the pointer is lit",
+      "ok": true,
+      "hover": [
+        265,
+        287
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "after a notch the row now under the pointer is lit",
+      "ok": true,
+      "hover": [
+        265,
+        287
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Home scrolls back under the pointer",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 0,
+        "hover": 6
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 0,
+        "hover": 6
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "a click chooses the hovered row, 175%",
+      "ok": true,
+      "saw": {
+        "side": 88,
+        "list": null
+      },
+      "want": {
+        "side": 88,
+        "list": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "hovering and choosing switch no view",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+2 behind the open selector does nothing",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Settings and the list stay",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "fill": 74
+      },
+      "want": {
+        "checked": false,
+        "fill": 74
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the list is open",
+      "ok": true,
+      "list": [
+        60,
+        128
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "a click on Reset only closes the list",
+      "ok": true,
+      "saw": {
+        "list": null,
+        "checked": false,
+        "fill": 74
+      },
+      "want": {
+        "list": null,
+        "checked": false,
+        "fill": 74
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the next one resets",
+      "ok": true,
+      "saw": {
+        "list": null,
+        "checked": true,
+        "fill": 60
+      },
+      "want": {
+        "list": null,
+        "checked": true,
+        "fill": 60
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "still no switch",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "in a small window the list fits and scrolls",
+      "ok": true,
+      "list": [
+        0,
+        100
+      ],
+      "size": [
+        420,
+        223
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "motion within a row draws nothing, and costs nothing with the list closed",
+      "ok": true,
+      "ticks": 13,
+      "closed": 3,
+      "across_rows": 69,
+      "run": "workspace"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "workspace"
+    },
+    {
+      "check": "closing the window exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "close"
+    }
+  ],
+  "passed": true
+}

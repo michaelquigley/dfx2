@@ -564,8 +564,8 @@ func TestShortcutsDefaultToTheFirstDashsCenter(t *testing.T) {
 		}
 	}
 	outlined := func(path string) bool {
-		at := d.c.routedRegion(d.c.hits, d.c.regions)
-		return at >= 0 && d.c.regions[at].path == path
+		route := d.c.route(d.c.hits, d.c.regions)
+		return len(route) > 0 && d.c.regions[route[0]].path == path
 	}
 	center := []string{"center Ctrl+A", "center Ctrl+B", "center Ctrl+D", "wrap Ctrl+W", "window Ctrl+Q"}
 	click := func(path string) {

@@ -72,6 +72,9 @@ type native struct {
 	defaultSeat     func(uintptr) uintptr
 	seatPointer     func(uintptr) uintptr
 	devicePosition  func(window, device uintptr, x, y *int32, mask uintptr) uintptr
+	// The GDK window under the pointer, or null if it is not one of ours, and
+	// the position in it.
+	windowAtPointer func(device uintptr, x, y *float64) uintptr
 
 	imageSurfaceCreate func(int32, int32, int32) uintptr
 	imageSurfaceData   func(uintptr) unsafe.Pointer
@@ -136,7 +139,8 @@ func load() error {
 				"gdk_window_get_events": &n.windowEvents, "gdk_window_set_events": &n.windowSetEvents,
 				"gdk_cursor_new_from_name": &n.cursorNew, "gdk_window_set_cursor": &n.windowSetCursor,
 				"gdk_display_get_default_seat": &n.defaultSeat, "gdk_seat_get_pointer": &n.seatPointer,
-				"gdk_window_get_device_position": &n.devicePosition,
+				"gdk_window_get_device_position":           &n.devicePosition,
+				"gdk_device_get_window_at_position_double": &n.windowAtPointer,
 			}},
 			{"libcairo.so.2", map[string]any{
 				"cairo_image_surface_create": &n.imageSurfaceCreate, "cairo_image_surface_get_data": &n.imageSurfaceData,

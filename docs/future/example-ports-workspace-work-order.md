@@ -1,6 +1,6 @@
 # Example ports stage 7 — named view switching
 
-**Stage 7.1 passed [Mercurius review](#review-evidence-and-handoff) on 2026-12-16 (`ready_to_build`, round 5).** This first increment of [stage 7 workspace](example-ports-extended.md#stage-7-workspace) covers the [twelve decisions](example-ports-extended.md#decision-1-workspace-ownership) and [proposed details](#draft-details-for-review). Implementation awaits Michael's go-ahead.
+**Stage 7.1 passed [Mercurius review](#review-evidence-and-handoff) on 2026-12-16 (`ready_to_build`, round 5).** This first increment of [stage 7 workspace](example-ports-extended.md#stage-7-workspace) covers the [twelve decisions](example-ports-extended.md#decision-1-workspace-ownership) and [proposed details](#draft-details-for-review). It is built; the [stage 7 record](../../evidence/example-ports/stage-7.md) holds the results and what is pending.
 
 ## Outcome and scope
 
@@ -12,7 +12,7 @@ Build in this order once authorized.
 2. `Workspace` and `Frame.Workspace`, including focus and local shortcuts.
 3. `examples/dfx2_example_workspace` and the integrated audition.
 
-Keep text entry, type-to-search, horizontal sliders, application drawing and menus for later increments. Leave out a public popup API, hover tracking, per-item customization, removing or enumerating views, and per-view focus history. Keep the existing Win32 input-order and XWayland first-notch limits separate.
+Keep text entry, type-to-search, horizontal sliders, application drawing and menus for later increments. Leave out a public popup API, hover tracking beyond open combo rows, per-item customization, removing or enumerating views, and per-view focus history. Keep the existing Win32 input-order and XWayland first-notch limits separate.
 
 Read [AGENTS.md](../../AGENTS.md), the latest journal, [current UI behavior](../current/ui.md) and [runtime](../current/runtime.md). Follow `../dfx` at `92848de`, especially `controls.go`, `workspace.go` and `examples/dfx_example_workspace/main.go`. For a workspace inside a dash and restoring a saved ID, see `../baab/studio/shell.go` and `shellExtension.go` at `b48e769`. Keep production builds cgo-free, native callbacks fixed process-wide and platform packages independent of `ui`.
 
@@ -104,7 +104,11 @@ Use the existing button's single-line height, control colors and focus ring. The
 
 Place the list from the laid-out field. Align it below the field unless it will not fit there and there is more room above. Give it at least the field width, growing to fit longer labels within the window. Constrain it to the client area. Use 22-unit rows, at most eight visible at once, and the existing vertical scrolling and scrollbar behavior when fewer rows fit than the list contains. Show the highlighted row on opening.
 
-Draw the list last, above the region outline, within the same rendered window. It can cross the edges of the containing dash panel or scroll area without displacing siblings. Use the same final geometry for drawing and input, giving the popup first refusal over anything it covers. Keep this private to the combo. Idle pointer movement continues to request no frames.
+Draw the list last, above the region outline, within the same rendered window. It can cross the edges of the containing dash panel or scroll area without displacing siblings. Use the same final geometry for drawing and input, giving the popup first refusal over anything it covers. Keep this private to the combo.
+
+**After the Linux hands-on, 2026-12-17.** Mark the committed item while it is visible. Keep the keyboard highlight for the row Enter or Space would choose. Give the row a click would choose a separate, subtle hover highlight. Hover alone changes neither selection nor keyboard position. Use the same row bounds as a press. Clear hover off the rows, including over the scrollbar and outside the window. When the list scrolls under a stationary pointer, update the highlight to match the new row beneath it.
+
+On GTK and Win32, request a frame for unpressed pointer motion only when the hovered row changes, including entry and exit. Keep this private to the window with the open list. Preserve ordinary idle behavior, scrollbar drags and dash cursor handling.
 
 Check the field's visible hit area after layout, before drawing the popup. Partial clipping keeps the list open. If the hit area is empty, cancel without an edit and release the dropdown's input ownership in that frame, even if the view still records the combo. Restoring space leaves it closed.
 
@@ -181,6 +185,7 @@ Use the existing frame and backend tests. Check frame boundaries and callback co
 - **Combo value.** Empty and invalid choices, duplicate labels by index, unchanged choice, changed list while open, and a fresh equal slice. Highlight alone yields no edit. A commit reports the changed index once.
 - **Pending selection.** Start with `current = -1` and items Headphones, Speakers. Queue a click on Speakers, then reverse the same slice before the view calls `Frame.Combo`. Verify it returns `(-1, false)` and the next frame has no pending edit. With the original order unchanged, the same click returns `(1, true)` once.
 - **Input.** Cover keyboard and pointer selection, Tab in both directions, cancellation on Escape and focus loss, outside click over a button, suppressed shortcuts, and wheel isolation over a fader. Check that a closed combo in a scrolling parent leaves the parent its wheel.
+- **Hover.** With one item selected, move the keyboard highlight to a second and hover a third. Verify no edit until Enter chooses the second or a click chooses the third. Check hover after scrolling and leaving the rows. Verify that motion within one row or with the list closed requests no extra frames.
 - **Held keys.** Test Enter and Space separately. Open by click, highlight a different item and hold the key to commit. Deliver repeats after the commit frame. Verify one edit and a closed list. Release and press again to reopen. Further repeats must leave the list open without committing.
   - Focus a closed combo and scroll it out of sight. Hold Enter. Verify that the field returns to view and the list stays closed through repeats. Release Enter and press it again to open the list.
 - **Opening and scrolling.** Put an eleven-item combo in a scrollable parent with room for both to scroll down. Deliver the opening click and a downward wheel event over the future list in one batch. Verify the opening frame leaves the wheel queued. The next frame scrolls only the dropdown.
@@ -214,7 +219,7 @@ Launch the built example. On Linux you can also run `CGO_ENABLED=0 go run ./exam
 1. Toggle line numbers. Use `Ctrl+2`, choose 300% zoom, then use `Ctrl+3` and change Dark mode and volume. Revisit all three views with the selector. Each remembers its values.
 2. Switch to Viewer by shortcut and press `Ctrl+R` without clicking. Verify 100% zoom. Choose Settings with the selector and press `Ctrl+R`. Verify its defaults and that Editor still shows line numbers.
 3. Tab to a combo. Try Enter and Space, arrows, Home and End. Check the highlight, scrolling, commit, Escape and Tab away. Switch windows with the list open and check that it closes without a change.
-4. Check that the dropdown is easy to read, stays inside the resized window and covers the content behind it. Try the zoom scrollbar and wheel. Click outside over a control and check that it takes another click to operate it.
+4. Check that the dropdown is easy to read, stays inside the resized window and covers the content behind it. In Zoom, start at 100%, press Down and hover 150%. You should be able to distinguish all three rows. Enter should choose 125%. Reopen and try the scrollbar and wheel. Click outside over a control and check that it takes another click to operate it.
 5. Leave the window idle, then quit with `Ctrl+Q`. Check ordinary window close on another run.
 
 ## Review, evidence and handoff

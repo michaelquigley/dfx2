@@ -342,7 +342,12 @@ func (c *content) emitScroll(s *scene, sv *solver, n *node, r image.Rectangle, i
 		c.emit(s, sv, body, inner)
 	}
 	s.commands = append(s.commands, command{op: opUnclip})
+	s.commands = append(s.commands, c.barCommands(sv, &h)...)
+}
 
+// barCommands draws the thumbs of an area's bars.
+func (c *content) barCommands(sv *solver, h *scrollHit) []command {
+	var cmds []command
 	inset := sv.px((scrollLane - scrollThumb) / 2)
 	for i, bar := range h.bars {
 		thumb := bar.thumb
@@ -355,15 +360,20 @@ func (c *content) emitScroll(s *scene, sv *solver, n *node, r image.Rectangle, i
 			thumb.Min.X, thumb.Max.X = thumb.Min.X+inset, thumb.Max.X-inset
 		}
 		color := scrollColor
-		if c.bar != nil && c.bar.path == a.path && c.bar.axis == axis(i) {
+		if c.bar != nil && c.bar.path == h.path && c.bar.axis == axis(i) {
 			color = buttonPressed
 		}
-		s.commands = append(s.commands, command{op: opRound, rect: thumb, w: float32(scrollRadius * sv.scale), color: color})
+		cmds = append(cmds, command{op: opRound, rect: thumb, w: float32(scrollRadius * sv.scale), color: color})
 	}
+	return cmds
 }
 
-// scrollArea finds an area of the last completed layout by identity.
+// scrollArea finds an area of the last completed layout by identity, the open
+// list's among them.
 func (c *content) scrollArea(path string) *scrollHit {
+	if c.drop != nil && c.drop.path == path {
+		return &c.drop.area
+	}
 	for i := range c.scrolls {
 		if c.scrolls[i].path == path {
 			return &c.scrolls[i]
@@ -414,26 +424,32 @@ func along(i axis, in platform.Input) float64 {
 // stays where it is.
 func (c *content) pressBar(in platform.Input) bool {
 	for n := len(c.scrolls) - 1; n >= 0; n-- { // innermost first
-		h := &c.scrolls[n]
-		for i := range h.bars {
-			bar, i := &h.bars[i], axis(i)
-			if !c.pointIn(in.X, in.Y, bar.visible) {
-				continue
-			}
-			at, _ := c.scrolled(h, i)
-			if c.pointIn(in.X, in.Y, bar.thumb) {
-				press := along(i, in)
-				c.capture = h.path
-				c.bar = &barDrag{path: h.path, axis: i, press: press, last: press, anchor: at}
-				return true
-			}
-			page := scrollPage * float64(h.view[i]) / c.hitScale
-			if start := bar.thumb.Min; i == axisX && in.X*c.hitScale < float64(start.X) || i == axisY && in.Y*c.hitScale < float64(start.Y) {
-				page = -page
-			}
-			c.scrollTo(h, i, at+page)
+		if c.pressAreaBar(&c.scrolls[n], in) {
 			return true
 		}
+	}
+	return false
+}
+
+func (c *content) pressAreaBar(h *scrollHit, in platform.Input) bool {
+	for i := range h.bars {
+		bar, i := &h.bars[i], axis(i)
+		if !c.pointIn(in.X, in.Y, bar.visible) {
+			continue
+		}
+		at, _ := c.scrolled(h, i)
+		if c.pointIn(in.X, in.Y, bar.thumb) {
+			press := along(i, in)
+			c.capture = h.path
+			c.bar = &barDrag{path: h.path, axis: i, press: press, last: press, anchor: at}
+			return true
+		}
+		page := scrollPage * float64(h.view[i]) / c.hitScale
+		if start := bar.thumb.Min; i == axisX && in.X*c.hitScale < float64(start.X) || i == axisY && in.Y*c.hitScale < float64(start.Y) {
+			page = -page
+		}
+		c.scrollTo(h, i, at+page)
+		return true
 	}
 	return false
 }
@@ -498,9 +514,14 @@ func (c *content) scrollWheel(in platform.Input, i axis, notches float64) {
 		return
 	}
 	h := &c.scrolls[at]
-	step := min(scrollNotch, float64(h.view[i])/c.hitScale*2/3)
-	from, _ := c.scrolled(h, i)
-	if c.scrollTo(h, i, from+notches*step) && c.hold == nil {
+	if c.scrollNotches(h, i, notches) && c.hold == nil {
 		c.hold = &wheelHold{path: h.path, x: in.X, y: in.Y}
 	}
+}
+
+// scrollNotches moves an area by wheel notches and reports whether it moved.
+func (c *content) scrollNotches(h *scrollHit, i axis, notches float64) bool {
+	step := min(scrollNotch, float64(h.view[i])/c.hitScale*2/3)
+	from, _ := c.scrolled(h, i)
+	return c.scrollTo(h, i, from+notches*step)
 }

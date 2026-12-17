@@ -18,7 +18,7 @@ func (f *systemModel) inputs() (out []platform.Input) {
 }
 
 // lparam packs client coordinates as WM_MOUSEMOVE does, in two signed shorts.
-func lparam(x, y int16) uintptr { return uintptr(uint16(x)) | uintptr(uint16(y))<<16 }
+func lparam[T int | int16](x, y T) uintptr { return uintptr(uint16(x)) | uintptr(uint16(y))<<16 }
 
 func TestPointerEventsCopyLogicalCoordinatesAndTakeCapture(t *testing.T) {
 	f := model(t)
@@ -229,7 +229,7 @@ func TestKeysWidgetsUseAreDeliveredAndOthersAreLeftAlone(t *testing.T) {
 	f.keysDown = nil
 	for virtual, key := range map[uintptr]platform.Key{vkSpace: platform.KeySpace, vkUp: platform.KeyArrowUp, vkDown: platform.KeyArrowDown,
 		vkLeft: platform.KeyArrowLeft, vkRight: platform.KeyArrowRight, vkPrior: platform.KeyPageUp, vkNext: platform.KeyPageDown, vkHome: platform.KeyHome, vkEnd: platform.KeyEnd,
-		vkReturn: platform.KeyEnter} {
+		vkReturn: platform.KeyEnter, vkEscape: platform.KeyEscape} {
 		f.events = nil
 		windowMessage(&f.api, w.hwnd, wmKeyDown, virtual, 0)
 		windowMessage(&f.api, w.hwnd, wmKeyUp, virtual, 0)

@@ -1,0 +1,366 @@
+#!/usr/bin/env python3
+"""Example ports stage 7.1: drive dfx2_example_workspace with real compositor
+input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
+provides (--exec).
+
+The example has no hooks. Its switch lines on stdout say which IDs changed; the
+compositor's pixels say what each view shows.
+
+    python3 controls_drive.py BINARY --out DIR --no-text --exec \\
+        python3 workspace_drive.py BINARY --out DIR [--gdk-backend x11]
+"""
+import argparse
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("actions_drive", HERE / "actions_drive.py")
+base = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(base)
+base.TITLE = TITLE = "Workspace"
+base.EV.update(esc=1, one=2, two=3, three=4, enter=28, up=103, down=108, home=102, end=107)
+Failure, Shell, PRESSED, RELEASED = base.Failure, base.Shell, base.PRESSED, base.RELEASED
+BACKGROUND, ACCENT = base.drive.BACKGROUND, base.ACCENT
+FACE = (62, 63, 67)        # ui's buttonFace: a field or a button
+HIGHLIGHT = (47, 77, 110)  # ui's dropHighlight, the keyboard's row
+HOVER = (72, 72, 76)       # ui's dropHover, the pointer's row
+BOTH = (69, 95, 124)       # ui's dropBoth, when they are one
+BORDER = (111, 111, 112)   # ui's dropBorder
+LINE = (52, 90, 131)       # ui's debuggerLine
+THUMB = (81, 81, 84)       # ui's scrollColor
+LEFT, ROW = 28, 22         # the root's and the workspace's padding; a list's row
+SWITCH = "switched from '{}' to '{}'".format
+
+
+class Workspace(base.Example):
+    backend = "wayland"
+
+    def look(self, name=None):
+        """Measure a screenshot, in client coordinates."""
+        time.sleep(0.3)
+        path = self.out / (f"workspace-{name}.png" if name else "workspace-last.png")
+        frame = self.frame()
+        self.shell.screenshot(path, frame)
+        img = Image.open(path).convert("RGB")
+        px = img.load()
+        ys = [y for y in range(img.height) if px[img.width - 8, y] == BACKGROUND]  # beside the workspace
+        xs = [x for x in range(img.width) if px[x, max(ys) - 4] == BACKGROUND]
+        x0, y0, x1, y1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        img = img.crop((x0, y0, x1, y1))
+        px = img.load()
+
+        def runs(x, color, least):
+            colors = color if isinstance(color, set) else {color}
+            out, start = [], None
+            for y in range(img.height + 1):
+                same = y < img.height and px[x, y] in colors
+                if same and start is None:
+                    start = y
+                elif not same and start is not None:
+                    if y - start >= least:
+                        out.append((start, y))
+                    start = None
+            return out
+
+        border = runs(LEFT, BORDER, 2 * ROW)
+        # The selection's bar is at the list's left edge, inset in its row.
+        marks = [r for r in runs(LEFT + 2, ACCENT, ROW // 2) if border and border[0][0] <= r[0] and r[1] <= border[0][1]]
+        boxes = [x for x in range(img.width) if sum(px[x, y] == LINE for y in range(img.height)) > 8]
+        filled = sum(px[x, y] == ACCENT for x in range(LEFT + 5, LEFT + 17) for y in range(60, min(130, img.height)))
+        self.seen = dict(
+            frame=frame, origin=(x0, y0), img=img, size=img.size,
+            fields=[r for r in runs(LEFT + 4, FACE, 18)],
+            list=border[0] if border else None,
+            highlight=(runs(LEFT + 4, {HIGHLIGHT, BOTH}, ROW // 2) or [None])[0],
+            hover=(runs(LEFT + 4, {HOVER, BOTH}, ROW // 2) or [None])[0],
+            mark=marks[0] if marks else None,
+            thumb=any(runs(x, THUMB, 24) for x in range(LEFT + 180, LEFT + 200)),
+            side=(max(boxes) + 1 + 4 - LEFT - 30) // 4 if boxes else None,  # four boxes, gaps of 10, an inset of 4
+            checked=filled > 90,
+            fill=max([b - a for a, b in runs(LEFT + 18, ACCENT, 8)] or [0]))  # the fader's; a focus ring is thinner
+        return self.seen
+
+    def at(self, x, y):
+        f, o = self.seen["frame"], self.seen["origin"]
+        self.shell.pointer(f["x"] + o[0] + x, f["y"] + o[1] + y)
+        self.moved = True
+        time.sleep(0.05)
+
+    def press(self, x, y):
+        self.at(x, y)
+        self.shell.button(PRESSED)
+        self.shell.button(RELEASED)
+        time.sleep(0.25)
+
+    def field(self, i):
+        """Press the i-th field or button, top to bottom."""
+        top, bottom = self.look()["fields"][i]
+        self.press(LEFT + 30, (top + bottom) // 2)
+
+    def row(self, i, act=None):
+        """Press, or just point at, a row of the open list as it stands on screen."""
+        opened = self.look()["list"]
+        if not opened:
+            raise Failure("no open list")
+        (act or self.press)(LEFT + 60, opened[0] + 1 + i * ROW + ROW // 2)
+
+    def rows(self, name, shot=None, **want):
+        """Check which rows show the selection, the keyboard's highlight and the pointer's."""
+        seen = self.look(shot)
+        top = seen["list"][0] + 1 if seen["list"] else 0
+        got = {k: seen[k] and (seen[k][0] - top) // ROW for k in ("mark", "highlight", "hover")}
+        want = dict(dict(mark=None, highlight=None, hover=None), **want)
+        return self.check(name, bool(seen["list"]) and got == want, saw=got, want=want)
+
+    def select(self, i):
+        self.field(0)
+        self.row(i)
+
+    def wheel(self, notches):
+        # Accepted limit: under XWayland the first scroll after pointer motion
+        # arrives as zero, so this sends one to be lost.
+        for _ in range(notches + (self.backend == "x11" and self.moved)):
+            self.shell.eval("__p.notify_discrete_scroll(0, 1, 1); 1")
+            time.sleep(0.1)
+        self.moved = False
+        time.sleep(0.3)
+
+    def said(self, name, *want):
+        out = self.drain(0.4)
+        return self.check(name, out == list(want), stdout=out, want=list(want))
+
+    def sees(self, name, shot=None, **want):
+        seen = self.look(shot)
+        got = {k: seen[k] for k in want}
+        return self.check(name, got == want, saw=got, want=want)
+
+
+def audition(g):
+    e, v, s = "editor", "viewer", "settings"
+    start = g.look("editor")
+    g.check("the client is 800 by 600", start["size"] == (800, 600), size=start["size"])
+    g.chord("ctrl", "one")
+    g.said("Ctrl+1 reselects Editor without a word")
+    g.chord("ctrl", "two")
+    g.sees("Viewer starts at 100%", "viewer", side=50)
+    g.chord("ctrl", "three")
+    settings = dict(checked=True, fill=g.look("settings")["fill"])
+    g.check("Settings starts with Dark mode on and some volume", g.seen["checked"] and settings["fill"] > 20, fill=settings["fill"])
+    g.chord("ctrl", "one")
+    g.said("with no click, the shortcuts go round", SWITCH(e, v), SWITCH(v, s), SWITCH(s, e))
+
+    # A value in each view.
+    g.press(LEFT + 11, g.look()["fields"][0][1] + 50)
+    g.sees("line numbers are on", "line-numbers", checked=True)
+    g.chord("ctrl", "two")
+    g.field(1)
+    g.sees("the zoom list shows eight rows and a bar", "zoom-list", thumb=True)
+    top, bottom = g.seen["list"]
+    g.check("its rows are 22 high", bottom - top == 8 * ROW + 2, list=(top, bottom))
+    g.check("it opens on the current choice", g.seen["highlight"] == (top + 1 + 2 * ROW, top + 1 + 3 * ROW), highlight=g.seen["highlight"])
+    g.row(4)
+    g.sees("150% sizes the boxes", side=75, list=None)
+    g.chord("ctrl", "three")
+    g.press(LEFT + 11, g.look()["fields"][0][1] + 50)
+    g.look()
+    g.press(LEFT + 18, fader_middle(g))
+    for _ in range(10):
+        g.chord("up")
+    changed = dict(checked=False, fill=g.look("settings-changed")["fill"])
+    g.check("Dark mode is off and the volume is up", not g.seen["checked"] and changed["fill"] > settings["fill"], fill=changed["fill"])
+    g.drain()
+    g.select(0)
+    g.sees("by selector, Editor kept its line numbers", checked=True)
+    g.select(1)
+    g.sees("Viewer kept its zoom", side=75)
+    g.select(2)
+    g.sees("Settings kept both values", **changed)
+    g.said("each choice in the selector is one switch", SWITCH(s, e), SWITCH(e, v), SWITCH(v, s))
+    g.select(2)
+    g.said("choosing the view that shows is none")
+
+    g.chord("ctrl", "one")
+    g.chord("ctrl", "two")
+    g.chord("ctrl", "r")
+    g.sees("Ctrl+2 then Ctrl+R, with no click, resets Viewer", "viewer-reset", side=50)
+    g.chord("ctrl", "one")
+    g.sees("and not Editor", checked=True)
+    g.chord("ctrl", "three")
+    g.sees("nor Settings", **changed)
+    g.drain()
+
+    # The far end of a long list.
+    g.chord("ctrl", "two")
+    g.drain()
+    g.field(1)
+    opened = g.look()["list"]
+    g.at(LEFT + 60, opened[0] + 40)
+    g.wheel(2)
+    g.sees("the wheel scrolls the list and keeps it open", "zoom-scrolled", side=50, list=opened)
+    g.row(7)
+    g.sees("the last row is 300%", side=150, list=None)
+    g.chord("enter", hold=1.2)
+    last = g.look("zoom-reopened")
+    g.check("a held Enter opens the list once, at the last row", last["list"] and last["highlight"]
+            and last["highlight"][1] >= last["list"][1] - 2, list=last["list"], highlight=last["highlight"])
+    g.chord("up")
+    g.chord("up")
+    moved = g.look()["highlight"]
+    g.check("Up moves the highlight two rows", moved == (last["highlight"][0] - 2 * ROW, last["highlight"][1] - 2 * ROW), highlight=moved)
+    g.chord("esc")
+    g.sees("Escape keeps 300%", side=150, list=None)
+    g.chord("space")
+    g.chord("home")
+    g.chord("enter")
+    g.sees("Space opens it, and Home and Enter choose 50%", side=25, list=None)
+    g.chord("space")
+    g.chord("tab")
+    g.sees("Tab closes it without a choice", side=25, list=None)
+    g.said("none of that switches views")
+
+    # The selection, the keyboard's row and the pointer's row, from 100%.
+    g.chord("ctrl", "r")
+    g.field(1)
+    g.rows("the list opens on 100%", mark=2, highlight=2)
+    g.chord("down")
+    g.row(4, g.at)
+    g.rows("100% selected, 125% highlighted and 150% hovered all show", "zoom-three-rows", mark=2, highlight=3, hover=4)
+    g.sees("and the boxes keep 100%", side=50)
+    g.chord("enter")
+    g.sees("Enter chooses 125%, not the hovered 150%", side=63, list=None)
+    g.field(1)
+    g.row(5, g.at)
+    g.rows("reopened, 125% is selected", mark=3, highlight=3, hover=5)
+    g.row(3, g.at)
+    g.rows("hover on the highlight shows both", "zoom-shared-row", mark=3, highlight=3, hover=3)
+    g.at(LEFT + 191, g.seen["list"][0] + 60)
+    g.rows("the scrollbar lights no row", mark=3, highlight=3)
+    g.row(5, g.at)
+    g.rows("back on a row", mark=3, highlight=3, hover=5)
+    f = g.seen["frame"]
+    g.shell.pointer(f["x"] + g.seen["size"][0] + 60, f["y"] + 200)  # and over nothing
+    g.rows("leaving the window clears it", mark=3, highlight=3)
+    g.row(6, g.at)
+    g.rows("entering straight onto a row lights it", mark=3, highlight=3, hover=6)
+    for _ in range(2):  # a notch is not a whole number of rows
+        g.wheel(1)
+        g.check("after a notch the row now under the pointer is lit", under(g, 6), hover=g.seen["hover"])
+    g.chord("home")
+    g.rows("Home scrolls back under the pointer", highlight=0, mark=3, hover=6)
+    g.row(5)
+    g.sees("a click chooses the hovered row, 175%", side=88, list=None)
+    g.said("hovering and choosing switch no view")
+    g.field(1)
+    g.chord("home")
+    g.chord("enter")
+
+    # An open list keeps the window's input.
+    g.chord("ctrl", "three")
+    g.drain()
+    g.field(0)
+    g.chord("ctrl", "two")
+    g.said("Ctrl+2 behind the open selector does nothing")
+    g.sees("Settings and the list stay", "selector-over-settings", **changed)
+    g.check("the list is open", g.seen["list"] and g.seen["highlight"], list=g.seen["list"])
+    g.field(-1)
+    g.sees("a click on Reset only closes the list", list=None, **changed)
+    g.field(-1)
+    g.sees("the next one resets", "settings-reset", list=None, **settings)
+    g.said("still no switch")
+
+    # The list stays inside a small window, and idle pointer motion costs nothing.
+    g.chord("ctrl", "two")
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 420, 260);")
+    time.sleep(1)
+    g.field(1)
+    small = g.look("small-window")
+    g.check("in a small window the list fits and scrolls", small["list"] and small["list"][1] <= small["size"][1] and small["thumb"],
+            list=small["list"], size=small["size"])
+
+    def hover(across):
+        g.at(LEFT + 20, small["list"][0] + 12)
+        time.sleep(0.3)
+        before = g.cpu_ticks()
+        for i in range(120):
+            g.at(LEFT + 20 + i, small["list"][0] + 12 + (ROW * (i % 2) if across else i % 4))
+        return g.cpu_ticks() - before
+
+    across, along = hover(True), hover(False)
+    g.chord("esc")
+    time.sleep(0.3)
+    closed = hover(True)
+    # GDK delivers motion to the backend while a list is open, which costs a
+    # little. Only crossing rows draws.
+    g.check("motion within a row draws nothing, and costs nothing with the list closed",
+            along * 3 < across and closed * 3 < across, ticks=along, closed=closed, across_rows=across)
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 800, 640);")
+    time.sleep(1.5)
+    before = g.cpu_ticks()
+    time.sleep(3)
+    used = g.cpu_ticks() - before
+    g.check("a settled window is idle", used <= 1, ticks=used)
+    g.drain()
+    g.chord("ctrl", "q")
+    g.finish("Ctrl+Q")
+
+
+def under(g, i):
+    """Whether the lit row holds the point that row(i) pointed at, whatever the scroll."""
+    hover, y = g.look()["hover"], g.seen["list"][0] + 1 + i * ROW + ROW // 2
+    return bool(hover) and hover[0] <= y < hover[1] and hover[1] - hover[0] <= ROW
+
+
+def fader_middle(g):
+    """The middle of the fader's thumb: just above its accent fill."""
+    px = g.seen["img"].load()
+    ys = [y for y in range(140, 320) if px[LEFT + 18, y] == ACCENT]
+    return min(ys) - 4
+
+
+def closing(g):
+    g.shell.on_window(TITLE, "w.delete(global.get_current_time());")
+    g.finish("closing the window")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("binary")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--gdk-backend", default="wayland", choices=("wayland", "x11"))
+    args = parser.parse_args()
+    out = Path(args.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ, GDK_BACKEND=args.gdk_backend)
+    Workspace.backend = args.gdk_backend
+    shell = Shell()
+    summary = dict(gdk_backend=args.gdk_backend, checks=[])
+    for name, body in (("workspace", audition), ("close", closing)):
+        g = None
+        try:
+            g = Workspace(shell, args.binary, out, env, (), name)
+            body(g)
+        except (Failure, OSError, ValueError, KeyError, IndexError, TypeError, subprocess.SubprocessError) as err:
+            summary.setdefault("failures", []).append(f"{name}: {type(err).__name__}: {err}")
+        finally:
+            if g:
+                summary["checks"] += [dict(c, run=name) for c in g.checks]
+                if g.process.poll() is None:
+                    g.process.kill()
+                    g.process.wait()
+    (out / "workspace-last.png").unlink(missing_ok=True)
+    summary["passed"] = "failures" not in summary and all(c["ok"] for c in summary["checks"])
+    (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps(dict(passed=summary["passed"], failures=summary.get("failures"),
+                          checks=[(c["run"], c["check"], c["ok"]) for c in summary["checks"]]), indent=1))
+    return 0 if summary["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
