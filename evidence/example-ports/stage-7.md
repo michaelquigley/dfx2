@@ -303,7 +303,7 @@ Report what differed, if anything; no logs are needed.
 
 ## Stage 7.3: horizontal sliders and continuous zoom
 
-Built on 2026-12-18 from `683eaf1` following the [work order](../../docs/future/example-ports-slider-work-order.md): [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s Viewer, where Preset and Zoom share one factor, and Settings, where Volume is a slider in percent. Michael completed his [Linux hands-on pass](#hands-on-73). The native [Windows results](#windows-results-73) match the model and Linux with no product finding; his Windows hands-on pass and acceptance remain pending.
+Stage 7.3 adds [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) to the [workspace example](../../examples/dfx2_example_workspace/README.md). Viewer's Preset and Zoom share one factor, and Settings' Volume is in percent. The [work order](../../docs/future/example-ports-slider-work-order.md) was implemented on `683eaf1` and committed as `244243e`. The [Windows results](#windows-results-73) in `41b7d65` match the model and Linux. Michael completed [both hands-on passes](#hands-on-73) on 2026-12-18. The [known limits](#known-limits-73) and [review dispositions](#review-status-73) stand.
 
 Host: as for stage 7.1 and 7.2 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `683eaf1`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -373,6 +373,8 @@ Terminus `f6d084c69d19` (project rubric, 11 qualities, all 101 starting-point fi
 ### Hands-on, 7.3
 
 **Linux, 2026-12-18.** Michael reported that the workspace felt reasonable and raised no issues. He gave an overall assessment without listing individual checks or devices.
+
+**Windows, 2026-12-18.** Michael ran the [hands-on checks](#windows-hands-on-checklist-73) and reported that the sliders felt the same as on Linux. He raised no issues and did not specify whether he tried a touchpad.
 
 ### Windows handoff, 7.3
 
