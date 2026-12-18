@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md), [scrolling and the file tree](../../evidence/example-ports/stage-6.md), and [combos and named workspace views](../../evidence/example-ports/stage-7.md) are accepted with their recorded limits. The next workspace increment covers [text entry and editing](example-ports-extended.md#stage-72-text-entry-and-editing). [Node canvas](example-ports-extended.md#stage-8-node-canvas) follows.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. The [second pass](example-ports-extended.md) exercises more of the UI before device integration. [Actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md), [scrolling and the file tree](../../evidence/example-ports/stage-6.md), [combos and named workspace views](../../evidence/example-ports/stage-7.md) and [text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) are accepted with their recorded limits. [Horizontal sliders and continuous zoom](example-ports-extended.md#stage-73-horizontal-sliders-and-continuous-zoom) come next. [Node canvas](example-ports-extended.md#stage-8-node-canvas) follows workspace.
 
 ## Sessionmixer integration plan
 
@@ -23,7 +23,7 @@ Native/browser composition within one window, arbitrary JavaScript evaluation or
 
 In-process streaming and precise fetch-abandonment cancellation remain unsupported; loopback is the explicit alternative where its contract supplies the needed facilities. WebSocket integration needs a separate ownership contract. Generated TypeScript and tray/discovery conveniences wait for a product need.
 
-GPU rendering, grids, menus/dialogs/docking, the full widget library, persistent window state and macOS remain future work. Begin with the demonstrated Linux/Windows amd64 paths; additional targets need their own evidence. IME, accessibility, mixed DPI and text editing remain product-readiness work. Stable labels and semantic roles in non-editable controls do not constitute accessibility integration; editable text needs composition, selection and caret contracts.
+GPU rendering, grids, menus/dialogs/docking, the full widget library, persistent window state and macOS remain future work. Begin with the demonstrated Linux/Windows amd64 paths. Additional targets need their own evidence. [Text fields](../current/ui.md#text-fields) support composition, selection and caret movement. Input methods with candidate lists and caret placement at fractional display scales on Windows still need [native validation](../../evidence/example-ports/stage-7.md#known-limits-72). Accessibility integration and mixed DPI remain open.
 
 The example-port draft includes the existing [visual](roadmap/improve-fader-appearance.md) and [input](roadmap/support-mouse-wheel-fader-edits.md) follow-ups for fader appearance and mouse-wheel editing. Native text engines, full color-font coverage and general interpolation helpers wait for demonstrated need; current text behavior and cache-pressure costs are in [ui.md](../current/ui.md).
 

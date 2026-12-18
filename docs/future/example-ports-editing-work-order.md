@@ -1,12 +1,12 @@
 # Example ports stage 7.2 — text entry and editing
 
-**Mercurius round 11 returned `ready_to_build`.** Michael approved [decisions 1–11](example-ports-extended.md#stage-72-text-entry-and-editing) on 2026-12-17. Implementation awaits Michael's go-ahead. The [first workspace increment](../../evidence/example-ports/stage-7.md) is accepted.
+Completed. Michael accepted [stage 7.2](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) on 2026-12-18 with the recorded limits and [review dispositions](../../evidence/example-ports/stage-7.md#review-status-72). This order preserves the [eleven decisions](example-ports-extended.md#stage-72-text-entry-and-editing) and [Mercurius review](#review-evidence-and-handoff) (`ready_to_build`, round 11). See [Text fields](../current/ui.md#text-fields) for the implemented contract, including how the application accepts, transforms or rejects a draft.
 
 ## Outcome and build order
 
 In the existing [workspace example](../../examples/dfx2_example_workspace/README.md), type a username, undo a mistake, press Enter to apply it, then switch to Editor. Edit several lines, paste code from another application and scroll away to read. Escape followed by Ctrl+2 should take you to Viewer. Returning to Editor should show your edits.
 
-Use one work order and two phases.
+The work was planned in two phases.
 
 1. Build the shared editor, native text and clipboard paths, single-line controls and Settings. Try typing, submitting, pasting and suppressing application shortcuts in Settings on Linux. Report any problem that changes the design before building on it. Otherwise continue.
 2. Extend the same editor to multiline text and scrolling. Finish the workspace, tests and native Linux runs. Review the integrated candidate once with Terminus.

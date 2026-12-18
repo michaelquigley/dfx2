@@ -1,6 +1,8 @@
 # Further representative dfx example ports
 
-**The [stage 7.2 work order](example-ports-editing-work-order.md) for [text entry and editing](#stage-72-text-entry-and-editing) passed Mercurius review.** Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts. Each remaining increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**Michael approved the five [stage 7.3 decisions](#stage-73-horizontal-sliders-and-continuous-zoom).** The [slider work order](example-ports-slider-work-order.md) passed Mercurius review in round 2. Implementation awaits Michael's go-ahead. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) on 2026-12-18. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+
+Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -998,7 +1000,7 @@ Cover the control and manager contracts with focused tests, including a workspac
 
 ### Stage 7.2: text entry and editing
 
-Michael approved the eleven decisions below on 2026-12-17. The [work order](example-ports-editing-work-order.md) passed review in round 11. Implementation awaits Michael's go-ahead. Give Settings an editable username and replace Editor's read-only sample with a multiline field. Keep the scope to ordinary text editing. Syntax highlighting and a general document model are outside this increment.
+Michael approved the eleven decisions below on 2026-12-17 and accepted [stage 7.2](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) on 2026-12-18 with the recorded limits and review dispositions. The [completed work order](example-ports-editing-work-order.md) covers the editable username in Settings and the multiline field in Editor. See [Text fields](../current/ui.md#text-fields) for current behavior. Syntax highlighting and a general document model remain outside this increment.
 
 In `../dfx` at `92848de`, `controls.go` provides `Input` and `InputMultiline`. Both take a string and return the edited string and a change flag. The workspace example stores both strings in application code. Switching views preserves the text, and resetting Settings restores the username to `user`.
 
@@ -1138,9 +1140,87 @@ Approved by Michael on 2026-12-17. Use one [work order](example-ports-editing-wo
 
 Run the usual cgo-free tests, vet and builds, with targeted race checks on Linux. Michael tries the Linux candidate and commits it for Windows validation. Keep stage 7.1 evidence intact and record the stage 7.2 results, limits and review dispositions in the [workspace record](../../evidence/example-ports/stage-7.md).
 
+### Stage 7.3: horizontal sliders and continuous zoom
+
+Use one horizontal slider control for Viewer's continuous zoom and Settings' volume. Keep the four existing `SizeDebugger` boxes for this increment so a change in zoom has an immediate visible effect. Keep the workspace selector, view switching, local resets and text editing working.
+
+#### Reference cases
+
+- In `../dfx` at `92848de`, `examples/dfx_example_workspace/main.go` uses `Slider` for both values. Zoom runs from 0.5 to 3.0 and starts at 1.0. Each box has side length `50 × zoom` and the gap stays 10. Volume runs from 0 to 100 and starts at 50.
+- In dfx's `controls.go`, `Slider` and `WheelSlider` both take the application's value and bounds and return the value and a change flag. The latter adds wheel sensitivity and display options. The node canvas example uses it for cutoff (20–20000), resonance and level (0–1). In `../baab` at `b48e769`, `studio/performanceLens.go` uses it for timeline zoom and `studio/nodeControls.go` for parameters including bipolar shifts.
+- The dfx2 [fader gallery](../../examples/dfx2_example_faders/main.go) maps application values to normalized travel, including a nonlinear taper for amplitude. Zoom and Volume both have linear ranges. Keep the fader's public contract and its thumb-only dragging intact.
+
+#### Decision 1: slider API and value ownership
+
+Approved by Michael on 2026-12-18. Use one continuous horizontal slider with dfx's value and bounds, a separate dfx2 key and `float64` throughout.
+
+```go
+func (f *Frame) Slider(key, label string, value, min, max float64) (float64, bool)
+```
+
+The application owns the value in its own units. The slider maps the range linearly to thumb travel and returns edits in those same units. As with `Fader`, only a user edit reports `changed`. A value supplied by the application, including a reset, does not.
+
+```go
+// Viewer
+if zoom, changed := f.Slider("zoom", "Zoom (×)", d.zoom, 0.5, 3); changed {
+    d.zoom = zoom
+}
+
+// Settings
+if volume, changed := f.Slider("volume", "Volume (%)", d.volume, 0, 100); changed {
+    d.volume = volume
+}
+```
+
+Passing bounds of 0 and 1 gives normalized travel. An application can use that range for its own nonlinear mapping. Leave integer variants, custom sensitivity and formatting options for a concrete need.
+
+#### Decision 2: pointer interaction
+
+Approved by Michael on 2026-12-18. Follow dfx's slider behavior. A left press on the track moves the thumb to the pressed position immediately and starts a drag. A press on the thumb preserves the grab offset, so an off-center grab without movement leaves the value unchanged. Both presses focus the slider and take capture. Dragging updates the value continuously, clamped to the endpoints. Release ends capture. On cancellation, including loss of focus, keep edits already reported.
+
+The distinction is the control's purpose. Ordinary sliders allow click-to-position in either orientation. A `Fader` often controls audio gain, where an unintended jump matters, so its thumb-only rule stays. Stage 7.3 adds the horizontal slider to the workspace.
+
+Wheel editing is standard for both horizontal and vertical sliders and stays available on faders. Keep fine adjustment available through the wheel. Defer dfx's Ctrl+click numeric editor.
+
+#### Decision 3: keyboard and wheel
+
+Approved by Michael on 2026-12-18. Use the [fader's keyboard and wheel rules](../current/ui.md#controls-and-input), with steps measured as fractions of the slider's full range. A step adds to or subtracts from the current value. Dragging remains continuous.
+
+| Input | Movement | Zoom (0.5–3) | Volume (0–100) |
+| --- | --- | --- | --- |
+| One wheel notch or an arrow key | 1% | 0.025 | 1 |
+| Ctrl+wheel or Page Up/Down | 10% | 0.25 | 10 |
+| Alt+wheel | 0.1% | 0.0025 | 0.1 |
+| Ctrl+Alt+wheel | 1% | 0.025 | 1 |
+| Home / End | Minimum / maximum | 0.5 / 3 | 0 / 100 |
+
+Up, Right, Page Up and wheel up increase the value. Down, Left, Page Down and wheel down decrease it. Clamp at the endpoints. Keys act on the focused control. A vertical wheel event acts on the slider under the pointer without moving focus. Fractional wheel movement applies proportionally. Ignore wheel and keyboard adjustments during a drag.
+
+Keep the [scroll area's wheel hold](../current/ui.md#scroll-areas) so a slider moving under a resting pointer can't take over. Shift+wheel and native sideways scrolling stay with scroll areas. A slider at its limit consumes a notch without changing the value or scrolling the area.
+
+#### Decision 4: appearance and sizing
+
+Approved by Michael on 2026-12-18. Follow dfx's slider arrangement and use the existing dfx2 field metrics. The rectangular field is 200 logical units wide, or the available width if less, and the height of a single-line input. Put the optional caption six units to its right. Only the field takes pointer and wheel input. Use the existing focus ring.
+
+Draw a slightly rounded thumb 14 units wide in muted blue, brighter during a drag. Center the value over the field so it stays legible as the thumb passes behind it. Leave out hover highlighting.
+
+Display up to four decimal places and trim trailing zeros. Round only for display. One Alt+wheel notch up from the defaults shows `1.0025` for Zoom and `50.1` for Volume. The application supplies units in the caption.
+
+#### Decision 5: workspace example and validation
+
+Approved by Michael on 2026-12-18. In Viewer, keep the eleven choices from 50% to 300% in a Preset combo above the continuous Zoom slider. Both edit one application-owned zoom factor. Derive the preset index from that value. Between presets, pass `-1` so the combo is blank. The four boxes follow the current zoom immediately. Ctrl+R restores 1× and the 100% preset.
+
+Record Preset first so the slider sees a new choice before the next wheel event. If a slider edit changes which preset should show, invalidate once to refresh the combo. A redraw alone cannot put a new value into the slider before queued input runs.
+
+Keeping the presets shows two controls sharing a value. It also preserves the only dropdown in the example with more than eight choices. The three-view selector alone cannot exercise scrollbar dragging or hover while rows scroll under a stationary pointer.
+
+In Settings, replace the vertical Volume fader with a horizontal slider in percent, initially 50. Preserve the remaining controls and their reset behavior.
+
+Use focused tests and extend both the [Linux](../../evidence/example-ports/linux/workspace_drive.py) and [Windows](../../evidence/example-ports/windows/workspace/main.go) workspace drivers. Keep the combo and editing checks. Exercise continuous values between presets, synchronization, drag, keyboard and wheel adjustments, and reset. Rerun the fader gallery and mixer controls if their shared input paths change. Review the integrated candidate once with Terminus and audition it on both hosts. See the [stage 7.3 work order](example-ports-slider-work-order.md).
+
 ### Later increments
 
-Plan continuous zoom, custom drawing, the horizontal slider and menus as further reviewed increments within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
+Plan custom drawing and menus as further reviewed increments within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
 
 ## Stage 8: node canvas
 
