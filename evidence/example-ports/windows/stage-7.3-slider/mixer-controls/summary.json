@@ -1,0 +1,174 @@
+{
+  "cases": [
+    {
+      "case": "drag_outside_window",
+      "ok": true,
+      "seconds": 2.4326664
+    },
+    {
+      "case": "checkbox",
+      "ok": true,
+      "seconds": 1.2257
+    },
+    {
+      "case": "keyboard",
+      "ok": true,
+      "seconds": 4.211078
+    },
+    {
+      "case": "independent_focus",
+      "ok": true,
+      "seconds": 1.6436905
+    },
+    {
+      "case": "external_during_drag",
+      "ok": true,
+      "seconds": 1.3256253
+    },
+    {
+      "case": "reorder_during_drag",
+      "ok": true,
+      "seconds": 1.842609
+    },
+    {
+      "case": "remove_during_drag",
+      "ok": true,
+      "seconds": 2.1888837
+    },
+    {
+      "case": "focus_loss_during_drag",
+      "ok": true,
+      "seconds": 2.0919902
+    },
+    {
+      "case": "hover_is_idle",
+      "ok": true,
+      "seconds": 4.299198
+    },
+    {
+      "case": "delayed_commands",
+      "latencies_ms": [
+        700.303,
+        1389.643,
+        2080.053,
+        2552.15
+      ],
+      "ok": true,
+      "seconds": 3.6627851
+    },
+    {
+      "case": "rejected_commands",
+      "last_error": "#33 d gain 0.56 rejected: device refused",
+      "ok": true,
+      "seconds": 3.3582648
+    },
+    {
+      "accepted": 65,
+      "case": "overloaded_commands",
+      "ok": true,
+      "refused": 5,
+      "seconds": 2.4113211
+    },
+    {
+      "case": "external_while_pending",
+      "ok": true,
+      "seconds": 1.435119
+    },
+    {
+      "case": "timing",
+      "churn": {
+        "cpu_percent": 33.7,
+        "evaluations_per_s": 119.5,
+        "frames_per_s": 119.5,
+        "presents_per_s": 119.5,
+        "seconds": 5.000749,
+        "ticks": 150
+      },
+      "ok": true,
+      "quiet": {
+        "cpu_percent": 0,
+        "evaluations_per_s": 0,
+        "frames_per_s": 0,
+        "presents_per_s": 0,
+        "seconds": 3.0010688,
+        "ticks": 0
+      },
+      "running": {
+        "cpu_percent": 26.8,
+        "evaluations_per_s": 119.5,
+        "frames_per_s": 119.5,
+        "presents_per_s": 119.5,
+        "seconds": 5.0009424,
+        "ticks": 150
+      },
+      "seconds": 16.7029073,
+      "text": {
+        "A": {
+          "glyph_bytes": 94752,
+          "glyph_entries": 588,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 1028276,
+          "paragraph_entries": 202,
+          "paragraph_evictions": 1639,
+          "rasterized": 588,
+          "shapes": 2797,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 956
+        },
+        "B": {
+          "glyph_bytes": 94752,
+          "glyph_entries": 588,
+          "glyph_evictions": 0,
+          "paragraph_bytes": 1033246,
+          "paragraph_entries": 203,
+          "paragraph_evictions": 1624,
+          "rasterized": 588,
+          "shapes": 2782,
+          "transient_glyphs": 0,
+          "transient_paragraphs": 955
+        }
+      }
+    },
+    {
+      "case": "close_first_window",
+      "ok": true,
+      "seconds": 1.8798132
+    },
+    {
+      "case": "close_during_drag",
+      "ok": true,
+      "seconds": 1.2517228
+    },
+    {
+      "canceled": [
+        108,
+        109,
+        110,
+        111,
+        112
+      ],
+      "case": "shutdown_outstanding",
+      "ok": true,
+      "seconds": 0.9537925
+    }
+  ],
+  "clean": true,
+  "commands": {
+    "accepted": 107,
+    "applied": 100,
+    "canceled": 5,
+    "delay_ms": 60000,
+    "outstanding": 0,
+    "refused": 5,
+    "reject_next": 0,
+    "rejected": 2
+  },
+  "commands_conserved": true,
+  "edits": 112,
+  "exit": 0,
+  "first_surface": "760x520@1 visible=true",
+  "ownership_problems": [],
+  "passed": true,
+  "returned": "\u003cnil\u003e",
+  "stderr": ""
+}

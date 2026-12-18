@@ -1,0 +1,382 @@
+{
+ "case": "filetree",
+ "checks": [
+  {
+   "check": "a missing directory exits 1 with its error",
+   "ok": true,
+   "detail": "exit 1 (exit status 1); stderr \"open C:\\\\Repos\\\\q\\\\products\\\\dfx2\\\\evidence\\\\example-ports\\\\windows\\\\stage-7.3-slider\\\\filetree-regression\\\\nowhere: The system cannot find the file specified.\"; stdout \"\""
+  },
+  {
+   "check": "nothing is selected and everything fits",
+   "ok": true,
+   "detail": "row none thumb none opened []"
+  },
+  {
+   "check": "a row is 22 pixels high",
+   "ok": true,
+   "detail": "row 56..78 active=true thumb none opened []"
+  },
+  {
+   "check": "the rows are the filtered folder in order",
+   "ok": true,
+   "detail": "stdout [selected a-deep | selected b-empty | selected c-other | selected d-closed | selected e-wide | selected z-long | selected gone.md | selected keep.md | selected main.go], want [selected a-deep | selected b-empty | selected c-other | selected d-closed | selected e-wide | selected z-long | selected gone.md | selected keep.md | selected main.go]"
+  },
+  {
+   "check": "pressing the selected row again says nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the highlight is on it",
+   "ok": true,
+   "detail": "row 8"
+  },
+  {
+   "check": "blank space does nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "an arrow opens its folder without selecting",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the rows below made room",
+   "ok": true,
+   "detail": "row 9"
+  },
+  {
+   "check": "its first child follows it",
+   "ok": true,
+   "detail": "stdout [selected a-deep\\one], want [selected a-deep\\one]"
+  },
+  {
+   "check": "the arrow closes it over the selection",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the highlight is gone and the tree keeps a focus ring",
+   "ok": true,
+   "detail": "row none thumb none opened []"
+  },
+  {
+   "check": "a double-click on an arrow toggles twice",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "so it is still closed",
+   "ok": true
+  },
+  {
+   "check": "a double-click on a file selects and activates it",
+   "ok": true,
+   "detail": "stdout [selected keep.md | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)], want [selected keep.md | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)]"
+  },
+  {
+   "check": "beside an empty folder's name it opens it",
+   "ok": true,
+   "detail": "stdout [selected b-empty | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\b-empty (folder)], want [selected b-empty | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\b-empty (folder)]"
+  },
+  {
+   "check": "and a full one",
+   "ok": true,
+   "detail": "stdout [selected a-deep | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)], want [selected a-deep | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)]"
+  },
+  {
+   "check": "which is now open",
+   "ok": true,
+   "detail": "stdout [selected a-deep\\one], want [selected a-deep\\one]"
+  },
+  {
+   "check": "double-clicking it again closes it",
+   "ok": true,
+   "detail": "stdout [selected a-deep | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)], want [selected a-deep | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)]"
+  },
+  {
+   "check": "which the next row shows",
+   "ok": true,
+   "detail": "stdout [selected b-empty], want [selected b-empty]"
+  },
+  {
+   "check": "Shift and Control change no press",
+   "ok": true,
+   "detail": "stdout [selected keep.md | selected main.go], want [selected keep.md | selected main.go]"
+  },
+  {
+   "check": "the right button does nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Home, Down and Up",
+   "ok": true,
+   "detail": "stdout [selected a-deep | selected b-empty | selected c-other | selected b-empty], want [selected a-deep | selected b-empty | selected c-other | selected b-empty]"
+  },
+  {
+   "check": "Up stops at the top, and Right opens",
+   "ok": true,
+   "detail": "stdout [selected a-deep], want [selected a-deep]"
+  },
+  {
+   "check": "Right walks in",
+   "ok": true,
+   "detail": "stdout [selected a-deep\\one | selected a-deep\\one\\two | selected a-deep\\one\\two\\three], want [selected a-deep\\one | selected a-deep\\one\\two | selected a-deep\\one\\two\\three]"
+  },
+  {
+   "check": "Left walks out, closing each",
+   "ok": true,
+   "detail": "stdout [selected a-deep\\one\\two | selected a-deep\\one], want [selected a-deep\\one\\two | selected a-deep\\one]"
+  },
+  {
+   "check": "and reaches the top",
+   "ok": true,
+   "detail": "stdout [selected a-deep], want [selected a-deep]"
+  },
+  {
+   "check": "both Enter keys activate",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder) | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder) | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)]"
+  },
+  {
+   "check": "a held Enter activates once",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)]"
+  },
+  {
+   "check": "modified keys and Space are not the tree's",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder)]"
+  },
+  {
+   "check": "a vertical bar shows, and Page Down moves one page less a row",
+   "ok": true,
+   "detail": "rows 21, view 528; row 144..166 active=true thumb 56..184 opened [{80 110}]; stdout [selected e-wide\\file-20.go]"
+  },
+  {
+   "check": "Page Up moves back",
+   "ok": true,
+   "detail": "stdout [selected e-wide], want [selected e-wide]"
+  },
+  {
+   "check": "End selects the last row",
+   "ok": true,
+   "detail": "stdout [selected main.go], want [selected main.go]"
+  },
+  {
+   "check": "and shows it in full",
+   "ok": true,
+   "detail": "row 534..556 active=true thumb 428..556 opened [{80 110}]"
+  },
+  {
+   "check": "the wheel scrolls back to the start, leaving the selection",
+   "ok": true,
+   "detail": "row none thumb 56..184 opened [{80 110}]; start row 144..166 active=true thumb 56..184 opened [{80 110}]"
+  },
+  {
+   "check": "without a word",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Enter held for a row scrolled away only brings it back",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "so it shows again",
+   "ok": true,
+   "detail": "row 534..556 active=true thumb 428..556 opened [{80 110}]"
+  },
+  {
+   "check": "the next Enter activates it",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\main.go (file)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\main.go (file)]"
+  },
+  {
+   "check": "Up from out of view moves at once",
+   "ok": true,
+   "detail": "stdout [selected keep.md], want [selected keep.md]"
+  },
+  {
+   "check": "and shows the row",
+   "ok": true,
+   "detail": "row 534..556 active=true thumb 422..550 opened [{80 110} {116 146}]"
+  },
+  {
+   "check": "up to the last folder",
+   "ok": true,
+   "detail": "stdout [selected gone.md | selected z-long], want [selected gone.md | selected z-long]"
+  },
+  {
+   "check": "into a long name",
+   "ok": true,
+   "detail": "stdout [selected z-long\\a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md], want [selected z-long\\a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md]"
+  },
+  {
+   "check": "and out",
+   "ok": true,
+   "detail": "stdout [selected z-long], want [selected z-long]"
+  },
+  {
+   "check": "Shift+wheel moves the labels away, leaving the highlight",
+   "ok": true,
+   "detail": "row 483..505 active=true thumb 412..532 opened [{80 110} {116 146}]"
+  },
+  {
+   "check": "Enter held only brings the label back",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the next one closes the folder",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\z-long (folder)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\z-long (folder)]"
+  },
+  {
+   "check": "a nested file opens by keys",
+   "ok": true,
+   "detail": "selected a-deep | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep (folder) | selected a-deep\\one | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one (folder) | selected a-deep\\one\\two | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one\\two (folder) | selected a-deep\\one\\two\\three | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one\\two\\three (folder) | selected a-deep\\one\\two\\three\\leaf.go | activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one\\two\\three\\leaf.go (file)"
+  },
+  {
+   "check": "Opened lists the three files",
+   "ok": true,
+   "detail": "entries [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "pressing an entry is not the tree's selection callback",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "it opens the file's folders and shows its row, gray",
+   "ok": true,
+   "detail": "row 4; row 144..166 active=false thumb 56..178 opened [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "that row is the file",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one\\two\\three\\leaf.go (file)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\one\\two\\three\\leaf.go (file)]"
+  },
+  {
+   "check": "two quick presses end on the second, in view",
+   "ok": true,
+   "detail": "row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "Shift+Tab returns to the tree",
+   "ok": true,
+   "detail": "row 512..534 active=true thumb 434..556 opened [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "whose selection that entry set",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)]"
+  },
+  {
+   "check": "and Tab turns the row gray",
+   "ok": true,
+   "detail": "row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "Reload reads the folder once",
+   "ok": true,
+   "detail": "stdout [reloaded], want [reloaded]"
+  },
+  {
+   "check": "the selected row moves by the one row added above it, and the list is one longer",
+   "ok": true,
+   "detail": "before row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]; after row 534..556 active=false thumb 430..551 opened [{80 110} {116 146} {152 182}]"
+  },
+  {
+   "check": "the selection survived",
+   "ok": true,
+   "detail": "stdout [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)], want [activated C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\keep.md (file)]"
+  },
+  {
+   "check": "the renamed file is last",
+   "ok": true,
+   "detail": "stdout [selected renamed.go], want [selected renamed.go]"
+  },
+  {
+   "check": "the others follow the folder",
+   "ok": true,
+   "detail": "stdout [selected keep.md | selected k.md | selected jot.md | selected z-long], want [selected keep.md | selected k.md | selected jot.md | selected z-long]"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "closing the window: exit 0 and stderr naming only the denied folder, once per read",
+   "ok": true,
+   "detail": "exit 0; stderr [2026/12/18 14:51:45 open C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\d-closed: Access is denied. | 2026/12/18 14:52:34 open C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\d-closed: Access is denied.]"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-filetree.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "fixture": {
+  "junctions": true,
+  "links": false,
+  "rows": [
+   "a-deep",
+   "b-empty",
+   "c-other",
+   "d-closed",
+   "e-wide",
+   "z-long",
+   "gone.md",
+   "keep.md",
+   "main.go"
+  ],
+  "unreadable": true
+ },
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, both wheels and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-18T14:51:44-05:00",
+ "stderr": [
+  "2026/12/18 14:51:45 open C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\d-closed: Access is denied.",
+  "2026/12/18 14:52:34 open C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\d-closed: Access is denied."
+ ],
+ "steps": [
+  {
+   "name": "start",
+   "at": "14:51:46.856"
+  },
+  {
+   "name": "every kind of press",
+   "at": "14:51:48.764"
+  },
+  {
+   "name": "keys",
+   "at": "14:52:04.852"
+  },
+  {
+   "name": "a long folder",
+   "at": "14:52:12.067"
+  },
+  {
+   "name": "sideways: the highlight still shows when the label does not",
+   "at": "14:52:22.388"
+  },
+  {
+   "name": "Opened entries, for files in closed folders",
+   "at": "14:52:27.972"
+  },
+  {
+   "name": "Reload after adding, renaming and removing files",
+   "at": "14:52:34.448"
+  }
+ ],
+ "untested": [
+  "links to a folder, a loop and a missing file: symbolic links could not be created: [symlink C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\a-deep\\loop: A required privilege is not held by the client. symlink C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\e-wide C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\linked: A required privilege is not held by the client. symlink C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\nowhere.go C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.3-slider\\filetree-regression\\files\\broken.go: A required privilege is not held by the client.]"
+ ],
+ "window": "0xbd049c \"File tree\""
+}

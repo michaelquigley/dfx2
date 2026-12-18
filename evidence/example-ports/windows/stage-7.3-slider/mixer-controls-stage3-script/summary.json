@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "case": "drag_outside_window",
+      "ok": true,
+      "seconds": 2.1928944
+    },
+    {
+      "case": "checkbox",
+      "ok": true,
+      "seconds": 1.114038
+    },
+    {
+      "case": "keyboard",
+      "ok": true,
+      "seconds": 3.7534461
+    },
+    {
+      "case": "independent_focus",
+      "error": "focus leaked between windows: [], want [B/c A/a B/c]",
+      "ok": false,
+      "seconds": 1.5197979
+    }
+  ],
+  "clean": true,
+  "edits": 18,
+  "exit": 0,
+  "failure": "independent_focus: focus leaked between windows: [], want [B/c A/a B/c]",
+  "first_surface": "760x520@1 visible=true",
+  "ownership_problems": [],
+  "passed": false,
+  "returned": "\u003cnil\u003e"
+}

@@ -1,0 +1,79 @@
+selected a-deep
+selected main.go
+selected a-deep
+selected b-empty
+selected c-other
+selected d-closed
+selected e-wide
+selected z-long
+selected gone.md
+selected keep.md
+selected main.go
+selected a-deep\one
+selected keep.md
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\keep.md (file)
+selected b-empty
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\b-empty (folder)
+selected a-deep
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+selected a-deep\one
+selected a-deep
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+selected b-empty
+selected keep.md
+selected main.go
+selected a-deep
+selected b-empty
+selected c-other
+selected b-empty
+selected a-deep
+selected a-deep\one
+selected a-deep\one\two
+selected a-deep\one\two\three
+selected a-deep\one\two
+selected a-deep\one
+selected a-deep
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+selected b-empty
+selected c-other
+selected d-closed
+selected e-wide
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\e-wide (folder)
+selected e-wide\file-20.go
+selected e-wide
+selected main.go
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\main.go (file)
+selected keep.md
+selected gone.md
+selected z-long
+selected z-long\a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md
+selected z-long
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\z-long (folder)
+selected a-deep
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep (folder)
+selected a-deep\one
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep\one (folder)
+selected a-deep\one\two
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep\one\two (folder)
+selected a-deep\one\two\three
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep\one\two\three (folder)
+selected a-deep\one\two\three\leaf.go
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep\one\two\three\leaf.go (file)
+selected a-deep\one\two\three
+selected a-deep\one\two
+selected a-deep\one
+selected a-deep
+selected main.go
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\a-deep\one\two\three\leaf.go (file)
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\keep.md (file)
+reloaded
+activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.3-slider\filetree-regression\files\keep.md (file)
+selected renamed.go
+selected keep.md
+selected k.md
+selected jot.md
+selected z-long
+selected e-wide\file-62.go

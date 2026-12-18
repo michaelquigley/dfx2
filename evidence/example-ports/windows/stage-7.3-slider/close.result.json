@@ -1,0 +1,23 @@
+{
+ "case": "close",
+ "checks": [
+  {
+   "check": "closing the window exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-18T14:47:44-05:00",
+ "stderr": null,
+ "steps": null,
+ "untested": null,
+ "window": "0xffffffff969f0394 \"Workspace\""
+}

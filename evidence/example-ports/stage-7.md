@@ -303,7 +303,7 @@ Report what differed, if anything; no logs are needed.
 
 ## Stage 7.3: horizontal sliders and continuous zoom
 
-Built on 2026-12-18 from `683eaf1` following the [work order](../../docs/future/example-ports-slider-work-order.md): [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s Viewer, where Preset and Zoom share one factor, and Settings, where Volume is a slider in percent. Michael completed his [Linux hands-on pass](#hands-on-73). Native Windows validation, his Windows hands-on pass and acceptance remain pending.
+Built on 2026-12-18 from `683eaf1` following the [work order](../../docs/future/example-ports-slider-work-order.md): [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s Viewer, where Preset and Zoom share one factor, and Settings, where Volume is a slider in percent. Michael completed his [Linux hands-on pass](#hands-on-73). The native [Windows results](#windows-results-73) match the model and Linux with no product finding; his Windows hands-on pass and acceptance remain pending.
 
 Host: as for stage 7.1 and 7.2 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `683eaf1`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -381,3 +381,46 @@ Terminus `f6d084c69d19` (project rubric, 11 qualities, all 101 starting-point fi
 3. The fader's input paths are now shared with the slider, so rerun the mixer controls matrix (`synthetic-mixer/windows/stage-3/controls.ps1`, as its README describes), the stage 2 `windows/altwheel` driver's `main` sequence against the gallery and the mixer without the trace build, and the actions, dash and file tree drivers.
 4. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 9 to 12 with a physical mouse and wheel, and say whether a touchpad was tried.
 5. Return the results here with the revision, hashes and host details, and say what was not covered.
+
+### Windows results, 7.3
+
+Run on the Windows host on 2026-12-18 at **`244243e2acb90263309d1ce5d01a3a5f098ab784`** (the candidate), clean tree, `CGO_ENABLED=0` throughout, no production code and no driver source changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#16` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms and three wheel lines. Input is **synthetic `SendInput` in the interactive session** from the stage 7.1 driver [`windows/workspace/`](windows/workspace/) with the committed `slider.go`, following the slider run of [`linux/workspace_drive.py`](linux/workspace_drive.py) with the same check names; no physical mouse, wheel or keyboard. Thumb positions are read to a pixel and the boxes' side exactly; the precise deltas are the `ui` tests'. Evidence: [`windows/stage-7.3-slider/`](windows/stage-7.3-slider/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** From the clean tree, stamped `vcs.modified=false`: `dfx2_example_workspace` `dd98c760…` and its driver `128a744c…`; the regression examples `dfx2_example_actions` `622a49df…`, `dfx2_example_dash` `082bcf78…`, `dfx2_example_filetree` `f166a25c…` and `dfx2_example_faders` `464b0dba…`, with their unchanged drivers and the stage 2 Alt-wheel driver `16cdacc4…`. The mixer `1f490752…` and the stage 4 controls driver `7f03bfac…` were built after the first evidence files existed, so their stamps read modified with no tracked change in the tree.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 21 packages, `go vet ./...` and `gofmt -l` are clean, and `go build ./...` builds every package. `make` is not installed on this host; its targets are those commands.
+
+| Run | Checks | Notes |
+| --- | --- | --- |
+| Workspace (`workspace.result.json`) | **62 of 62** | stage 7.1's checks, Volume read from its thumb and the Settings fields moved down one |
+| Editing (`editing.result.json`) | **18 of 18** | stage 7.2's checks with the renumbered fields |
+| Slider (`slider.result.json`) | **34 of 34** | new; it passed a scratch trial first and then this run, with no driver change |
+| Close (`close.result.json`) | **1 of 1** | |
+
+**The slider run.** Viewer opened at 1× with 100% and 50-unit boxes; a press 4 px off the thumb's center changed nothing; four Right presses gave 1.1× with Preset blank and 55-unit boxes ([shot](windows/stage-7.3-slider/slider-02-slider-between.png)); 150% from the list gave 1.5× with Zoom following; Ctrl+R restored 1×. A press on the track at 0.8 of the travel jumped there at once, in the grabbed color, with 125-unit boxes; a drag back through the presets gave boxes of 100, 75 and 50; below the window, as a stream of moves, the drag went on to 2× still grabbed ([shot](windows/stage-7.3-slider/slider-05-slider-outside.png), readout `1.9973`); past the field's end, still outside, it stopped at 3× and the release there kept it, the thumb muted again. From 1× with focus on Preset, a notch up gave 1.025×, one down returned to 100% exactly, Ctrl gave 125%, Alt moved a tenth of a notch with the readout changed and the thumb in place, Ctrl+Alt was a plain notch to 1.2775×, Shift edited nothing, and Enter then opened Preset's list, so the wheel left focus alone. On the focused slider Page Up added a tenth of the range, End was 3×, Home 0.5× with Page Down doing nothing there, and one Right 0.525×. With Preset's list open, a notch over it and a press on the selector only closed the list, and nothing switched. In Settings a track press gave Volume 25, an Alt notch changed its readout with the thumb in place, Ctrl+R restored 50 while Viewer kept 0.525×, and Ctrl+R in Viewer restored 1× while Volume kept 25; each shortcut was one switch, the settled window used 0.0 ms of CPU over 3 s, and Ctrl+Q exited 0 with nothing on stderr.
+
+**Regressions,** on clean builds, Windows drivers unchanged. The fader shares the slider's press, drag, wheel and key paths now, so the fader runs are the point:
+- **Mixer controls** ([`mixer-controls/`](windows/stage-7.3-slider/mixer-controls/), the stage 4 `controlsdrive` with `-text=false`, as stages 4 to 6 ran it): **17 of 17** cases, 112 edits, commands conserved, clean drain, exit 0. `drag_outside_window` holds that a press at the current value edits nothing and that motion edits follow the pointer with capture outside the window.
+- **Alt-wheel `main`** ([`altwheel-regression/`](windows/stage-7.3-slider/altwheel-regression/), no trace build): on the mixer every plain notch edits (0.51, then 0.521, 0.511, 0.521, 0.531), the two right after Alt release and the one after the first Tab among them, and the Alt notch edits a tenth (0.511); exit 0 by console quit. On the gallery the sequence runs and the example exits 0 printing nothing, as without diagnostics.
+- **Actions** ([`actions-regression/`](windows/stage-7.3-slider/actions-regression/)): `main` 37 of 37, `region-only` 7 of 7, `f4` 2 of 2.
+- **Dash** ([`dash-regression/`](windows/stage-7.3-slider/dash-regression/)): `main` 85 of 85, `close` 2 of 2.
+- **File tree** ([`filetree-regression/`](windows/stage-7.3-slider/filetree-regression/)): 63 of 63, symbolic links untested on this host as before; the generated fixture was removed afterwards.
+
+**The handoff's matrix pointer, not a product finding.** The handoff named `synthetic-mixer/windows/stage-3/controls.ps1`. It ran twice, into [`mixer-controls-stage3-script/`](windows/stage-7.3-slider/mixer-controls-stage3-script/) and a scratch rerun, and both times its fourth case `independent_focus` saw no edits where it wanted `B/c A/a B/c`: that driver clicks a fader's track at an assumed value and relied on the click jumping the value, which stage 2's thumb-only dragging removed, and channel a sat at 1 from the keyboard case's End, so Up edited nothing. The [stage 4 record](stage-4.md#windows-results) found and corrected exactly this in the stage 4 `controlsdrive`, which is what stages 4 to 6 and the table above ran; the stage 3 script was never updated, and its README now says so. The failed run is kept as evidence that a fader still ignores a track press.
+
+**Driver notes.** No change to the workspace driver. A thumb position read to a pixel gives a zoom within 0.005 of the value (0.995 for 1×), inside the driver's 0.015. The Alt notch is checked as the readout's pixels changing with the thumb in place; the digits `1.0025` and `50.1` are the `ui` tests' and the hands-on's.
+
+**Not covered here.** A physical mouse, wheel and keyboard, and a touchpad's continuous scrolling (fractions are modeled only). Display scales other than 100%: the Remote Desktop session runs at 96 DPI and a change needs a sign-out, as before. Whether the readout stays legible while the thumb crosses it, a judgment for the eye (the [outside shot](windows/stage-7.3-slider/slider-05-slider-outside.png) shows the overlap). A slider inside a scroll area natively, which no example has. Alt+Space and Alt+F4 with a slider focused. A range or layout that changes during a drag, the accepted limit.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, including capture outside the window, the release outside it, the wheel's modifiers and the fader's unchanged thumb-only behavior.
+
+### Windows hands-on checklist, 7.3
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `dd98c760…`) and a physical mouse, wheel and keyboard, the [README's hands-on steps 9 to 12](../../examples/dfx2_example_workspace/README.md#hands-on). The scripted run above establishes the positions, values, capture and resets; what it cannot is below.
+
+1. **Step 9, the drag.** Scripted: the track click jumps, the off-center grab keeps the value, the boxes follow, the drag goes on below the window and the release outside keeps 3×, and a zoom off a preset survives a view switch. For you: whether the number stays legible as the thumb crosses it, and whether the drag feels right with a real mouse.
+2. **Step 10, the keys and the list.** Fully scripted (arrows, Page Up and Page Down, Home and End; Preset's list scrolled and closed by the selector). Confirm by hand only if you like.
+3. **Step 11, the wheel.** Scripted: the step sizes for plain, Ctrl, Alt and Ctrl+Alt over Zoom and Volume, Shift editing nothing, and focus staying put. For you: read `1.0025` and `50.1` after one Alt notch up from each default, and try a touchpad if you have one, saying whether you did; continuous scrolling over a slider has only modeled coverage.
+4. **Step 12, Settings and the end.** Scripted: Volume by track, wheel and reset, Username editing, Reset and Ctrl+R, a small window, idle and the two exits. For you: resize the window with Viewer showing and check the slider and boxes redraw cleanly, then leave it idle and close it.
+
+Report what differed, if anything, and whether a touchpad was tried; no logs are needed.
