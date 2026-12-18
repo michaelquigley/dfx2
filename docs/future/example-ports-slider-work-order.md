@@ -1,6 +1,6 @@
 # Example ports stage 7.3 — horizontal sliders and continuous zoom
 
-**Ready to build, 2026-12-18.** Michael approved the [five slider decisions](example-ports-extended.md#stage-73-horizontal-sliders-and-continuous-zoom). Mercurius round 2 of session `s_xcbrn3DKa6NV` returned `ready_to_build` with no concerns or questions. Implementation awaits Michael's go-ahead.
+**Linux candidate, 2026-12-18.** Michael approved the [five slider decisions](example-ports-extended.md#stage-73-horizontal-sliders-and-continuous-zoom). Mercurius round 2 of session `s_xcbrn3DKa6NV` returned `ready_to_build` with no concerns or questions. Michael completed the [Linux hands-on pass](../../evidence/example-ports/stage-7.md#hands-on-73). Native Windows validation, his Windows hands-on pass and acceptance remain pending.
 
 ## Outcome and scope
 

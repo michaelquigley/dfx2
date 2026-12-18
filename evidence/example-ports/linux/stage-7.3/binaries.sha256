@@ -1,0 +1,7 @@
+850e5fd5415c3cf31bbf7d26b4b17f9972d4262b00599c1f3d5f2d04f7201d9c  dfx2_example_workspace
+# the regressions below ran on these builds, from before the review's bounds fix; at a fader's [0, 1] the bounds were already on the grid, so faders behave the same
+05774a13eaaa97119ca183164b14f91602f37eb7b20000c56f25688745b52793  dfx2_example_faders
+6a45cec42a263a1cfbc4340f07d786c328ff2d0d19005bd6443258915a24e6a9  mixer
+6300490b9d9c20457634feab29082ae0b1a66da58ee9f005a380bf9824e9b9c8  dfx2_example_actions
+e0be8137ee1ec0117c723075c987a240461635afb03d73b9808d49e31d8f5e30  dfx2_example_dash
+41552169bee2358efacb64d477df8309f78d64cfe1376b3e3b243abe9d83fe23  dfx2_example_filetree

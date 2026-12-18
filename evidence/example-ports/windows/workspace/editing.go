@@ -262,7 +262,7 @@ func (r *run) caseEditing() {
 	r.step("Username")
 	r.chord(ctrl, vk3)
 	r.drain(500 * time.Millisecond)
-	r.burst(tabs(5)...) // selector, Dark mode, the fader, Reset, Username
+	r.burst(tabs(5)...) // selector, Dark mode, Volume, Reset, Username
 	r.holds("Tab reaches Username", "user")
 	r.look("username")
 	r.burst(k('Z'), k('O'), k(vkControl, vk2), k(vkControl, vkR), k(vkControl, vkQ), k('E'))
@@ -274,9 +274,9 @@ func (r *run) caseEditing() {
 	r.chord(ctrl, vk3)
 	r.drain(300 * time.Millisecond)
 	r.look("submitted") // the label shows the name that Enter submitted
-	r.field(2)
+	r.field(3)
 	r.holds("the pasted name kept its one line", "Noëlle 日本x")
-	r.field(1)
+	r.field(2)
 	r.burst(k(vkTab), k(vkControl, vkZ))
 	r.holds("after Reset there is nothing to undo", "user")
 	r.look("reset-name")

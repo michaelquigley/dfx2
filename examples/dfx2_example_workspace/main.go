@@ -1,7 +1,8 @@
 // Command dfx2_example_workspace ports the view switching of dfx's workspace
 // example: an editor, a viewer and a settings view, one shown at a time and
 // chosen by name or by shortcut. The application keeps each view's values, so
-// they survive switching away, and each view's Ctrl+R resets only its own.
+// they survive switching away, and each view's Ctrl+R resets only its own. The
+// viewer's zoom is one factor that a preset list and a continuous slider share.
 package main
 
 import (
@@ -16,20 +17,30 @@ import (
 	"github.com/michaelquigley/dfx2/ui"
 )
 
-// Zoom runs from 50% to 300% in steps of 25 percentage points.
-const (
-	minZoom  = 50
-	zoomStep = 25
-	fullZoom = (100 - minZoom) / zoomStep // the index of 100%
-)
+// Zoom is a factor from 0.5 to 3. The presets run from 50% to 300% in steps of
+// 25 percentage points, each exactly representable.
+const minZoom, maxZoom = 0.5, 3.0
 
-var zoomLabels = func() []string {
+var zoomPresets, zoomLabels = func() ([]float64, []string) {
+	var presets []float64
 	var labels []string
-	for zoom := minZoom; zoom <= 300; zoom += zoomStep {
-		labels = append(labels, fmt.Sprintf("%d%%", zoom))
+	for percent := 50; percent <= 300; percent += 25 {
+		presets = append(presets, float64(percent)/100)
+		labels = append(labels, fmt.Sprintf("%d%%", percent))
 	}
-	return labels
+	return presets, labels
 }()
+
+// presetIndex is the preset zoom is exactly, or -1 between presets. It never
+// rounds to the nearest one: 1.000025 shows as 1 on the slider but is no preset.
+func presetIndex(zoom float64) int {
+	for i, preset := range zoomPresets {
+		if preset == zoom {
+			return i
+		}
+	}
+	return -1
+}
 
 const sample = `// a sample to edit: your changes stay when you switch views
 package main
@@ -49,11 +60,11 @@ type demo struct {
 
 	source     string
 	statistics bool
-	zoom       int // an index into zoomLabels
+	zoom       float64 // a factor, shared by the preset list and the slider
 	darkMode   bool
-	volume     float64
-	draft      string // the username as typed
-	username   string // the one last submitted with Enter
+	volume     float64 // percent
+	draft      string  // the username as typed
+	username   string  // the one last submitted with Enter
 }
 
 func newDemo() *demo {
@@ -84,8 +95,8 @@ func (d *demo) windowActions(quit func()) *ui.ActionRegistry {
 }
 
 func (d *demo) resetEditor()   { d.statistics = true } // never the text
-func (d *demo) resetViewer()   { d.zoom = fullZoom }
-func (d *demo) resetSettings() { d.darkMode, d.volume, d.draft, d.username = true, 0.5, "user", "user" }
+func (d *demo) resetViewer()   { d.zoom = 1 }
+func (d *demo) resetSettings() { d.darkMode, d.volume, d.draft, d.username = true, 50, "user", "user" }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -143,11 +154,20 @@ func (d *demo) drawEditor(f *ui.Frame) {
 
 func (d *demo) drawViewer(f *ui.Frame) {
 	f.Label("Content Viewer")
-	if zoom, changed := f.Combo("zoom", "Zoom", d.zoom, zoomLabels); changed {
-		d.zoom = zoom
+	preset := presetIndex(d.zoom)
+	if i, changed := f.Combo("preset", "Preset", preset, zoomLabels); changed {
+		d.zoom, preset = zoomPresets[i], i
 	}
-	// Recorded after the combo, so a choice sizes the boxes in this same frame.
-	side := 50 * float64(minZoom+d.zoom*zoomStep) / 100
+	// Recorded after Preset, so a choice reaches the slider before the next
+	// wheel event or key, which then starts from the chosen zoom.
+	if zoom, changed := f.Slider("zoom", "Zoom (×)", d.zoom, minZoom, maxZoom); changed {
+		d.zoom = zoom
+		if presetIndex(zoom) != preset {
+			_ = d.window.Invalidate() // Preset, already recorded, shows the old choice
+		}
+	}
+	// Recorded after both, so either one's edit sizes the boxes in this same frame.
+	side := 50 * d.zoom
 	f.Row(ui.Layout{Gap: 10}, func(f *ui.Frame) {
 		for range 4 {
 			f.Column(ui.Layout{Width: side, Height: side}, func(f *ui.Frame) { f.SizeDebugger(false) })
@@ -160,12 +180,9 @@ func (d *demo) drawSettings(f *ui.Frame) {
 	if on, changed := f.Checkbox("dark-mode", "Dark mode", d.darkMode); changed {
 		d.darkMode = on
 	}
-	f.Row(ui.Layout{Gap: 10}, func(f *ui.Frame) {
-		if volume, changed := f.Fader("volume", d.volume); changed {
-			d.volume = volume
-		}
-		f.Label(fmt.Sprintf("Volume %.0f%%", d.volume*100))
-	})
+	if volume, changed := f.Slider("volume", "Volume (%)", d.volume, 0, 100); changed {
+		d.volume = volume
+	}
 	if f.Button("reset", "Reset to defaults") {
 		d.resetSettings()
 		_ = d.window.Invalidate() // the controls above already show the old values

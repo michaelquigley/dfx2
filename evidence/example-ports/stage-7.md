@@ -300,3 +300,84 @@ Report what differed, if anything; no logs are needed.
 ### Hands-on, 7.2
 
 **Windows, 2026-12-18.** Michael reported that everything he was able to test worked fine. He did not test dead keys, AltGr or display scaling; the scripted run covers dead keys and AltGr through the United States-International and German layouts, and display scaling remains untested on Windows for this stage. He did not list the individual checks he completed.
+
+## Stage 7.3: horizontal sliders and continuous zoom
+
+Built on 2026-12-18 from `683eaf1` following the [work order](../../docs/future/example-ports-slider-work-order.md): [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s Viewer, where Preset and Zoom share one factor, and Settings, where Volume is a slider in percent. Michael completed his [Linux hands-on pass](#hands-on-73). Native Windows validation, his Windows hands-on pass and acceptance remain pending.
+
+Host: as for stage 7.1 and 7.2 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `683eaf1`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
+
+### Where the slider code is
+
+- **`ui/frame.go`:** `Frame.Slider`, its argument checks and the readout's formatting.
+- **`ui/input.go`:** the slider shares the fader's paths (`role.slides`): press, drag, release, wheel and keys. `pressSlider`, `trackGrab` and `sliderGeometry` are its own. Fader and slider controls carry their range (`lo`, `hi`) and step on one decimal grid (`onGrid`).
+- **`ui/content.go`, `ui/combo.go`, `ui/layout.go`:** drawing, and the field-with-caption layout and hit rectangle it shares with the combo (`comboNode`).
+
+### Choices within the order
+
+- **The fader's arithmetic is unchanged.** Its range is [0, 1], so the shared grid (a millionth of the range's decade) is the fader's 1e-6 and every fader test passes unmodified.
+- **Keys and the wheel round to that grid; drags do not.** Without it, four Right presses from 1 give 1.0999999999999996, and a path through the presets can miss one by a bit. With it, steps land exactly on decimal values. A drag keeps full precision, so a track press near 2.5 shows `2.5` with Preset blank.
+- **A track press past either end of the travel anchors the drag at that end,** so the thumb follows the pointer once it comes back instead of lagging by the distance pressed past the end.
+- **A track press that has to wait keeps its slider and value** (`slidePress`), like a deferred wheel notch, and edits nothing if its slider has left the view.
+- **An application that narrows the range under a pending edit or drag gets the value clamped,** not a panic, since the caller did nothing wrong.
+- **The combo's key in Viewer is now `preset`,** and the slider's is `zoom`.
+
+### Automated checks, 7.3
+
+**Gates:** `make test`, gofmt and `go test -race ./ui` pass. **Windows, cross-built only:** `go vet ./...`, builds of all examples and of the workspace driver for `windows/amd64` pass. That is not native validation.
+
+- **`ui/slider_test.go`:** geometry and narrowing; a track press, then a drag held by the slider over another; a press, motion and release queued together, in order and once, with and without remaining movement; a track press waiting behind a wheel notch that keeps its slider across a reorder, and one whose slider leaves; an off-center thumb grab without and with motion, and clamping; a press past the travel; cancellation by focus loss, external values during a drag and a supplied reset; keys on Zoom and Volume, exact landing on 1.1 and back on 1.5, keys ignored during a drag; the wheel over Zoom and Volume with every modifier, fractions and clamping, focus left alone, Alt giving exactly 1.0025 (a box side 0.125 larger) and 50.1; the caption taking no input; a scroll area's consumed limit notch, Shift, the hold and the reveal; readout formatting; invalid arguments.
+- **The work order's queued case** runs through the real core and the fake backend: from 1×, choose 150% with the keyboard and queue a plain notch over Zoom behind Enter. The result is 1.525×, the box side follows in that evaluation, and Preset is blank after the invalidated frame, with no further input.
+- **`examples/dfx2_example_workspace/main_test.go`:** preset matching is exact, so 1.000025 matches nothing while `readout` shows it as `1`.
+- **The existing fader tests pass unchanged,** including a track press doing nothing.
+
+### Native Linux runs, 7.3
+
+[`linux/workspace_drive.py`](linux/workspace_drive.py) keeps the stage 7.1 and 7.2 runs, with Volume read from its thumb's position instead of the fader's fill and the Settings field numbers moved down one. It finds fields by the thumb's colors too, since a thumb can cover the column it reads. Its new `slider` run follows the work order's native list: four Right presses to 1.1× with Preset blank and 55-unit boxes, 150% with Zoom following, Ctrl+R, a track press, a drag through the presets, on below the window while still short of the limit and then past it, released outside, each wheel modifier, the wheel leaving focus on Preset, the keys, Preset's open list closed by a press on the selector, and each view's own reset. Thumb positions are read to a pixel; the exact deltas are the tests'. [Binary hashes](linux/stage-7.3/binaries.sha256).
+
+| Run | Wayland | XWayland |
+| --- | --- | --- |
+| [Workspace](linux/workspace_drive.py), all four runs | [106/106](linux/stage-7.3/workspace-wayland/summary.json) | [106/106](linux/stage-7.3/workspace-x11/summary.json) |
+| Mixer controls regression | [17/17](linux/stage-7.3/regressions/mixer-controls-wayland.json) | [17/17](linux/stage-7.3/regressions/mixer-controls-x11.json) |
+| Mixer wheel regression | [8/8](linux/stage-7.3/regressions/mixer-wheel-wayland.json) | [5/8](linux/stage-7.3/regressions/mixer-wheel-x11.json), as at stage 2 |
+| Fader gallery regression | [25/25](linux/stage-7.3/regressions/gallery-wayland.json) | [25/25](linux/stage-7.3/regressions/gallery-x11.json) |
+| Actions regression | [29/29](linux/stage-7.3/regressions/actions-wayland.json) | [29/29](linux/stage-7.3/regressions/actions-x11.json) |
+| Dash regression | [77/77](linux/stage-7.3/regressions/dash-wayland.json) | [77/77](linux/stage-7.3/regressions/dash-x11.json) |
+| File tree regression | [63/63](linux/stage-7.3/regressions/filetree-wayland.json) | [63/63](linux/stage-7.3/regressions/filetree-x11.json) |
+
+![Zoom between presets, with Preset blank](linux/stage-7.3/workspace-wayland/workspace-slider-between.png)
+
+- **The workspace runs above are of the candidate with the [review fixes](#review-status-73).** Before them, the same driver without the outside-the-window check passed 105/105 on both backends with the earlier binary. The regressions ran on that earlier build: the fix changes only results at a bound that is off the decimal grid, and a fader's 0 and 1 are on it, so they were not repeated.
+- **The fader regressions ran because the fader's press, drag, wheel and key paths are now shared.** The XWayland mixer wheel run fails the same three cases, with the same edits, as the [stage 2 run](linux/stage-2/wheel-x11/wheel-x11.json): the accepted first-notch loss after pointer motion. The one difference is the Shift notch in `modifiers`, which edited before stage 6 and is sideways since.
+- **The driver's slider run sends one extra notch under XWayland after the pointer moves,** to be lost, as its list scrolling does. The result matched the plain-notch expectations, so the loss still applies to a slider as to a list.
+- **One scratch run, not kept, failed one stage 7.2 editing check on Wayland:** "a pasted name, the letter after it and Enter are in order, and Ctrl+2 follows" saw no switch line within the driver's 0.4 s wait. The checks after it found the pasted name, the letter and the submission in place. The other slider-candidate runs passed it, and the code it exercises did not change; the most likely cause is the shell's paste answer arriving late. It is recorded as unexplained; Michael asked that it stay uninvestigated for now.
+- **The same scratch run's slider failure was the driver's,** pressing Volume from a look taken in Viewer. It was fixed before the runs above.
+
+### Known limits, 7.3
+
+- **XWayland's first wheel notch after pointer motion** is still lost, for a slider as for a fader ([stage 2](stage-2.md)). The Win32 pre-dispatch order limit stands: a notch over a slider can arrive after a later key.
+- **A release without motion can report a new value after a mid-drag range or width change** (`slider-stationary-release-edit`, accepted by Michael; see [review status](#review-status-73)).
+- **Only the horizontal slider exists.** No vertical slider, integer variant, formatting or sensitivity options, or Ctrl+click entry.
+- **The readout is plain decimal.** Values that need more than four places show rounded, and very large ones show every digit.
+- **Outside the scripted runs:** scales other than 1 (the geometry is tested at scale 1 only; layout uses the shared pixel rounding), a physical mouse, wheel and keyboard, a touchpad's continuous scrolling over a slider (fractions are tested in the model), and a slider in a scroll area natively.
+
+### Review status, 7.3
+
+Terminus `f6d084c69d19` (project rubric, 11 qualities, all 101 starting-point files covered) was **not clean**: three blocking findings and one advisory. Each was checked against the code; the first two were reproduced in a probe test.
+
+- **`slider-endpoint-rounding` (blocking, fixed).** With bounds off the decimal grid, such as [0.1234567, 2.1234563], Home reported 0.123457 and End 2.123456, so Home at the minimum moved the value up. A result at or past a bound is now that bound exactly. `TestOffGridBoundsAreExact` covers Home, End and outward notches.
+- **`slider-stationary-release-edit` (blocking, accepted limit).** If the application narrows a slider's range during a drag, or the layout narrows its field, a release without further motion reports a new value: a drag to 75 on [0, 100] that the application changes to [0, 80] releases as 70. The drag maps the pointer's travel from the grab through the range and travel it finds at each event. Proposed fix, about fifteen lines and two tests: keep the range, travel and last pointer position in the grab, and rebase the grab on the value shown when either changes. Nothing in the workspace example changes a range, and a hand cannot resize the window while dragging. **Michael accepted it as a limit on 2026-12-18,** for range and width changes alike, documented in [`ui.md`](../../docs/current/ui.md#controls-and-input); revisit when an application needs ranges or layouts that change during a drag. He accepted the other three dispositions and asked for no further Terminus round or native reruns.
+- **`slider-outside-window-evidence` (blocking, fixed).** The driver's last drag point was still inside the window, so the runs could not show that motion outside it still edits. Both drivers now leave the window below it while the value is short of the limit, check the value and the drag color there, then go past the limit and release outside. The Linux runs above include it.
+- **`slider-orientation-docs-stale` (advisory, fixed).** The work order, the extended plan's opening and the root README now say what is built and what is pending.
+
+### Hands-on, 7.3
+
+**Linux, 2026-12-18.** Michael reported that the workspace felt reasonable and raised no issues. He gave an overall assessment without listing individual checks or devices.
+
+### Windows handoff, 7.3
+
+1. Start from Michael's candidate commit with a clean tree. Run `go test ./... -count=1`, `go vet ./...` and `make` with cgo disabled. Build the driver (`evidence/example-ports/windows/workspace`).
+2. Into a new directory such as `windows/stage-7.3-slider/`, run the driver's `workspace`, `editing`, `slider` and `close` cases with the example. `slider` has never run, so expect to correct the driver; its Alt notches hold Alt 200 ms either side, as the stage 2 Alt-wheel driver did.
+3. The fader's input paths are now shared with the slider, so rerun the mixer controls matrix (`synthetic-mixer/windows/stage-3/controls.ps1`, as its README describes), the stage 2 `windows/altwheel` driver's `main` sequence against the gallery and the mixer without the trace build, and the actions, dash and file tree drivers.
+4. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 9 to 12 with a physical mouse and wheel, and say whether a touchpad was tried.
+5. Return the results here with the revision, hashes and host details, and say what was not covered.

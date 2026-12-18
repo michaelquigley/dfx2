@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -47,6 +48,7 @@ const (
 	roleCombo
 	roleInput
 	roleInputMultiline
+	roleSlider
 )
 
 func (r role) String() string {
@@ -71,6 +73,8 @@ func (r role) String() string {
 		return "input"
 	case roleInputMultiline:
 		return "multiline input"
+	case roleSlider:
+		return "slider"
 	}
 	return "unknown"
 }
@@ -82,7 +86,7 @@ type item struct {
 	key     string // full scope path; empty for stateless labels
 	name    string
 	text    string  // what a text field shows
-	value   float64 // meter level, fader value, combo index, or 1 for a checked checkbox or a labeled size debugger
+	value   float64 // meter level, fader or slider value, combo index, or 1 for a checked checkbox or a labeled size debugger
 	peak    float64 // displayed meter peak at this frame's time
 	focused bool
 	pressed bool
@@ -222,6 +226,57 @@ func (f *Frame) Fader(key string, value float64) (float64, bool) {
 	out, changed := ctl.resolve(value, f.c.capture == path)
 	f.leaf(item{role: roleFader, key: path, name: key, value: out, focused: f.c.focus == path, pressed: f.c.capture == path})
 	return out, changed
+}
+
+// Slider records a horizontal slider showing value in the application's own
+// units, mapped linearly from min at the left to max at the right; bounds of 0
+// and 1 give normalized travel. It returns the value to use from now on, in the
+// same units, and whether the user changed it: changed is never true for a new
+// value the application supplied. During a drag the gesture owns the displayed
+// value, whatever value says; after it ends, frames follow value again. label is
+// an optional caption after the field.
+//
+// A left press on the track moves the thumb's center there at once and starts
+// a drag; a press on the thumb keeps the grab, so it never jumps. Scroll over
+// the field to move it 1% of the range a wheel notch upward, ten times that
+// with Control and a tenth with Alt; with Shift the wheel scrolls sideways
+// instead. Or use the arrow keys (1%), Page Up and Page Down (10%), and Home
+// and End (min and max). Scrolling leaves focus where it is and does nothing
+// during a drag. The field shows value to at most four decimal places.
+//
+// The bounds must be finite with min below max, and value finite within them.
+func (f *Frame) Slider(key, label string, value, min, max float64) (float64, bool) {
+	f.check("Slider")
+	path := f.claim("Slider", key)
+	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+	if !finite(min) || !finite(max) || !(min < max) {
+		panic(fmt.Sprintf("dfx2 ui: Slider %q bounds [%v, %v] must be finite and increasing", key, min, max))
+	}
+	if !finite(value) || value < min || value > max {
+		panic(fmt.Sprintf("dfx2 ui: Slider %q value %v outside [%v, %v]", key, value, min, max))
+	}
+	ctl := f.c.control(path, roleSlider, value)
+	ctl.lo, ctl.hi = min, max
+	out, changed := ctl.resolve(value, f.c.capture == path)
+	if out < min || out > max { // the application narrowed the range under an edit
+		out = ctl.clamp(out)
+		ctl.value = out
+	}
+	n := &comboNode{width: sliderWidth, preview: readout(out), choices: true, position: (out - min) / (max - min)}
+	f.leaf(item{role: roleSlider, key: path, name: label, value: out, focused: f.c.focus == path,
+		pressed: f.c.capture == path}).combo = n
+	return out, changed
+}
+
+// readout formats a slider's value to at most four decimal places, without
+// trailing zeros. Only the display is rounded.
+func readout(value float64) string {
+	s := strings.TrimRight(strconv.FormatFloat(value, 'f', 4, 64), "0")
+	s = strings.TrimSuffix(s, ".")
+	if s == "-0" {
+		return "0"
+	}
+	return s
 }
 
 // Checkbox records a labeled checkbox showing value. It returns the value to

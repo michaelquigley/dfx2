@@ -25,8 +25,8 @@ Linux/amd64 needs the system GTK 3 and Cairo runtime and a desktop display. Wind
 | View | Shows | `Ctrl+R` restores |
 | --- | --- | --- |
 | Editor | A Go sample to edit, and a line and byte count under it that a checkbox hides | The count, never the text |
-| Viewer | Four boxes, sized by the Zoom combo | 100% zoom |
-| Settings | Dark mode, a volume fader, a Reset button that does the same, and a username | Dark mode on, volume 50%, both names `user` |
+| Viewer | Four boxes, sized by one zoom factor that the Preset combo and the Zoom slider share | 1×, which Preset shows as 100% |
+| Settings | Dark mode, a Volume slider in percent, a Reset button that does the same, and a username | Dark mode on, volume 50, both names `user` |
 
 Dark mode is only a value here, as in dfx. It changes no colors. Username is a draft: "Signed in as" follows it only when you press Enter.
 
@@ -43,9 +43,29 @@ Click in a field or Tab to it. The usual keys work in both: arrows, Home and End
 
 The editor does not wrap lines. It scrolls both ways, and typing brings the caret back into view. Switching views keeps the text but not the caret or the undo history.
 
+## Zoom
+
+The boxes are 50 units a side at 1×, from 0.5× to 3×. Preset lists 50% to 300% in steps of 25 points; the Zoom slider moves through everything between. Both edit the same factor, and each follows the other at once. Between presets Preset is blank: 1.000025× shows as `1` on the slider but is not 100%. A value stays exact as you leave the view and come back.
+
+## Sliders
+
+Zoom and Volume are the same control: a field with a thumb and the value over it, to at most four decimal places.
+
+| Input | Does |
+| --- | --- |
+| A click on the track | Puts the thumb's center there at once, and drags from there |
+| Dragging the thumb | Moves it from where you grabbed it; a click without moving changes nothing |
+| Wheel over the field | 1% of the range a notch, without moving focus |
+| Ctrl+wheel, Alt+wheel, Ctrl+Alt+wheel | 10%, 0.1% and 1% |
+| Left and Right, Up and Down | 1% of the range |
+| Page Up, Page Down | 10% |
+| Home, End | The minimum and the maximum |
+
+So one notch moves Zoom by 0.025× and Volume by 1, and one Alt notch from the defaults shows `1.0025` and `50.1`. The drag keeps going outside the field and the window, and the keys and the wheel do nothing during it.
+
 ## Combos
 
-The workspace selector and Zoom are the same control. Click one, or Tab to it and press Enter or Space. While its list is open:
+The workspace selector and Preset are the same control. Click one, or Tab to it and press Enter or Space. While its list is open:
 
 | Input | Does |
 | --- | --- |
@@ -63,19 +83,24 @@ A bar at the left edge marks the current choice. The open list takes all of the 
 - **Escape keeps the text.** In dfx it restores what the field held when editing began. Here it is also the way back to the shortcuts.
 - **The username has a draft and a submitted value,** where dfx has one.
 - **A checkbox hides the statistics,** so that Editor has something of its own for `Ctrl+R` to restore.
-- **The viewer draws debug boxes** instead of colored rectangles, and zooms in steps of 25 points instead of continuously. Application drawing and sliders come later.
-- **The volume is a vertical fader.**
+- **The viewer draws debug boxes** instead of colored rectangles. Application drawing comes later.
+- **Zoom keeps a preset list** beside dfx's continuous slider, so the example still has a list long enough to scroll.
+- **There is no Ctrl+click to type a slider's value,** and no vertical slider yet.
 - **No menu bar yet.** The shortcuts and the selector do the switching.
 - **`Ctrl+1` to `Ctrl+3` always work.** dfx registers them on whichever view is current at setup, so they stop after the first switch.
 
 ## Hands-on
 
-1. Turn the statistics off. Press `Ctrl+2` and choose 300% zoom, then press `Ctrl+3` and change Dark mode and the volume. Visit all three again with the selector. Each remembers its values.
-2. Press `Ctrl+2`, then `Ctrl+R` without clicking: zoom returns to 100%. Choose Settings with the selector and press `Ctrl+R`: its defaults return. Editor's statistics are still off.
+1. Turn the statistics off. Press `Ctrl+2` and choose 300% in Preset, then press `Ctrl+3` and change Dark mode and the volume. Visit all three again with the selector. Each remembers its values.
+2. Press `Ctrl+2`, then `Ctrl+R` without clicking: zoom returns to 1× and Preset to 100%. Choose Settings with the selector and press `Ctrl+R`: its defaults return. Editor's statistics are still off.
 3. In Settings, Tab into Username and type over the selected name. Leave by Tab, then by Escape: the draft stays and "Signed in as" does not change. Type another name and press Enter: it does. Click Reset, go back to Username and press `Ctrl+Z`: both names stay `user`.
 4. In Editor, click between letters, double-click a word, extend the selection with Shift and type over it. Undo and redo. Check the I-beam and the steady caret, and that the selection turns gray when you switch to another window.
 5. Cut a word with an accent in it, paste it into another program, then come back and undo the cut. Paste several lines of indented code from elsewhere. Narrow the window and scroll both ways. Drag a selection past an edge and hold it there. Scroll away and type.
 6. While editing, press `Ctrl+2`, `Ctrl+R` and `Ctrl+Q`: nothing happens. Press Escape, switch away and back, and press `Ctrl+R`: the text is all there.
 7. If you have them, try dead keys, AltGr and an input method with candidates. Confirming with Enter must not submit the username or add a line. Cancel a composition with Escape, and click another field in the middle of one.
-8. Tab to a combo. Try Enter and Space, the arrows, Home and End, then Escape and Tab. Check hover, the scrollbar and the wheel in Zoom. Switch to another window with the list open: it closes and nothing changes.
-9. Leave the window alone, once with the caret in a field: it stays idle. Quit with `Ctrl+Q`. On another run, close the window.
+8. Tab to a combo. Try Enter and Space, the arrows, Home and End, then Escape and Tab. Check hover, the scrollbar and the wheel in Preset. Switch to another window with the list open: it closes and nothing changes.
+9. In Viewer, click Zoom's track, then grab the thumb off-center and drag through several presets: the number stays legible and the boxes follow. Pick a preset, move off it, switch views and come back: the same zoom.
+10. On Zoom, use the arrows, Page Up and Page Down, Home and End. Open Preset, scroll its list and click the workspace selector: only Preset's list closes.
+11. From each default try plain, Ctrl, Alt and Ctrl+Alt wheel movement over Zoom and Volume. One Alt notch up shows `1.0025` or `50.1`. Scrolling leaves keyboard focus where it was.
+12. In Settings, edit Volume and Username. Try Reset, and `Ctrl+R` when not editing text. Revisit Viewer, resize the window, then leave it idle and close it.
+13. Leave the window alone, once with the caret in a field: it stays idle. Quit with `Ctrl+Q`. On another run, close the window.

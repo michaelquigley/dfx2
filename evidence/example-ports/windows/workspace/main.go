@@ -13,7 +13,8 @@
 // is adapted from the stage 6 driver in ../filetree.
 //
 // Cases: "workspace" (the audition, ending with Ctrl+Q), "editing" (stage 7.2,
-// text in Settings and Editor), "fields" (stage 7.2, with -exe naming a build
+// text in Settings and Editor), "slider" (stage 7.3, Viewer's Preset and Zoom
+// and Settings' Volume, in slider.go), "fields" (stage 7.2, with -exe naming a build
 // of ../../fields), "paste" (stage 7.2, a clipboard owner that answers late,
 // which is this program run again with -owner) and "close" (WM_CLOSE on a
 // fresh window). The text cases replace the clipboard's contents.
@@ -26,6 +27,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -91,8 +93,10 @@ const (
 
 // Colors from ui, exact in the CPU renderer's output.
 var (
-	accentColor    = color.RGBA{79, 163, 247, 255}  // focus rings, the fader's fill, a checked box, the list's mark
-	faceColor      = color.RGBA{62, 63, 67, 255}    // ui's buttonFace: a field, a button or a fader's handle
+	accentColor    = color.RGBA{79, 163, 247, 255}  // focus rings, a checked box, the list's mark
+	faceColor      = color.RGBA{62, 63, 67, 255}    // ui's buttonFace: a field or a button
+	sliderColor    = color.RGBA{71, 118, 166, 255}  // ui's sliderFace: a slider's thumb
+	grabbedColor   = color.RGBA{76, 148, 220, 255}  // ui's sliderGrabbed: the thumb during a drag
 	highlightColor = color.RGBA{47, 77, 110, 255}   // ui's dropHighlight: the keyboard's row
 	hoverColor     = color.RGBA{72, 72, 76, 255}    // ui's dropHover: the pointer's row
 	bothColor      = color.RGBA{69, 95, 124, 255}   // ui's dropBoth: when they are one
@@ -106,6 +110,9 @@ var (
 const (
 	left = 28
 	row  = 22
+	// A 200-wide slider's thumb center is 9 into its field at the minimum and
+	// travels 182: an inset of 2 and a thumb of 14.
+	sliderStart, sliderTravel = 9, 182
 )
 
 type point struct{ x, y int32 }
@@ -656,17 +663,19 @@ func abs(v int) int {
 // ---- the workspace ----
 
 // look is one reading of the client area: the fields and buttons down the left
-// (a fader's handle among them), the open list and its three rows, the list's
-// thumb, the viewer's box side, the checkbox and the fader's fill.
+// (sliders among them), the open list and its three rows, the list's thumb, the
+// viewer's box side, the checkbox, and each field's slider thumb, 0 to 1, or -1.
 type look struct {
 	img                          *image.RGBA
 	cw, ch                       int
 	fields                       []span
+	thumbs                       []float64
+	slider                       float64 // the first slider's thumb, or -1
+	grabbed                      bool    // a thumb shows the color of a drag
 	list, mark, highlight, hover *span
 	thumb                        bool
 	side                         int
 	checked                      bool
-	fill                         int
 }
 
 func (l *look) String() string {
@@ -676,16 +685,38 @@ func (l *look) String() string {
 		}
 		return fmt.Sprintf("%d..%d", s.a, s.b)
 	}
-	return fmt.Sprintf("client %dx%d; fields %v; list %s mark %s highlight %s hover %s thumb %v; side %d checked %v fill %d",
-		l.cw, l.ch, l.fields, show(l.list), show(l.mark), show(l.highlight), show(l.hover), l.thumb, l.side, l.checked, l.fill)
+	return fmt.Sprintf("client %dx%d; fields %v thumbs %v grabbed %v; list %s mark %s highlight %s hover %s thumb %v; side %d checked %v",
+		l.cw, l.ch, l.fields, l.thumbs, l.grabbed, show(l.list), show(l.mark), show(l.highlight), show(l.hover), l.thumb, l.side, l.checked)
 }
 
 // look measures a screen copy, as the Linux driver's look does.
 func (r *run) look(name string) *look {
 	time.Sleep(300 * time.Millisecond)
 	img := r.shot(name)
-	l := &look{img: img, cw: img.Rect.Dx(), ch: img.Rect.Dy(), side: -1}
-	l.fields = column(img, left+4, 18, faceColor)
+	l := &look{img: img, cw: img.Rect.Dx(), ch: img.Rect.Dy(), side: -1, slider: -1}
+	// A slider's thumb can cover the column the fields are found in.
+	l.fields = column(img, left+4, 18, faceColor, sliderColor, grabbedColor)
+	for _, f := range l.fields {
+		// Read from a row above the readout.
+		lo, hi := -1, -1
+		for x := left; x < left+200 && x < l.cw; x++ {
+			if c := img.RGBAAt(x, f.a+4); c == sliderColor || c == grabbedColor {
+				if lo < 0 {
+					lo = x
+				}
+				hi = x
+				l.grabbed = l.grabbed || c == grabbedColor
+			}
+		}
+		position := -1.0
+		if lo >= 0 {
+			position = math.Round((float64(lo+hi+1)/2-left-sliderStart)/sliderTravel*1000) / 1000
+			if l.slider < 0 {
+				l.slider = position
+			}
+		}
+		l.thumbs = append(l.thumbs, position)
+	}
 	l.list = first(column(img, left, 2*row, borderColor))
 	if l.list != nil {
 		// The selection's bar is at the list's left edge, inset in its row.
@@ -704,11 +735,11 @@ func (r *run) look(name string) *look {
 		}
 	}
 	// Four boxes, gaps of 10, each stroked 4 inside its column, read in their
-	// band only: an inactive window's idle focus ring is the same color.
+	// band only, below Zoom: an inactive window's idle focus ring is the same color.
 	boxes := -1
 	for x := left; x < l.cw-left; x++ {
 		n := 0
-		for y := 130; y < min(320, l.ch); y++ {
+		for y := 178; y < min(360, l.ch); y++ {
 			if img.RGBAAt(x, y) == lineColor {
 				n++
 			}
@@ -729,9 +760,6 @@ func (r *run) look(name string) *look {
 		}
 	}
 	l.checked = filled > 90
-	for _, s := range column(img, left+18, 8, accentColor) { // the fader's; a focus ring is thinner
-		l.fill = max(l.fill, s.length())
-	}
 	return l
 }
 
@@ -795,15 +823,23 @@ func under(l *look, i int) bool {
 	return l.hover.a <= y && y < l.hover.b && l.hover.length() <= row
 }
 
-// faderMiddle is the middle of the fader's thumb: just above its accent fill.
-func faderMiddle(l *look) int {
-	for y := 140; y < 320 && y < l.ch; y++ {
-		if l.img.RGBAAt(left+18, y) == accentColor {
-			return y - 4
-		}
+// near compares a thumb's position, read to a pixel, with the one a value gives.
+func near(position, want float64) bool { return position >= 0 && math.Abs(position-want) <= 0.006 }
+
+// track is the point on field i's track where the thumb's center sits at a
+// position; thumbMiddle is the middle of its thumb as last seen.
+func track(l *look, i int, position float64) (int, int) {
+	if i >= len(l.fields) {
+		fail(fmt.Errorf("no field %d: %s", i, l))
 	}
-	fail(fmt.Errorf("no fader fill found: %s", l))
-	return 0
+	return left + sliderStart + int(math.Round(position*sliderTravel)), (l.fields[i].a + l.fields[i].b) / 2
+}
+
+func thumbMiddle(l *look, i int) (int, int) {
+	if i >= len(l.thumbs) || l.thumbs[i] < 0 {
+		fail(fmt.Errorf("no thumb in field %d: %s", i, l))
+	}
+	return track(l, i, l.thumbs[i])
 }
 
 func sameSpan(a, b *span) bool { return a != nil && b != nil && *a == *b }
@@ -823,8 +859,8 @@ func (r *run) caseWorkspace() {
 	r.check("Viewer starts at 100%", l.side == 50, l.String())
 	r.chord(ctrl, vk3)
 	l = r.look("settings")
-	settingsFill := l.fill
-	r.check("Settings starts with Dark mode on and some volume", l.checked && l.fill > 20, l.String())
+	settingsVolume := l.slider
+	r.check("Settings starts with Dark mode on and the volume at 50", l.checked && near(l.slider, 0.5), l.String())
 	r.chord(ctrl, vk1)
 	r.said("with no click, the shortcuts go round", switched(e, v), switched(v, s), switched(s, e))
 
@@ -855,13 +891,13 @@ func (r *run) caseWorkspace() {
 	l = r.look("")
 	r.click(left+11, l.fields[0].b+50)
 	l = r.look("")
-	r.click(left+18, faderMiddle(l))
+	r.click(thumbMiddle(l, 1)) // Volume's thumb: focus, and no edit
 	for i := 0; i < 10; i++ {
 		r.tap(vkUp)
 	}
 	l = r.look("settings-changed")
-	changedFill := l.fill
-	r.check("Dark mode is off and the volume is up", !l.checked && l.fill > settingsFill, l.String())
+	changedVolume := l.slider
+	r.check("Dark mode is off and the volume is up to 60", !l.checked && near(l.slider, 0.6), l.String())
 	r.drain(300 * time.Millisecond)
 	r.selectView(0)
 	l = r.look("")
@@ -871,7 +907,7 @@ func (r *run) caseWorkspace() {
 	r.check("Viewer kept its zoom", l.side == 75, l.String())
 	r.selectView(2)
 	l = r.look("")
-	r.check("Settings kept both values", !l.checked && l.fill == changedFill, l.String())
+	r.check("Settings kept both values", !l.checked && l.slider == changedVolume, l.String())
 	r.said("each choice in the selector is one switch", switched(s, e), switched(e, v), switched(v, s))
 	r.selectView(2)
 	r.said("choosing the view that shows is none")
@@ -887,7 +923,7 @@ func (r *run) caseWorkspace() {
 	r.check("and not Editor", !l.checked, l.String())
 	r.chord(ctrl, vk3)
 	l = r.look("")
-	r.check("nor Settings", !l.checked && l.fill == changedFill, l.String())
+	r.check("nor Settings", !l.checked && l.slider == changedVolume, l.String())
 	r.drain(300 * time.Millisecond)
 
 	r.step("the far end of a long list")
@@ -1022,14 +1058,14 @@ func (r *run) caseWorkspace() {
 	r.chord(ctrl, vk2)
 	r.said("Ctrl+2 behind the open selector does nothing")
 	l = r.look("selector-over-settings")
-	r.check("Settings and the list stay", !l.checked && l.fill == changedFill, l.String())
+	r.check("Settings and the list stay", !l.checked && l.slider == changedVolume, l.String())
 	r.check("the list is open", l.list != nil && l.highlight != nil, l.String())
-	r.field(1)
+	r.field(2) // under the open list, Volume is field 1
 	l = r.look("")
-	r.check("a click on Reset only closes the list", l.list == nil && !l.checked && l.fill == changedFill, l.String())
-	r.field(1)
+	r.check("a click on Reset only closes the list", l.list == nil && !l.checked && l.slider == changedVolume, l.String())
+	r.field(2)
 	l = r.look("settings-reset")
-	r.check("the next one resets", l.list == nil && l.checked && l.fill == settingsFill, l.String())
+	r.check("the next one resets", l.list == nil && l.checked && l.slider == settingsVolume, l.String())
 	r.said("still no switch")
 
 	r.step("a small window, and the cost of pointer motion")
@@ -1101,7 +1137,7 @@ func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same name)")
 	name := flag.String("name", "", "file prefix in the output directory (default: the case)")
-	which := flag.String("case", "workspace", "workspace, editing, fields, paste or close")
+	which := flag.String("case", "workspace", "workspace, editing, slider, fields, paste or close")
 	ownerDelay := flag.Duration("owner", 0, "instead, be a clipboard owner that supplies -text this long after it is asked (the paste case's helper)")
 	ownerText := flag.String("text", "", "the owner's text; \\n is a line break")
 	flag.Parse()
@@ -1143,6 +1179,8 @@ func main() {
 		r.casePaste()
 	case "workspace":
 		r.caseWorkspace()
+	case "slider":
+		r.caseSlider()
 	case "close":
 		r.drain(500 * time.Millisecond)
 		r.look("start")

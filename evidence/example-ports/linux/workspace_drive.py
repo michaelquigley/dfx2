@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Example ports stage 7: drive dfx2_example_workspace with real compositor
 input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
-provides (--exec).
+provides (--exec). Stage 7.3 replaced the Volume fader with a slider and added
+the slider run.
 
 The example has no hooks. Its switch lines on stdout say which IDs changed; the
 compositor's pixels say what each view shows. Text is compared through the
@@ -27,7 +28,7 @@ fields = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fields)
 base = fields.base
 base.TITLE = TITLE = "Workspace"
-base.EV.update(one=2, two=3, three=4, up=103, down=108, pgdn=109)
+base.EV.update(one=2, two=3, three=4, up=103, down=108, pgup=104, pgdn=109)
 Failure, Shell, PRESSED, RELEASED = base.Failure, base.Shell, base.PRESSED, base.RELEASED
 BACKGROUND, ACCENT = base.drive.BACKGROUND, base.ACCENT
 FACE = (62, 63, 67)        # ui's buttonFace: a field or a button
@@ -37,7 +38,10 @@ BOTH = (69, 95, 124)       # ui's dropBoth, when they are one
 BORDER = (111, 111, 112)   # ui's dropBorder
 LINE = (52, 90, 131)       # ui's debuggerLine
 THUMB = (81, 81, 84)       # ui's scrollColor
+SLIDER = (71, 118, 166)    # ui's sliderFace, a slider's thumb
+GRABBED = (76, 148, 220)   # ui's sliderGrabbed, the thumb during a drag
 LEFT, ROW = 28, 22         # the root's and the workspace's padding; a list's row
+START, TRAVEL = 9, 182     # a 200-wide slider's thumb center: 9 into the field at the minimum, then 182 of travel
 SWITCH = "switched from '{}' to '{}'".format
 
 
@@ -76,17 +80,27 @@ class Workspace(fields.Keys):
         marks = [r for r in runs(LEFT + 2, ACCENT, ROW // 2) if border and border[0][0] <= r[0] and r[1] <= border[0][1]]
         boxes = [x for x in range(img.width) if sum(px[x, y] == LINE for y in range(img.height)) > 8]
         filled = sum(px[x, y] == ACCENT for x in range(LEFT + 5, LEFT + 17) for y in range(60, min(130, img.height)))
+        # A slider's thumb can cover the column the fields are found in.
+        fields = runs(LEFT + 4, {FACE, SLIDER, GRABBED}, 18)
+
+        def thumb(top):
+            """Where a slider's thumb is, 0 to 1, from a row above its readout; None for other fields."""
+            xs = [x for x in range(LEFT, LEFT + 200) if px[x, top + 4] in (SLIDER, GRABBED)]
+            return round(((min(xs) + max(xs) + 1) / 2 - LEFT - START) / TRAVEL, 3) if xs else None
+
+        thumbs = [thumb(top) for top, _ in fields]
         self.seen = dict(
             frame=frame, origin=(x0, y0), img=img, size=img.size,
-            fields=[r for r in runs(LEFT + 4, FACE, 18)],
+            fields=fields, thumbs=thumbs,
+            slider=next((t for t in thumbs if t is not None), None),  # the view's first slider
+            grabbed=any(px[x, y] == GRABBED for top, bottom in fields for y in (top + 4,) for x in range(LEFT, LEFT + 200)),
             list=border[0] if border else None,
             highlight=(runs(LEFT + 4, {HIGHLIGHT, BOTH}, ROW // 2) or [None])[0],
             hover=(runs(LEFT + 4, {HOVER, BOTH}, ROW // 2) or [None])[0],
             mark=marks[0] if marks else None,
             thumb=any(runs(x, THUMB, 24) for x in range(LEFT + 180, LEFT + 200)),
             side=(max(boxes) + 1 + 4 - LEFT - 30) // 4 if boxes else None,  # four boxes, gaps of 10, an inset of 4
-            checked=filled > 90,
-            fill=max([b - a for a, b in runs(LEFT + 18, ACCENT, 8)] or [0]))  # the fader's; a focus ring is thinner
+            checked=filled > 90)
         return self.seen
 
     def at(self, x, y):
@@ -153,8 +167,8 @@ def audition(g):
     g.chord("ctrl", "two")
     g.sees("Viewer starts at 100%", "viewer", side=50)
     g.chord("ctrl", "three")
-    settings = dict(checked=True, fill=g.look("settings")["fill"])
-    g.check("Settings starts with Dark mode on and some volume", g.seen["checked"] and settings["fill"] > 20, fill=settings["fill"])
+    settings = dict(checked=True, slider=g.look("settings")["slider"])
+    g.check("Settings starts with Dark mode on and the volume at 50", g.seen["checked"] and near(settings["slider"], 0.5), slider=settings["slider"])
     g.chord("ctrl", "one")
     g.said("with no click, the shortcuts go round", SWITCH(e, v), SWITCH(v, s), SWITCH(s, e))
 
@@ -172,12 +186,11 @@ def audition(g):
     g.sees("150% sizes the boxes", side=75, list=None)
     g.chord("ctrl", "three")
     g.press(LEFT + 11, g.look()["fields"][0][1] + 50)
-    g.look()
-    g.press(LEFT + 18, fader_middle(g))
+    g.press(*thumb_middle(g, 1))  # Volume's thumb: focus, and no edit
     for _ in range(10):
         g.chord("up")
-    changed = dict(checked=False, fill=g.look("settings-changed")["fill"])
-    g.check("Dark mode is off and the volume is up", not g.seen["checked"] and changed["fill"] > settings["fill"], fill=changed["fill"])
+    changed = dict(checked=False, slider=g.look("settings-changed")["slider"])
+    g.check("Dark mode is off and the volume is up to 60", not g.seen["checked"] and near(changed["slider"], 0.6), slider=changed["slider"])
     g.drain()
     g.select(0)
     g.sees("by selector, Editor kept them off", checked=False)
@@ -272,9 +285,9 @@ def audition(g):
     g.said("Ctrl+2 behind the open selector does nothing")
     g.sees("Settings and the list stay", "selector-over-settings", **changed)
     g.check("the list is open", g.seen["list"] and g.seen["highlight"], list=g.seen["list"])
-    g.field(1)
+    g.field(2)  # under the open list, Volume is field 1
     g.sees("a click on Reset only closes the list", list=None, **changed)
-    g.field(1)
+    g.field(2)
     g.sees("the next one resets", "settings-reset", list=None, **settings)
     g.said("still no switch")
 
@@ -314,17 +327,178 @@ def audition(g):
     g.finish("Ctrl+Q")
 
 
+def sliders(g):
+    """Stage 7.3: Viewer's Preset and Zoom share one factor; Settings' Volume is in percent."""
+    v, s = "viewer", "settings"
+    def preset():
+        """Whether Preset, Viewer's field 1, shows a choice: any text in it, as last seen."""
+        top, bottom = g.seen["fields"][1]
+        px = g.seen["img"].load()
+        return any(px[x, y] != FACE for x in range(LEFT + 8, LEFT + 176) for y in range(top + 5, bottom - 5))
+
+    def readout(i):
+        top, bottom = g.look()["fields"][i]
+        return g.seen["img"].crop((LEFT, top, LEFT + 200, bottom)).tobytes()
+
+    def shows(name, want_zoom, side, chosen, shot=None):
+        g.look(shot)
+        got = dict(zoom=round(0.5 + 2.5 * g.seen["thumbs"][2], 3), side=g.seen["side"], preset=preset())
+        return g.check(name, abs(got["zoom"] - want_zoom) <= 0.015 and got["side"] == side and got["preset"] == chosen,
+                       saw=got, want=dict(zoom=want_zoom, side=side, preset=chosen))
+
+    def notch(up=True, *modifiers):
+        # Accepted limit: under XWayland the first scroll after pointer motion
+        # arrives as zero, so this sends one to be lost.
+        for m in modifiers:
+            g.key(m, PRESSED)
+        for _ in range(1 + (g.backend == "x11" and g.moved)):
+            g.shell.eval(f"__p.notify_discrete_scroll(0, {0 if up else 1}, 1); 1")
+            time.sleep(0.1)
+        for m in reversed(modifiers):
+            g.key(m, RELEASED)
+        g.moved = False
+        time.sleep(0.3)
+
+    g.chord("ctrl", "two")
+    g.drain()
+    shows("Viewer starts at 1x, 100% and 50-unit boxes", 1, 50, True, "slider-viewer")
+    x, y = thumb_middle(g, 2)
+    g.press(x + 4, y)
+    shows("pressing Zoom's thumb off-center changes nothing", 1, 50, True)
+    for _ in range(4):
+        g.chord("right")
+    shows("four Right presses give 1.1x, a blank Preset and 55-unit boxes", 1.1, 55, False, "slider-between")
+    g.field(1)
+    g.row(4)
+    shows("choosing 150% gives 1.5x and 75-unit boxes, and Zoom follows", 1.5, 75, True, "slider-preset")
+    g.chord("ctrl", "r")
+    shows("Ctrl+R restores 1x, 100% and 50-unit boxes", 1, 50, True)
+
+    # The track, a drag through the presets, and past the field's end.
+    g.at(*track(g, 2, 0.8))
+    g.shell.button(PRESSED)
+    time.sleep(0.25)
+    g.check("a press on the track jumps there at once and grabs", near(g.look("slider-grabbed")["thumbs"][2], 0.8, 0.01)
+            and g.seen["grabbed"] and abs(g.seen["side"] - 125) <= 1, thumb=g.seen["thumbs"][2], side=g.seen["side"])
+    sides = []
+    for position in (0.6, 0.4, 0.2):
+        g.at(*track(g, 2, position))
+        time.sleep(0.2)
+        sides.append(g.look()["side"])
+    g.check("the boxes follow a drag through the presets", sides[0] > sides[1] > sides[2] and abs(sides[2] - 50) <= 1, sides=sides)
+    # Below the window, as a stream: GDK holds back a lone last motion.
+    x, _ = track(g, 2, 0.2)
+    height = g.seen["size"][1]
+    for i in range(1, 6):
+        g.at(x, height + 20 * i)
+    g.at(track(g, 2, 0.6)[0], height + 100)
+    time.sleep(0.3)
+    g.look("slider-outside")
+    g.check("outside the window the drag goes on: 2x, still grabbed", near(g.seen["thumbs"][2], 0.6, 0.01) and g.seen["grabbed"],
+            thumb=g.seen["thumbs"][2], grabbed=g.seen["grabbed"])
+    for i in range(1, 6):
+        g.at(track(g, 2, 0.6)[0] + 100 * i, height + 100)
+    time.sleep(0.3)
+    g.shell.button(RELEASED)
+    shows("past the field's end, still outside, it stops at 3x and the release there keeps it", 3, 150, True, "slider-dragged")
+    g.check("released, the thumb is muted again", not g.seen["grabbed"])
+
+    # The wheel, from 1x, leaving focus on Preset.
+    g.chord("ctrl", "r")
+    g.chord("shift", "tab")  # from Zoom to Preset
+    g.at(*track(g, 2, 0.5))
+    notch()
+    shows("a notch up gives 1.025x", 1.025, 51, False)
+    notch(False)
+    shows("and one down returns to 100% exactly", 1, 50, True)
+    notch(True, "ctrl")
+    shows("Ctrl moves ten times as far, to 125%", 1.25, 63, True)
+    before = readout(2)
+    notch(True, "alt")
+    alt = readout(2)
+    shows("Alt moves a tenth: off the preset, the boxes all but still", 1.2525, 63, False)
+    g.check("and the readout changed", alt != before)
+    notch(True, "ctrl", "alt")
+    shows("Ctrl+Alt is a plain notch, to 1.2775x", 1.2775, 64, False)
+    before = readout(2)
+    notch(True, "shift")
+    g.check("Shift turns the wheel sideways, which edits nothing", readout(2) == before)
+    g.chord("enter")
+    g.check("the wheel left focus on Preset: Enter opens its list", g.look("slider-focus")["list"] is not None, list=g.seen["list"])
+    g.chord("esc")
+
+    # Keys on the focused slider.
+    g.chord("tab")
+    g.chord("pgup")
+    shows("Page Up adds a tenth of the range", 1.5275, 76, False)
+    g.chord("end")
+    shows("End is 3x", 3, 150, True)
+    g.chord("home")
+    g.chord("pgdn")
+    shows("Home is 0.5x, and Page Down there does nothing", 0.5, 25, True)
+    g.chord("right")
+    shows("one Right from there is 0.525x", 0.525, 26, False, "slider-small")
+
+    # An open Preset list owns the window's input.
+    g.field(1)
+    g.at(LEFT + 60, g.look()["list"][0] + 40)
+    g.wheel(1)
+    g.field(0)
+    shows("a press on the selector only closes Preset's list", 0.525, 26, False)
+    g.check("and opens no other", g.seen["list"] is None)
+    g.said("nothing switched")
+
+    # Each view keeps its own value and its own reset.
+    g.chord("ctrl", "three")
+    g.drain()
+    g.look("slider-settings")
+    g.press(*track(g, 1, 0.25))
+    g.check("a press on Volume's track gives 25", near(g.look()["slider"], 0.25), slider=g.seen["slider"])
+    before = readout(1)
+    g.at(*track(g, 1, 0.9))
+    notch(True, "alt")
+    g.check("an Alt notch moves Volume a tenth of a percent: the readout changes and the thumb all but stays",
+            readout(1) != before and near(g.seen["thumbs"][1], 0.25), thumb=g.seen["thumbs"][1])
+    g.look("slider-volume")
+    g.chord("ctrl", "r")
+    g.check("Ctrl+R in Settings restores 50", near(g.look()["slider"], 0.5), slider=g.seen["slider"])
+    g.chord("ctrl", "two")
+    shows("and leaves Viewer's 0.525x", 0.525, 26, False)
+    g.chord("ctrl", "three")
+    g.look()
+    g.press(*track(g, 1, 0.25))
+    g.chord("ctrl", "two")
+    g.chord("ctrl", "r")
+    shows("Ctrl+R in Viewer restores 1x", 1, 50, True)
+    g.chord("ctrl", "three")
+    g.check("and leaves Volume at 25", near(g.look()["slider"], 0.25), slider=g.seen["slider"])
+    g.said("each shortcut is one switch", SWITCH(s, v), SWITCH(v, s), SWITCH(s, v), SWITCH(v, s))
+    g.idle("a settled window is idle")
+    g.chord("ctrl", "q")
+    g.finish("Ctrl+Q")
+
+
 def under(g, i):
     """Whether the lit row holds the point that row(i) pointed at, whatever the scroll."""
     hover, y = g.look()["hover"], g.seen["list"][0] + 1 + i * ROW + ROW // 2
     return bool(hover) and hover[0] <= y < hover[1] and hover[1] - hover[0] <= ROW
 
 
-def fader_middle(g):
-    """The middle of the fader's thumb: just above its accent fill."""
-    px = g.seen["img"].load()
-    ys = [y for y in range(140, 320) if px[LEFT + 18, y] == ACCENT]
-    return min(ys) - 4
+def near(position, want, within=0.006):
+    """A thumb's position, read to a pixel, against the one a value gives."""
+    return position is not None and abs(position - want) <= within
+
+
+def thumb_middle(g, i):
+    """The middle of the i-th field's thumb, from the last look."""
+    top, bottom = g.seen["fields"][i]
+    return LEFT + START + g.seen["thumbs"][i] * TRAVEL, (top + bottom) // 2
+
+
+def track(g, i, position):
+    """The point on the i-th field's track where the thumb's center sits at a position."""
+    top, bottom = g.seen["fields"][i]
+    return LEFT + START + position * TRAVEL, (top + bottom) // 2
 
 
 SAMPLE = """// a sample to edit: your changes stay when you switch views
@@ -351,7 +525,7 @@ def editing(g):
 
     g.chord("ctrl", "three")
     g.drain()
-    g.burst("tab", "tab", "tab", "tab", "tab")  # selector, Dark mode, the fader, Reset, Username
+    g.burst("tab", "tab", "tab", "tab", "tab")  # selector, Dark mode, Volume, Reset, Username
     holds("Tab reaches Username", "user")
     g.look("username")
     g.burst("z", "o", ("ctrl", "two"), ("ctrl", "r"), ("ctrl", "q"), "e")
@@ -363,9 +537,9 @@ def editing(g):
     g.chord("ctrl", "three")
     g.drain()
     g.look("submitted")
-    g.field(2)
+    g.field(3)
     holds("the pasted name kept its one line", "No\u00eblle \u65e5\u672cx")
-    g.field(1)
+    g.field(2)
     g.burst("tab", ("ctrl", "z"))
     holds("after Reset there is nothing to undo", "user")
     g.look("reset-name")
@@ -448,7 +622,7 @@ def main():
     Workspace.backend = args.gdk_backend
     shell = Shell()
     summary = dict(gdk_backend=args.gdk_backend, checks=[])
-    for name, body in (("workspace", audition), ("editing", editing), ("close", closing)):
+    for name, body in (("workspace", audition), ("editing", editing), ("slider", sliders), ("close", closing)):
         g = None
         try:
             g = Workspace(shell, args.binary, out, env, (), name)

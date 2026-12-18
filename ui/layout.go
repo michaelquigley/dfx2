@@ -64,6 +64,10 @@ const (
 	debuggerWidth  = 120.0 // a size debugger on an axis with no room offered
 	debuggerHeight = 80.0
 	debuggerInset  = 4.0
+	sliderWidth    = 200.0 // the field, or the room if less; its caption follows as a combo's does
+	sliderThumb    = 14.0
+	sliderInset    = 2.0 // between the thumb and the field's edges, clear of the focus ring
+	sliderRadius   = 2.0 // the thumb's corners
 )
 
 type axis uint8
@@ -383,7 +387,7 @@ func (s *solver) leaf(n *node, o offer) error {
 		n.size = [2]int{min(width+2*padX, room), height + 2*padY}
 	case roleTree:
 		return s.solveTree(n)
-	case roleCombo:
+	case roleCombo, roleSlider:
 		return s.solveCombo(n, it.name, room)
 	case roleInput:
 		return s.solveInput(n, it.name, room)

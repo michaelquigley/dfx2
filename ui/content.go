@@ -30,6 +30,8 @@ var (
 	buttonFace    = render.Mix(background, foreground, 0.16)
 	faderBorder   = render.Mix(background, foreground, 0.18) // dfx's handle: a border just above its track-colored body
 	faderPressed  = render.Mix(background, accent, 0.35)
+	sliderFace    = render.Mix(buttonFace, accent, 0.55) // the thumb: muted blue
+	sliderGrabbed = render.Mix(buttonFace, accent, 0.85)
 	buttonPressed = render.Mix(background, accent, 0.55)
 	regionFace    = render.Mix(background, foreground, 0.05) // an action region's panel
 	debuggerLine  = idleFocus                                // a size debugger's outline and diagonals
@@ -55,8 +57,9 @@ type content struct {
 
 	capture, focus, spaceHeld string    // control paths
 	activated                 string    // the button activation awaiting the view, at most one
-	grab                      faderGrab // the fader drag in progress, while capture names a fader
+	grab                      faderGrab // the fader or slider drag in progress, while capture names one
 	deferredWheel             *deferredWheel
+	deferredSlide             *slidePress
 	resize                    *dashResize // the gutter drag in progress, while capture names a gutter
 	spaceDown                 bool        // Space is held, whether or not it armed a control
 	active                    bool        // the window has native focus
@@ -417,6 +420,8 @@ func (s *solver) widget(it *item, n *node, r image.Rectangle) []command {
 		cmds = append(cmds, s.focusCommands(it, r)...)
 	case roleCombo:
 		cmds = append(cmds, s.comboCommands(it, n.combo, r)...)
+	case roleSlider:
+		cmds = append(cmds, s.slider(it, n.combo, r)...)
 	case roleSizeDebugger:
 		box := r.Inset(s.px(debuggerInset))
 		if box.Empty() {
@@ -468,6 +473,29 @@ func (s *solver) fader(it *item, r image.Rectangle) []command {
 		command{op: opRound, rect: handle, w: radius, color: border},
 		command{op: opRound, rect: handle.Inset(bevel), w: max(radius-float32(bevel), 0), color: body},
 		command{op: opFill, rect: image.Rect(center-half, at-marker/2, center+half, at-marker/2+marker), color: foreground})
+}
+
+// slider draws dfx's horizontal slider: a field with a slightly rounded thumb
+// in muted blue, brighter during a drag, and the value centered over both so it
+// stays legible as the thumb passes behind it. The caption follows the field.
+func (s *solver) slider(it *item, m *comboNode, r image.Rectangle) []command {
+	field := m.fieldIn(r)
+	cmds := []command{{op: opFill, rect: field, color: buttonFace}}
+	g := newSliderGeometry(field, s.scale)
+	if thumb := g.thumbAt(m.position); !thumb.Empty() {
+		color := sliderFace
+		if it.pressed {
+			color = sliderGrabbed
+		}
+		cmds = append(cmds, command{op: opRound, rect: thumb, w: float32(min(s.px(sliderRadius), thumb.Dx()/2)), color: color})
+	}
+	value := field
+	value.Min.X += (field.Dx() - m.selected.width) / 2
+	cmds = append(cmds, command{op: opClip, rect: field}, m.selected.command(value), command{op: opUnclip})
+	caption := r
+	caption.Min.X = field.Max.X + s.px(comboGap)
+	cmds = append(cmds, m.caption.command(caption))
+	return append(cmds, s.focusCommands(it, field)...)
 }
 
 // focusCommands draws the visible focus ring, inside the widget's own clip.

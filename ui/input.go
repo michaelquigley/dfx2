@@ -7,8 +7,8 @@ import (
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
 
-// control is one fader's, checkbox's, button's, tree's, combo's or text field's
-// retained state.
+// control is one fader's, slider's, checkbox's, button's, tree's, combo's or
+// text field's retained state.
 // value is what the last evaluation returned, and is the base of the next edit,
 // so an edit never builds on a snapshot the user no longer sees. A checkbox
 // holds 1 when checked; a button, a tree or a combo holds no value.
@@ -16,7 +16,8 @@ type control struct {
 	role          role
 	value         float64
 	pending       float64
-	edited        bool // pending awaits the view, which can report one edit an evaluation
+	lo, hi        float64 // a fader's or slider's range, from the latest evaluation
+	edited        bool    // pending awaits the view, which can report one edit an evaluation
 	seen          bool
 	releaseInside bool                  // a checkbox or button release already validated before deferral
 	widths        map[string]labelWidth // a tree's shown labels, by node ID
@@ -28,14 +29,25 @@ func (ctl *control) unseen() bool {
 	return ctl.edited || ctl.edit != nil && (ctl.edit.submit || ctl.edit.text != ctl.edit.returned)
 }
 
-// faderGrab anchors a fader drag: where the pointer pressed the thumb, in
-// logical units, and the value then. Motion moves the value by the pointer's
-// travel since the press, so an off-center grab never jumps and a release
-// without motion changes nothing.
-type faderGrab struct{ y, value float64 }
+// faderGrab anchors a fader or slider drag: where the pointer pressed along
+// the travel, in logical units, and the value then. Motion moves the value by
+// the pointer's travel since the press, so an off-center grab never jumps and a
+// release without motion changes nothing. A slider's track press anchors at the
+// thumb center it chose.
+type faderGrab struct{ at, value float64 }
 
-// deferredWheel is a wheel event the queue still owns because its fader
-// already had an edit pending. Like a deferred press, it keeps the fader it hit
+// slidePress is a slider's track press the queue still owns because the slider
+// already had an edit pending. It keeps the slider and the value it chose, so a
+// newer layout cannot redirect it; a nil control marks removal.
+type slidePress struct {
+	path string
+	ctl  *control
+	grab faderGrab
+	edit bool // the press itself moves the value to grab.value
+}
+
+// deferredWheel is a wheel event the queue still owns because its fader or
+// slider already had an edit pending. Like a deferred press, it keeps the fader it hit
 // and its movement, so a newer layout cannot redirect it; a nil control marks
 // removal.
 type deferredWheel struct {
@@ -86,7 +98,7 @@ func (c *content) control(path string, r role, supplied float64) *control {
 		if ctl != nil {
 			c.forget(path)
 		}
-		ctl = &control{role: r, value: supplied}
+		ctl = &control{role: r, value: supplied, hi: 1}
 		c.controls[path] = ctl
 	}
 	return ctl
@@ -96,6 +108,9 @@ func (c *content) control(path string, r role, supplied float64) *control {
 func (c *content) forget(path string) {
 	if w := c.deferredWheel; w != nil && w.path == path {
 		w.ctl = nil
+	}
+	if p := c.deferredSlide; p != nil && p.path == path {
+		p.ctl = nil
 	}
 	if c.capture == path {
 		c.capture = ""
@@ -138,9 +153,9 @@ func (c *content) cancelGesture() {
 func (c *content) advance(events []platform.Input, lost bool) int {
 	if lost {
 		c.cancelGesture()
-		c.deferredWheel, c.deferredPress = nil, nil // their events went with the rest
-		c.presses = [2]rowPress{}                   // and maybe presses between these two
-		c.target++                                  // and maybe one that ended a composition
+		c.deferredWheel, c.deferredPress, c.deferredSlide = nil, nil, nil // their events went with the rest
+		c.presses = [2]rowPress{}                                         // and maybe presses between these two
+		c.target++                                                        // and maybe one that ended a composition
 		c.cancelPaste()
 	}
 	for i, in := range events {
@@ -179,7 +194,7 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.DoubleClick:
 		return c.doubleClick()
 	case platform.PointerMove:
-		if h := c.captured(); h != nil && h.role == roleFader {
+		if h := c.captured(); h != nil && h.role.slides() {
 			return c.drag(h, in)
 		} else if h != nil && h.role.edits() && c.bar == nil {
 			c.dragField(h.path, in)
@@ -237,12 +252,13 @@ func wheelMovement(in platform.Input) (axis, float64, bool) {
 	return axisY, -in.Scroll, true
 }
 
-// wheelStep is one wheel notch's movement, in the fader's normalized position.
+// wheelStep is one wheel notch's movement, as a fraction of a fader's or
+// slider's range.
 const wheelStep = 0.01
 
 // wheel gives a wheel event one consumer, on the axis it moves furthest along;
 // Shift turns vertical movement sideways, down to the right. Vertical movement
-// over a fader's visible rectangle edits it from the value last shown. Up raises
+// over a fader's or slider's visible rectangle edits it from the value last shown. Up raises
 // it. Control multiplies the step by ten and Alt divides it by ten; together
 // they cancel. Anything else scrolls an area, which ignores Control and Alt.
 // Once an area has moved it holds the wheel, and no fader gets it, until the
@@ -272,7 +288,7 @@ func (c *content) wheel(in platform.Input) bool {
 		c.hold = nil
 	}
 	h := c.hitAt(in.X, in.Y)
-	if towards == axisX || c.hold != nil || h == nil || h.role != roleFader {
+	if towards == axisX || c.hold != nil || h == nil || !h.role.slides() {
 		if in.Modifiers&(platform.ModControl|platform.ModAlt) == 0 {
 			c.scrollWheel(in, towards, notches)
 		}
@@ -285,7 +301,8 @@ func (c *content) wheel(in platform.Input) bool {
 	case platform.ModAlt:
 		step /= 10
 	}
-	ctl, delta := c.controls[h.path], in.Scroll*step
+	ctl := c.controls[h.path]
+	delta := in.Scroll * step * (ctl.hi - ctl.lo)
 	if !nudge(ctl, delta) {
 		c.deferredWheel = &deferredWheel{path: h.path, ctl: ctl, delta: delta}
 		return false
@@ -293,15 +310,47 @@ func (c *content) wheel(in platform.Input) bool {
 	return true
 }
 
-// nudge moves a fader by delta from its latest value, on the decimal grid and
-// clamped to [0, 1]. It reports false, changing nothing, while an earlier edit
-// awaits the view.
+// nudge moves a fader or slider by delta from its latest value, on its decimal
+// grid and clamped to its range. It reports false, changing nothing, while an
+// earlier edit awaits the view.
 func nudge(ctl *control, delta float64) bool {
-	return ctl.set(math.Round(min(max(ctl.current()+delta, 0), 1)*1e6) / 1e6)
+	return ctl.set(ctl.onGrid(ctl.current() + delta))
+}
+
+// clamp limits a value to the control's range.
+func (ctl *control) clamp(v float64) float64 { return min(max(v, ctl.lo), ctl.hi) }
+
+// onGrid clamps a keyboard or wheel result to the range and rounds it to a
+// millionth of the range's decade: a fader's 1e-6, 1e-6 for a range of 2.5 and
+// 1e-4 for one of 100. Steps then land exactly on decimal values instead of
+// accumulating binary error, so stepping away and back returns to a preset. A
+// result at or past a bound is that bound exactly, which need not be on the
+// grid.
+func (ctl *control) onGrid(v float64) float64 {
+	if v <= ctl.lo {
+		return ctl.lo
+	}
+	if v >= ctl.hi {
+		return ctl.hi
+	}
+	digits := 6 - int(math.Floor(math.Log10(ctl.hi-ctl.lo)))
+	var r float64
+	if digits >= 0 {
+		p := math.Pow10(digits)
+		r = math.Round(v*p) / p
+	} else {
+		p := math.Pow10(-digits)
+		r = math.Round(v/p) * p
+	}
+	if math.IsNaN(r) || math.IsInf(r, 0) {
+		return v
+	}
+	return ctl.clamp(r)
 }
 
 // press starts a gesture on the control under the pointer. Only a fader's
-// visible thumb starts its drag; the rest of a fader is like empty space. A press
+// visible thumb starts its drag; the rest of a fader is like empty space. A
+// slider's track press moves the value there and starts the drag. A press
 // on a tree's row acts at once, so it waits, keeping the row it hit, while an
 // earlier edit or activation awaits the view, which may be about to change the
 // selection or the nodes. No other press edits or is ever deferred. A press on a
@@ -314,6 +363,9 @@ func (c *content) press(in platform.Input) bool {
 	h := c.hitAt(in.X, in.Y)
 	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
 		h = nil
+	}
+	if c.deferredSlide != nil || c.deferredPress == nil && h != nil && h.role == roleSlider {
+		return c.pressSlider(h, in)
 	}
 	var row rowPress
 	if c.deferredPress != nil {
@@ -359,22 +411,78 @@ func (c *content) press(in platform.Input) bool {
 	}
 	if h.role == roleFader {
 		// The drag builds on the latest value, including an edit not yet shown.
-		c.grab = faderGrab{y: in.Y, value: c.controls[h.path].current()}
+		c.grab = faderGrab{at: in.Y, value: c.controls[h.path].current()}
 	}
 	c.focus, c.capture, c.regionFocus = h.path, h.path, ""
 	return true
 }
 
-// onThumb reports whether a logical point lies on the fader's thumb where the
-// last completed layout drew it, within its clip.
+// pressSlider focuses and captures a slider. A press on the thumb keeps its
+// grab and edits nothing. A press on the track moves the thumb's center there,
+// within its travel, which is an edit: while an earlier one awaits the view the
+// press waits too, keeping the slider and the value it chose.
+func (c *content) pressSlider(h *hit, in platform.Input) bool {
+	p := c.deferredSlide
+	if p == nil {
+		ctl := c.controls[h.path]
+		p = &slidePress{path: h.path, ctl: ctl, grab: faderGrab{at: in.X, value: ctl.current()}}
+		if !c.onThumb(h, in.X, in.Y) {
+			p.grab, p.edit = c.trackGrab(h, ctl, in.X), true
+		}
+	}
+	if p.ctl == nil || c.controls[p.path] != p.ctl {
+		c.deferredSlide = nil
+		return true // its slider left the view: consumed, with no new hit test
+	}
+	if p.edit && !p.ctl.set(p.grab.value) {
+		c.deferredSlide = p
+		return false
+	}
+	c.deferredSlide = nil
+	c.presses[0], c.presses[1] = c.presses[1], rowPress{}
+	c.cancelGesture()
+	c.releaseCapture = false // this press owns any native capture now
+	c.grab = p.grab
+	c.focus, c.capture, c.regionFocus = p.path, p.path, ""
+	return true
+}
+
+// trackGrab is where a press at x on a slider's track puts the value, with the
+// thumb's center under the pointer, and the grab a drag continues from. Beyond
+// either end of the travel the value stops at the bound and the grab at that
+// end, so the thumb follows the pointer once it comes back.
+func (c *content) trackGrab(h *hit, ctl *control, x float64) faderGrab {
+	g := newSliderGeometry(h.rect, c.hitScale)
+	if g.travel <= 0 {
+		return faderGrab{at: x, value: ctl.current()}
+	}
+	start := float64(g.left) + float64(g.thumb)/2 // the thumb's center at lo, in pixels
+	switch f := (x*c.hitScale - start) / float64(g.travel); {
+	case f <= 0:
+		return faderGrab{at: start / c.hitScale, value: ctl.lo}
+	case f >= 1:
+		return faderGrab{at: (start + float64(g.travel)) / c.hitScale, value: ctl.hi}
+	default:
+		return faderGrab{at: x, value: ctl.clamp(ctl.lo + f*(ctl.hi-ctl.lo))}
+	}
+}
+
+// onThumb reports whether a logical point lies on the fader's or slider's thumb
+// where the last completed layout drew it, within its clip.
 func (c *content) onThumb(h *hit, x, y float64) bool {
-	g := newFaderGeometry(h.rect, c.hitScale)
-	return c.pointIn(x, y, g.thumb(c.controls[h.path].value).Intersect(h.visible))
+	ctl := c.controls[h.path]
+	var thumb image.Rectangle
+	if h.role == roleSlider {
+		thumb = newSliderGeometry(h.rect, c.hitScale).thumbAt((ctl.value - ctl.lo) / (ctl.hi - ctl.lo))
+	} else {
+		thumb = newFaderGeometry(h.rect, c.hitScale).thumb(ctl.value)
+	}
+	return c.pointIn(x, y, thumb.Intersect(h.visible))
 }
 
 func (c *content) drag(h *hit, in platform.Input) bool {
 	ctl := c.controls[h.path]
-	return ctl.set(c.dragValue(h, ctl, in.Y))
+	return ctl.set(c.dragValue(h, ctl, in))
 }
 
 func (c *content) release(in platform.Input) bool {
@@ -394,8 +502,8 @@ func (c *content) release(in platform.Input) bool {
 	}
 	ctl := c.controls[h.path]
 	switch h.role {
-	case roleFader:
-		if !ctl.set(c.dragValue(h, ctl, in.Y)) {
+	case roleFader, roleSlider:
+		if !ctl.set(c.dragValue(h, ctl, in)) {
 			return false
 		}
 	case roleCheckbox:
@@ -472,7 +580,7 @@ func (c *content) keyDown(in platform.Input) bool {
 		c.spaceDown = true
 		ctl, shown := c.keyboardControl(c.focus)
 		switch {
-		case ctl == nil || ctl.role == roleFader || ctl.role == roleTree || ctl.role == roleCombo && in.Modifiers != 0:
+		case ctl == nil || ctl.role.slides() || ctl.role == roleTree || ctl.role == roleCombo && in.Modifiers != 0:
 			return c.shortcut(in)
 		case ctl.role == roleCombo:
 			c.comboKey(in, shown, !repeat && !in.Repeat)
@@ -494,23 +602,23 @@ func (c *content) keyDown(in platform.Input) bool {
 		c.comboKey(in, shown, !in.Repeat)
 		return true
 	}
-	if ctl == nil || ctl.role != roleFader {
+	if ctl == nil || !ctl.role.slides() {
 		return c.shortcut(in)
 	}
-	value := ctl.current()
+	value, span := ctl.current(), ctl.hi-ctl.lo
 	switch in.Key {
 	case platform.KeyArrowUp, platform.KeyArrowRight:
-		value += 0.01
+		value += 0.01 * span
 	case platform.KeyArrowDown, platform.KeyArrowLeft:
-		value -= 0.01
+		value -= 0.01 * span
 	case platform.KeyPageUp:
-		value += 0.1
+		value += 0.1 * span
 	case platform.KeyPageDown:
-		value -= 0.1
+		value -= 0.1 * span
 	case platform.KeyHome:
-		value = 0
+		value = ctl.lo
 	case platform.KeyEnd:
-		value = 1
+		value = ctl.hi
 	default:
 		return c.shortcut(in)
 	}
@@ -522,7 +630,7 @@ func (c *content) keyDown(in platform.Input) bool {
 		return true
 	}
 	// Stepping stays on the decimal grid rather than accumulating binary error.
-	return ctl.set(math.Round(min(max(value, 0), 1)*1e6) / 1e6)
+	return ctl.set(ctl.onGrid(value))
 }
 
 func (c *content) keyUp(in platform.Input) bool {
@@ -551,8 +659,12 @@ func (c *content) keyUp(in platform.Input) bool {
 
 // interactive reports whether a role takes pointer and keyboard input.
 func (r role) interactive() bool {
-	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree || r == roleCombo || r.edits()
+	return r.slides() || r == roleCheckbox || r == roleButton || r == roleTree || r == roleCombo || r.edits()
 }
+
+// slides reports whether a role is a fader or slider, which share dragging,
+// the wheel and the adjustment keys.
+func (r role) slides() bool { return r == roleFader || r == roleSlider }
 
 // edits reports whether a role edits text.
 func (r role) edits() bool { return r == roleInput || r == roleInputMultiline }
@@ -666,14 +778,22 @@ func (c *content) pixel(x, y float64) image.Point {
 }
 
 // dragValue moves the grabbed value by the pointer's travel since the press,
-// up raising it, clamped to [0, 1]. At the press position it is exactly the
-// grabbed value. A fader too short to travel keeps its value.
-func (c *content) dragValue(h *hit, ctl *control, y float64) float64 {
+// up raising a fader and right raising a slider, clamped to the range. At the
+// press position it is exactly the grabbed value. A control too short to travel
+// keeps its value.
+func (c *content) dragValue(h *hit, ctl *control, in platform.Input) float64 {
+	if h.role == roleSlider {
+		g := newSliderGeometry(h.rect, c.hitScale)
+		if g.travel <= 0 {
+			return ctl.current()
+		}
+		return ctl.clamp(c.grab.value + (in.X-c.grab.at)*c.hitScale/float64(g.travel)*(ctl.hi-ctl.lo))
+	}
 	g := newFaderGeometry(h.rect, c.hitScale)
 	if g.travel <= 0 {
 		return ctl.current()
 	}
-	return min(max(c.grab.value-(y-c.grab.y)*c.hitScale/float64(g.travel), 0), 1)
+	return min(max(c.grab.value-(in.Y-c.grab.at)*c.hitScale/float64(g.travel), 0), 1)
 }
 
 // faderGeometry is a fader's thumb travel in physical pixels, shared by input
@@ -696,4 +816,21 @@ func (g faderGeometry) thumb(value float64) image.Rectangle {
 // handleTop places the handle for value, high at the top, on whole pixels.
 func (g faderGeometry) handleTop(value float64) int {
 	return g.top + int(math.Round((1-value)*float64(g.travel)))
+}
+
+// sliderGeometry is a slider's thumb travel in physical pixels within its
+// field, shared by input and drawing like faderGeometry: the thumb's left edge
+// at the minimum, its top and bottom, how far it travels and its width.
+type sliderGeometry struct{ left, top, bottom, travel, thumb int }
+
+func newSliderGeometry(field image.Rectangle, scale float64) sliderGeometry {
+	inset, thumb := int(math.Round(sliderInset*scale)), int(math.Round(sliderThumb*scale))
+	return sliderGeometry{left: field.Min.X + inset, top: field.Min.Y + inset, bottom: field.Max.Y - inset,
+		travel: max(field.Dx()-2*inset-thumb, 0), thumb: thumb}
+}
+
+// thumbAt is the thumb's rectangle at a normalized position, on whole pixels.
+func (g sliderGeometry) thumbAt(position float64) image.Rectangle {
+	left := g.left + int(math.Round(position*float64(g.travel)))
+	return image.Rect(left, g.top, left+g.thumb, g.bottom)
 }

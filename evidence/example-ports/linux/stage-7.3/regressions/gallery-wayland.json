@@ -1,0 +1,277 @@
+{
+  "gdk_backend": "wayland",
+  "checks": [
+    {
+      "check": "at its starting size no bar shows",
+      "ok": true,
+      "bars": {},
+      "tracks": [
+        34,
+        178,
+        322,
+        466
+      ]
+    },
+    {
+      "check": "narrowing shows only the sideways bar",
+      "ok": true,
+      "bars": {
+        "x": [
+          16,
+          451,
+          285,
+          459
+        ],
+        "x held": false
+      }
+    },
+    {
+      "check": "the sideways thumb follows 30 pixels and is blue",
+      "ok": true,
+      "bar": [
+        46,
+        451,
+        315,
+        459
+      ]
+    },
+    {
+      "check": "dragging continues off the bar, and returning restores the start",
+      "ok": true,
+      "moved": [
+        56,
+        451,
+        325,
+        459
+      ]
+    },
+    {
+      "check": "the track pages to the end and back",
+      "ok": true,
+      "start": [
+        16,
+        451,
+        285,
+        459
+      ],
+      "paged": [
+        135,
+        451,
+        404,
+        459
+      ],
+      "width": 388
+    },
+    {
+      "check": "Shift+wheel over a fader moves the bank 70 right, and back",
+      "ok": true,
+      "offsets": [
+        70,
+        0
+      ]
+    },
+    {
+      "check": "a discrete step right and left moves it too",
+      "ok": true,
+      "offsets": [
+        70,
+        0
+      ]
+    },
+    {
+      "check": "continuous scrolling moves it in proportion",
+      "ok": true,
+      "offsets": [
+        28,
+        0
+      ]
+    },
+    {
+      "check": "no fader changed by scrolling sideways",
+      "ok": true,
+      "differs": null
+    },
+    {
+      "check": "Shift+wheel leaves a fader under the pointer",
+      "ok": true,
+      "tracks": [
+        108,
+        252,
+        396
+      ]
+    },
+    {
+      "check": "releasing Shift and scrolling on changes no fader",
+      "ok": true,
+      "differs": null
+    },
+    {
+      "check": "moving the pointer 10 units gives the fader the wheel",
+      "ok": true,
+      "differs": [
+        162,
+        122,
+        200,
+        233
+      ]
+    },
+    {
+      "check": "Tab brings the fourth fader into view",
+      "ok": true,
+      "bar": [
+        71,
+        451,
+        340,
+        459
+      ],
+      "tracks": [
+        98,
+        242,
+        370,
+        386,
+        404
+      ]
+    },
+    {
+      "check": "Up on the fader scrolled away brings it back unchanged",
+      "ok": true,
+      "away": [
+        16,
+        451,
+        285,
+        459
+      ],
+      "back": [
+        71,
+        451,
+        340,
+        459
+      ]
+    },
+    {
+      "check": "Up again moves it",
+      "ok": true,
+      "differs": [
+        370,
+        263,
+        404,
+        392
+      ]
+    },
+    {
+      "check": "shortening shows only the vertical bar",
+      "ok": true,
+      "bars": {
+        "y": [
+          594,
+          121,
+          602,
+          218
+        ],
+        "y held": false
+      }
+    },
+    {
+      "check": "the vertical thumb follows 30 pixels off its bar, and back",
+      "ok": true,
+      "start": [
+        594,
+        121,
+        602,
+        218
+      ],
+      "bar": [
+        594,
+        151,
+        602,
+        248
+      ]
+    },
+    {
+      "check": "its track pages to the end and back",
+      "ok": true,
+      "paged": [
+        594,
+        184,
+        602,
+        281
+      ]
+    },
+    {
+      "check": "the wheel from a strip's name moves the bank to its end",
+      "ok": true,
+      "bars": [
+        [
+          594,
+          121,
+          602,
+          218
+        ],
+        [
+          594,
+          163,
+          602,
+          260
+        ],
+        [
+          594,
+          184,
+          602,
+          281
+        ]
+      ]
+    },
+    {
+      "check": "scrolling on after a pause with a fader under the pointer changes none",
+      "ok": true,
+      "differs": null
+    },
+    {
+      "check": "moving the pointer 10 units gives the first fader the wheel",
+      "ok": true,
+      "differs": [
+        18,
+        89,
+        50,
+        108
+      ]
+    },
+    {
+      "check": "narrow and short shows both bars, with an empty corner",
+      "ok": true,
+      "bars": {
+        "y": [
+          394,
+          159,
+          402,
+          205
+        ],
+        "y held": false,
+        "x": [
+          70,
+          271,
+          322,
+          279
+        ],
+        "x held": false
+      }
+    },
+    {
+      "check": "both go when everything fits again",
+      "ok": true,
+      "bars": {}
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0
+    },
+    {
+      "check": "closing the window exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    }
+  ],
+  "passed": true
+}

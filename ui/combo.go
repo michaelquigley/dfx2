@@ -66,11 +66,13 @@ var (
 	dropBorder    = gripMark
 )
 
-// comboNode is a recorded combo, kept on its leaf.
+// comboNode is a recorded combo or slider, kept on its leaf: a field with a
+// caption after it. A slider's preview is its readout.
 type comboNode struct {
-	width   float64
-	preview string
-	choices bool
+	width    float64
+	preview  string
+	choices  bool
+	position float64 // a slider's thumb, normalized
 
 	// Solved, in physical pixels: the field's width, and the selected item and
 	// the caption, each on one line.
@@ -100,8 +102,8 @@ func (s *solver) solveCombo(n *node, name string, room int) error {
 	return nil
 }
 
-// fieldIn is the part of a combo's rectangle that takes the pointer and shows
-// focus.
+// fieldIn is the part of a combo's or slider's rectangle that takes the
+// pointer and shows focus.
 func (m *comboNode) fieldIn(r image.Rectangle) image.Rectangle {
 	r.Max.X = min(r.Min.X+m.field, r.Max.X)
 	return r
