@@ -160,3 +160,83 @@ With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `d070d010…
 4. **A dash and a combo together** have no example; nothing to do unless you have one.
 
 See the [hands-on report](#hands-on) for Michael's observations.
+
+## Stage 7.2: text entry and editing
+
+Built on 2026-12-17 from `db894ea` following the [work order](../../docs/future/example-ports-editing-work-order.md): [text fields](../../docs/current/ui.md#text-fields), native text input and the clipboard on both backends, and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s editable Settings and Editor. **Not accepted.** Portable and modeled tests and the native Linux runs pass. Michael tried the [workspace example](../../examples/dfx2_example_workspace/README.md#hands-on) on Linux on 2026-12-17 and reported that everything he tried worked well. Native Windows validation and his Windows hands-on pass remain open.
+
+Host: as for stage 7.1 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell, with IBus as its input method. The runs used the uncommitted working tree on `db894ea`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
+
+### Where the text code is
+
+- **`ui/textedit.go`:** the editor without layout or input: selection, movement, undo.
+- **`ui/textfield.go`:** the three `Frame` functions, keys, pointer, paste, layout and drawing.
+- **`internal/appcore/content.go`:** the input that waits behind a paste.
+- **`internal/text`, `internal/text/gotext/boundaries.go`:** caret positions in a shaped line, graphemes and words.
+- **`internal/platform/gtk/text_linux_amd64.go`, `win32/text_amd64.go`:** input methods and the clipboard.
+
+### Choices within the order
+
+- **The Reset button comes before Username** in Settings, so the field and the label show the restored name in the same frame.
+- **The statistics come after the text** and count what it holds in that frame.
+- **A composition is canceled without asking whether there is one.** IBus under X11 does not say.
+- **The Windows clipboard is read on another thread.** Its owner can take its time to produce the text, and the window keeps drawing meanwhile.
+- **The editor's lines are measured once and kept by content,** so an edit measures only the lines it changed.
+
+### Automated checks, 7.2
+
+**Gates:** `make test`, gofmt, and `go test -race` over `./ui`, `./internal/appcore`, `./internal/text/...` and `./internal/platform/...` pass.
+
+**Windows, cross-built only:** `go vet ./...` and builds of the examples, the fields window and the driver for `windows/amd64` pass, and the modeled Win32 tests pass on Linux.
+
+- **`ui/textfield_test.go`:** typing, submission, replaced drafts, keys, undo, clipboard, pointer, scrolling, history limits and caret positions.
+- **`ui/textfield_core_test.go`:** the same fields over the real core and the fake backend: a paste's answer, Escape and focus loss in either order, removal, and typing into a view not yet drawn.
+- **Backends, modeled:** commits inside and outside a key press, late results, dead keys, AltGr, surrogate pairs, the last letter before Enter in both Win32 pump paths, and the clipboard.
+
+### Native Linux runs, 7.2
+
+[`linux/fields_drive.py`](linux/fields_drive.py) drives the [temporary window](fields/main.go) of two plain `Input` fields without an action registry. [`linux/workspace_drive.py`](linux/workspace_drive.py) keeps the stage 7.1 checks, adapted to Show statistics, and adds an editing run. A burst of keys is one script in the shell, so nothing comes between them, and the shell is the other application for the clipboard. All runs below used the candidate with the [review fixes](#review-status-72), on 2026-12-17; the counts matched the runs before them. [Binary hashes](linux/stage-7.2/binaries.sha256).
+
+| Run | Wayland | XWayland |
+| --- | --- | --- |
+| Two fields | [19/19](linux/stage-7.2/fields-wayland/summary.json) | [19/19](linux/stage-7.2/fields-x11/summary.json) |
+| [Workspace](linux/workspace_drive.py) | [72/72](linux/stage-7.2/workspace-wayland/summary.json) | [72/72](linux/stage-7.2/workspace-x11/summary.json) |
+| Actions regression | [29/29](linux/stage-7.2/regressions/actions-wayland.json) | [29/29](linux/stage-7.2/regressions/actions-x11.json) |
+| Dash regression | [77/77](linux/stage-7.2/regressions/dash-wayland.json) | [77/77](linux/stage-7.2/regressions/dash-x11.json) |
+| File tree regression | [63/63](linux/stage-7.2/regressions/filetree-wayland.json) | [63/63](linux/stage-7.2/regressions/filetree-x11.json) |
+
+![Several pasted lines in the editor](linux/stage-7.2/workspace-wayland/workspace-pasted.png)
+
+Text is compared exactly, through the fields window's stdout or the clipboard. The submitted name shows only in the window, so [a screenshot](linux/stage-7.2/workspace-wayland/workspace-submitted.png) is its evidence. The runs cover the order's native items: Tab then a burst, Ctrl+A, a letter and Ctrl+Z, the click during a composition, the round trip of a tab and a final newline, shortcuts that wait and return, local resets, idle with a focused caret and both exits. They add Ctrl+Shift+U composition confirmed with Enter and canceled with Escape, a dead key on `us+intl`, AltGr on `de`, a held letter and a drag past the edge.
+
+**What earlier runs found.** Two defects that the modeled tests had missed, both fixed before the runs above:
+
+- **IBus kept composing after a click** and took the keys meant for the next field, because a reset alone does not stop it.
+- **A held shortcut or Enter acted again on each repeat under Wayland.** To recognize a key that IBus hands back, the first version compared event times, but there a held key's repeats carry the time of the first press. The actions and file tree drivers caught it.
+
+Other failures were the drivers' own and stayed in `/tmp`.
+
+### Known limits, 7.2
+
+The [current documentation](../../docs/current/ui.md#text-fields) lists them. The ones to expect in use are a dead key or composition begun in the same instant as Tab, `fmt.Println` selecting as one word, and caret movement in the text's own order where directions mix. Under X11, IBus's GTK module prints [a one-line warning](linux/stage-7.2/fields-x11/fields.stderr) about surrounding text. The stage 7.1 limits stand.
+
+**Outside the scripted Linux runs:** Windows; an input method with a candidate list, such as Japanese or Chinese; layouts without Latin letters, where Ctrl with a letter does nothing on GTK; a real X11 session; scales other than 1; a physical keyboard and mouse; a clipboard owner that delays its answer, which only tests with the fake backend cover.
+
+### Review status, 7.2
+
+Terminus `ea5c20892c4a` (project rubric, 11 qualities, all 121 starting-point files covered) was **not clean**: four blocking findings. Each was checked against the code; the first two were reproduced in tests. On 2026-12-17 Michael took the dispositions below and asked for no further Terminus round.
+
+- **`text-field-collapses-queued-edits` (blocking, resolved by a rule).** Several keys in one batch reach the application as one draft. The suggested fix, holding each further edit for a frame, made rewriting worse: typing `abcd` in a burst into a field the application uppercases kept `AC`. Trying it also exposed a gap the review missed. At ordinary typing speed the next key met the draft before the view had supplied its rewrite, and was discarded as stale, so the uppercasing field kept `AC` from `abcd` one key at a time. Michael kept the batching. After a reported draft the core now runs one frame that lends no input, so the next key meets the text the application kept. A field reports one proposed draft per evaluation, accepted, transformed or rejected whole. Regressions cover transforming, rejecting, a key queued before the follow-up frame, and a settled window.
+- **`win32-canceled-composition-commits` (blocking, fixed).** A result an input method delivered during cancellation carried the old target and edited the field being left. The backend now forgets the composition's target before asking for cancellation, and drops such a result. The modeled test had expected the wrong order and now checks that it edits nothing and never reaches `DefWindowProc`.
+- **`win32-clipboard-read-outlives-owner` (blocking, accepted as a limit).** The work order says shutdown never waits for the clipboard. The read can outlive its window and `Run`, which is [documented](../../docs/current/ui.md#text-fields); its answer is now dropped when the window is gone or the backend has closed. Michael's follow-up found that the worker read the window's `closing` and `destroyed` flags under the backend's mutex while the UI thread wrote them without it, and the old test masked that by setting the flag under the mutex itself. The writes in the close path, `Destroy` and `WM_NCDESTROY` now take the mutex, and a regression drives the actual `WM_CLOSE` path under `testing/synctest`. It reports a data race under `-race` without the fix. The Win32 modeled race suite and the Windows cross-build pass; the Linux native runs were not repeated for this change.
+- **`win32-clipboard-final-wake-not-retried` (blocking, deferred).** It needs Windows to refuse a post to our own window. Recorded as a [roadmap item](../../docs/future/roadmap/retry-the-win32-clipboard-answers-failed-wake.md).
+
+### Windows handoff, 7.2
+
+1. Start from Michael's candidate commit with a clean tree. Run `go test ./... -count=1`, `go vet ./...` and `make` with cgo disabled. Build the fields window (`evidence/example-ports/fields`) and the driver (`evidence/example-ports/windows/workspace`).
+2. Run the driver's four cases, each from a fresh name, into a new directory such as `windows/stage-7.2-editing/`: `fields` with `-exe` naming the fields window, then `workspace`, `editing` and `close` with the example. They replace the clipboard's contents, and `fields` loads the US-International and German layouts for the session. The text cases have never run, so expect to correct the driver.
+3. Check by eye what the driver cannot: the candidate window at the caret, a composition confirmed with Enter in Username and in Editor, one canceled with Escape, and a click into another field in the middle of one. Use any input method the host has, and say which.
+4. If the host has a program that is slow to render its clipboard, check that Escape and closing the window work during the wait.
+5. Rerun the actions, dash and file tree drivers.
+6. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on). Use 125% or 175% scaling if the host offers it, where the caret and the input method's window should agree.
+7. Return the results here with the revision, hashes and host details, and say what was not covered.

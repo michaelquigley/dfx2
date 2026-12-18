@@ -145,6 +145,35 @@ func (s *System) Lines(p *Paragraph, width Fixed) ([]Line, error) {
 	return lines, nil
 }
 
+// Row returns the paragraph on one line for an editor: its trailing spaces take
+// their advance, and nothing breaks it. The paragraph keeps its own wrap. The
+// result is valid until the frame ends and is charged to its scratch.
+func (s *System) Row(p *Paragraph) (Line, []Cluster, error) {
+	if !s.inFrame {
+		return Line{}, nil, errors.New("text: Row outside a frame")
+	}
+	l, clusters := row(p.text, &p.shaped)
+	lines := []Line{l}
+	return l, clusters, s.chargeTransient(linesBytes(lines) + cap(clusters)*int(unsafe.Sizeof(Cluster{})))
+}
+
+// Measure is the advance of text on one line, trailing spaces included. It
+// shapes the text and keeps nothing, so measuring a long document costs no cache.
+func (s *System) Measure(text string, size Fixed) (Fixed, error) {
+	shaped, err := s.engine.Shape([]rune(text), size)
+	if err != nil {
+		return 0, fmt.Errorf("text: shape %q: %w", text, err)
+	}
+	s.stats.Shapes++
+	var width Fixed
+	for _, r := range shaped.Runs {
+		for _, g := range r.Glyphs {
+			width += g.Advance
+		}
+	}
+	return width, nil
+}
+
 // Height sums the line heights of a wrap.
 func Height(lines []Line) Fixed {
 	var h Fixed

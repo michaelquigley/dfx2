@@ -23,10 +23,16 @@ const (
 	wmNCDestroy                   = 0x0082
 	wmKeyDown                     = 0x0100
 	wmKeyUp                       = 0x0101
+	wmChar                        = 0x0102
+	wmDeadChar                    = 0x0103
 	wmSysKeyDown                  = 0x0104
 	wmSysKeyUp                    = 0x0105
 	wmSysChar                     = 0x0106
 	wmSysDeadChar                 = 0x0107
+	wmIMEStartComposition         = 0x010d
+	wmIMEEndComposition           = 0x010e
+	wmIMEComposition              = 0x010f
+	gcsResultStr                  = 0x0800 // its lParam: finished text
 	wmSysCommand                  = 0x0112
 	wmTimer                       = 0x0113
 	wmMouseMove                   = 0x0200
@@ -109,6 +115,13 @@ type paintStruct struct {
 	reserved        [32]byte
 }
 
+// compositionForm is a COMPOSITIONFORM: where an input method shows its text.
+type compositionForm struct {
+	style uint32
+	at    point
+	area  rect
+}
+
 // bitmapInfo is a BITMAPINFO: a BITMAPINFOHEADER and the one color-table entry
 // its declaration carries, unused for BI_RGB at 32 bits per pixel.
 type bitmapInfo struct {
@@ -179,4 +192,15 @@ type native struct {
 	keyboardLayout func() uintptr
 	vkScan         func(char uint16, layout uintptr) int16
 	mapVirtualKey  func(code, mapType uint32, layout uintptr) uint32
+	// Composition. An input method answers through window messages, some of them
+	// before imeCancel returns. clearDeadKey forgets the thread's pending one.
+	imeAttach    func(hwnd uintptr, on bool)
+	imePlace     func(hwnd uintptr, at point)
+	imeCancel    func(hwnd uintptr)
+	imeResult    func(hwnd uintptr) []uint16
+	clearDeadKey func()
+	// Clipboard text. A write ends in NUL and needs a window to own it; a read
+	// works on any thread and can wait for the owner.
+	clipboardWrite func(hwnd uintptr, text []uint16) error
+	clipboardRead  func() ([]uint16, bool)
 }

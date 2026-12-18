@@ -17,6 +17,7 @@ type nativeEvent struct {
 	keyval  uint32
 	state   uint32
 	keycode uint16
+	time    uint32
 	// Scroll: a discrete direction, or smooth deltas when smooth is set.
 	direction        uint32
 	smooth, emulated bool
@@ -32,6 +33,7 @@ func installEvents(t *testing.T, events ...nativeEvent) []uintptr {
 	n.eventKeyval = func(e uintptr, keyval *uint32) int32 { *keyval = at(e).keyval; return 1 }
 	n.eventState = func(e uintptr, state *uint32) int32 { *state = at(e).state; return 1 }
 	n.eventKeycode = func(e uintptr, keycode *uint16) int32 { *keycode = at(e).keycode; return 1 }
+	n.eventTime = func(e uintptr) uint32 { return at(e).time }
 	n.eventScrollDirection = func(e uintptr, direction *uint32) int32 {
 		if at(e).smooth {
 			return 0

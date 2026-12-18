@@ -132,15 +132,15 @@ func (c *content) route(hits []hit, regions []regionHit) []int {
 	return route
 }
 
-// enterRegion moves focus from a focused region background to its first or
-// last eligible control, reporting false if it has none.
-func (c *content) enterRegion(backward bool) bool {
+// enterRegion is the first or last eligible control of a region whose background
+// has focus, or nil.
+func (c *content) enterRegion(backward bool) *hit {
 	if ctl, _ := c.keyboardControl(c.focus); ctl != nil {
-		return false
+		return nil
 	}
 	at := c.focusedRegion()
 	if at < 0 {
-		return false
+		return nil
 	}
 	var inside []*hit
 	for i := range c.hits {
@@ -149,14 +149,12 @@ func (c *content) enterRegion(backward bool) bool {
 		}
 	}
 	if len(inside) == 0 {
-		return false
+		return nil
 	}
 	if backward {
-		c.tabTo(inside[len(inside)-1])
-	} else {
-		c.tabTo(inside[0])
+		return inside[len(inside)-1]
 	}
-	return true
+	return inside[0]
 }
 
 // within reports whether region r is ancestor itself or nested inside it.
@@ -192,7 +190,7 @@ func (c *content) awaitingView() bool {
 		return true
 	}
 	for _, ctl := range c.controls {
-		if ctl.edited {
+		if ctl.unseen() {
 			return true
 		}
 	}

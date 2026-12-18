@@ -8,11 +8,12 @@ import (
 )
 
 // cursorIDs are the stock cursors behind each shape: IDC_ARROW, which is also
-// the class cursor, IDC_SIZEWE and IDC_SIZENS.
+// the class cursor, IDC_SIZEWE, IDC_SIZENS and IDC_IBEAM.
 var cursorIDs = [...]uintptr{
 	platform.CursorDefault:          32512,
 	platform.CursorResizeHorizontal: 32644,
 	platform.CursorResizeVertical:   32645,
+	platform.CursorText:             32513,
 }
 
 // SetCursorZones replaces a drawn window's zones and, unless a press in any

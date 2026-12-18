@@ -7,7 +7,8 @@ import (
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
 
-// control is one fader's, checkbox's, button's, tree's or combo's retained state.
+// control is one fader's, checkbox's, button's, tree's, combo's or text field's
+// retained state.
 // value is what the last evaluation returned, and is the base of the next edit,
 // so an edit never builds on a snapshot the user no longer sees. A checkbox
 // holds 1 when checked; a button, a tree or a combo holds no value.
@@ -19,6 +20,12 @@ type control struct {
 	seen          bool
 	releaseInside bool                  // a checkbox or button release already validated before deferral
 	widths        map[string]labelWidth // a tree's shown labels, by node ID
+	edit          *editor               // a text field's
+}
+
+// unseen reports an edit the view has yet to observe.
+func (ctl *control) unseen() bool {
+	return ctl.edited || ctl.edit != nil && (ctl.edit.submit || ctl.edit.text != ctl.edit.returned)
 }
 
 // faderGrab anchors a fader drag: where the pointer pressed the thumb, in
@@ -103,6 +110,9 @@ func (c *content) forget(path string) {
 	if c.drop != nil && c.drop.path == path {
 		c.drop = nil
 	}
+	if c.paste != nil && c.paste.path == path {
+		c.cancelPaste()
+	}
 }
 
 // cancelGesture clears pressed state without manufacturing an edit. Edits
@@ -130,6 +140,8 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 		c.cancelGesture()
 		c.deferredWheel, c.deferredPress = nil, nil // their events went with the rest
 		c.presses = [2]rowPress{}                   // and maybe presses between these two
+		c.target++                                  // and maybe one that ended a composition
+		c.cancelPaste()
 	}
 	for i, in := range events {
 		if !c.apply(in) {
@@ -146,6 +158,9 @@ func (c *content) apply(in platform.Input) bool {
 	switch in.Kind {
 	case platform.PointerDown, platform.PointerUp, platform.PointerMove, platform.DoubleClick, platform.Wheel:
 		c.pointer = [2]float64{in.X, in.Y}
+	}
+	if in.Kind == platform.PointerDown && in.Button == platform.ButtonLeft || in.Kind == platform.KeyDown && in.Key == platform.KeyTab {
+		c.target++ // the backend has ended composition too; see platform.TextInput
 	}
 	if c.drop != nil {
 		if h := c.hitOf(c.drop.path); h == nil || !c.departing(h) {
@@ -166,6 +181,8 @@ func (c *content) apply(in platform.Input) bool {
 	case platform.PointerMove:
 		if h := c.captured(); h != nil && h.role == roleFader {
 			return c.drag(h, in)
+		} else if h != nil && h.role.edits() && c.bar == nil {
+			c.dragField(h.path, in)
 		}
 		if c.resize != nil {
 			c.dragGutter(in)
@@ -189,6 +206,10 @@ func (c *content) apply(in platform.Input) bool {
 		c.cancelGesture()
 	case platform.Wheel:
 		return c.wheel(in)
+	case platform.TextCommitted:
+		return c.typedText(in)
+	case platform.ClipboardText:
+		c.clipboardText(in)
 	}
 	return true
 }
@@ -197,6 +218,7 @@ func (c *content) apply(in platform.Input) bool {
 // the Space hold is tracked only during continuous window focus.
 func (c *content) lostFocus() {
 	c.active, c.spaceDown, c.hold = false, false, nil
+	c.cancelPaste()
 	c.cancelGesture()
 }
 
@@ -283,7 +305,7 @@ func nudge(ctl *control, delta float64) bool {
 // on a tree's row acts at once, so it waits, keeping the row it hit, while an
 // earlier edit or activation awaits the view, which may be about to change the
 // selection or the nodes. No other press edits or is ever deferred. A press on a
-// combo's field opens its list.
+// combo's field opens its list, and one on a text field puts the caret there.
 // A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
@@ -298,6 +320,8 @@ func (c *content) press(in platform.Input) bool {
 		row = *c.deferredPress
 	} else if h != nil && h.role == roleTree {
 		row = c.rowPressAt(h.path, in)
+	} else if h != nil && h.role.edits() {
+		row = rowPress{path: h.path, field: true}
 	}
 	if row.id != "" && c.awaitingView() {
 		c.deferredPress = &row
@@ -307,6 +331,10 @@ func (c *content) press(in platform.Input) bool {
 	c.presses[0], c.presses[1] = c.presses[1], row
 	c.cancelGesture()
 	c.releaseCapture = false // this press owns any native capture now
+	if row.field {
+		c.pressField(row.path, in)
+		return true
+	}
 	if row.path != "" {
 		c.pressTree(row)
 		return true
@@ -378,6 +406,8 @@ func (c *content) release(in platform.Input) bool {
 			return false
 		}
 		ctl.releaseInside = false
+	case roleInput, roleInputMultiline:
+		c.dragField(h.path, in)
 	case roleButton:
 		// Likewise, a deferred release keeps the target it was resolved against.
 		if (ctl.releaseInside || c.pointIn(in.X, in.Y, h.visible)) && !c.activate(h.path) {
@@ -409,6 +439,9 @@ func (c *content) activate(path string) bool {
 // and its repeats and release do nothing more. The next key waits for the frame
 // that shows where the control came to rest.
 func (c *content) keyDown(in platform.Input) bool {
+	if in.Key == platform.KeyEscape {
+		c.cancelPaste() // the core has dropped what waited for it
+	}
 	if c.reveal != "" {
 		return false
 	}
@@ -418,12 +451,19 @@ func (c *content) keyDown(in platform.Input) bool {
 		}
 		c.spent = 0
 	}
+	if ctl, shown := c.editing(); ctl != nil && in.Key != platform.KeyTab {
+		return c.fieldKey(in, ctl, shown)
+	}
 	switch in.Key {
 	case 0:
 		return c.shortcut(in)
 	case platform.KeyTab:
+		to := c.tabTarget(in.Modifiers&platform.ModShift != 0)
+		if to != nil && to.role.edits() && c.awaitingView() {
+			return false // what the view does next may replace the text to select
+		}
 		c.cancelGesture()
-		c.traverse(in.Modifiers&platform.ModShift != 0)
+		c.tabTo(to)
 		return true
 	case platform.KeySpace:
 		// Only a fresh press arms a control. Repeats from a hold, including one
@@ -511,8 +551,11 @@ func (c *content) keyUp(in platform.Input) bool {
 
 // interactive reports whether a role takes pointer and keyboard input.
 func (r role) interactive() bool {
-	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree || r == roleCombo
+	return r == roleFader || r == roleCheckbox || r == roleButton || r == roleTree || r == roleCombo || r.edits()
 }
+
+// edits reports whether a role edits text.
+func (r role) edits() bool { return r == roleInput || r == roleInputMultiline }
 
 // Eligibility comes from the completed layout, shared by all control roles. The
 // pointer needs a control to show; the keyboard also reaches one that only
@@ -540,12 +583,13 @@ func (c *content) hitOf(path string) *hit {
 	return nil
 }
 
-// traverse moves focus through the controls in recorded order, wrapping. With
-// no eligible focused control, Tab starts at the first and Shift+Tab at the
-// last, or within the action region whose background has focus.
-func (c *content) traverse(backward bool) {
-	if c.enterRegion(backward) {
-		return
+// tabTarget is where Tab moves focus, through the controls in recorded order,
+// wrapping. With no eligible focused control, Tab starts at the first and
+// Shift+Tab at the last, or within the action region whose background has focus.
+// It is nil if there is none.
+func (c *content) tabTarget(backward bool) *hit {
+	if h := c.enterRegion(backward); h != nil {
+		return h
 	}
 	var order []*hit
 	at := -1
@@ -558,7 +602,7 @@ func (c *content) traverse(backward bool) {
 		}
 	}
 	if len(order) == 0 {
-		return
+		return nil
 	}
 	switch {
 	case at < 0 && backward:
@@ -570,12 +614,24 @@ func (c *content) traverse(backward bool) {
 	default:
 		at = (at + 1) % len(order)
 	}
-	c.tabTo(order[at])
+	return order[at]
 }
 
-// tabTo focuses a control and, inside a scroll area, brings it into view.
+// tabTo focuses a control and, inside a scroll area, brings it into view. A
+// single-line text field's text is selected; a longer one keeps its caret.
 func (c *content) tabTo(h *hit) {
+	if h == nil {
+		return
+	}
+	c.leaveField(c.focus)
 	c.focus, c.regionFocus = h.path, ""
+	if ctl := c.controls[h.path]; ctl != nil && ctl.edit != nil {
+		if !ctl.edit.multi {
+			ctl.edit.move(0, false)
+			ctl.edit.move(len(ctl.edit.text), true)
+		}
+		ctl.edit.show = true
+	}
 	if h.area >= 0 {
 		c.reveal = h.path
 	}

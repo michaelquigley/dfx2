@@ -202,6 +202,9 @@ func (b *Backend) dispatchMessage(m *message, via string) {
 		b.traceKeys(via, *m, translate)
 	}
 	b.api.dispatch(m, translate)
+	if m.id == wmKeyDown {
+		b.characters(m, via)
+	}
 }
 
 // SetActionKeys starts or stops shortcut delivery for a drawn window: the

@@ -68,7 +68,7 @@ func wrap(text []rune, sh *Shaped, width Fixed) []Line {
 				break
 			}
 		}
-		lines = append(lines, line(text, sh, start, end))
+		lines = append(lines, line(text, sh, start, end, false))
 		start = end
 	}
 	return lines
@@ -77,10 +77,11 @@ func wrap(text []rune, sh *Shaped, width Fixed) []Line {
 // line assembles runes [start, end) in visual order. Runs split at the line's
 // edges keep their glyphs' order; runs are reordered by the UAX #9 L2 rule
 // from their embedding levels. Trailing whitespace keeps its glyphs but takes
-// no advance, so it neither widens the line nor shifts right-to-left text.
-func line(text []rune, sh *Shaped, start, end int) Line {
+// no advance, so it neither widens the line nor shifts right-to-left text,
+// unless spaces asks for it, as an editor does.
+func line(text []rune, sh *Shaped, start, end int, spaces bool) Line {
 	trailing := end
-	for trailing > start && isSpace(text[trailing-1]) {
+	for !spaces && trailing > start && isSpace(text[trailing-1]) {
 		trailing--
 	}
 	type part struct {
@@ -143,4 +144,41 @@ func line(text []rune, sh *Shaped, start, end int) Line {
 	}
 	l.Width = pen
 	return l
+}
+
+// Cluster is the horizontal extent of one shaped cluster on a line: runes
+// [Start, End), which a ligature draws together.
+type Cluster struct {
+	Start, End int
+	X, Width   Fixed
+	RTL        bool
+}
+
+// row assembles the whole text on one line, with every break and all of the
+// trailing space ignored, and the clusters that make it up in visual order.
+func row(text []rune, sh *Shaped) (Line, []Cluster) {
+	l := line(text, sh, 0, len(text), true)
+	type shaped struct {
+		runes   int
+		advance Fixed
+		rtl     bool
+	}
+	info := make(map[int]shaped)
+	for _, r := range sh.Runs {
+		for _, g := range r.Glyphs {
+			c := info[g.Cluster]
+			info[g.Cluster] = shaped{g.Runes, c.advance + g.Advance, r.Level%2 == 1}
+		}
+	}
+	var clusters []Cluster
+	var pen Fixed
+	for i, g := range l.Glyphs {
+		if i > 0 && l.Glyphs[i-1].Cluster == g.Cluster {
+			continue
+		}
+		c := info[g.Cluster]
+		clusters = append(clusters, Cluster{Start: g.Cluster, End: g.Cluster + c.runes, X: pen, Width: c.advance, RTL: c.rtl})
+		pen += c.advance
+	}
+	return l, clusters
 }

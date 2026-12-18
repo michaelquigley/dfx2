@@ -380,6 +380,7 @@ func (c *content) treeAt(path string) *treeHit {
 type rowPress struct {
 	path, id string
 	arrow    bool
+	field    bool // or one in a text field, with no node
 }
 
 func (c *content) rowPressAt(path string, in platform.Input) rowPress {
@@ -449,6 +450,9 @@ func (c *content) activateNode(t *Tree, n *TreeNode) {
 // Those presses decide, since the first may have moved what lies here.
 func (c *content) doubleClick() bool {
 	p := c.presses[1]
+	if p.field && p == c.presses[0] {
+		c.selectWord(p.path)
+	}
 	if p.id == "" || p.arrow || p != c.presses[0] {
 		return true
 	}

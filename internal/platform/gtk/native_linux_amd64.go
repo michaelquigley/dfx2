@@ -76,6 +76,32 @@ type native struct {
 	// the position in it.
 	windowAtPointer func(device uintptr, x, y *float64) uintptr
 
+	// Text input. The rectangle is a GdkRectangle: x, y, width, height.
+	imNew            func() uintptr
+	imClientWindow   func(context, window uintptr)
+	imFocusIn        func(uintptr)
+	imFocusOut       func(uintptr)
+	imReset          func(uintptr)
+	imUsePreedit     func(uintptr, int32)
+	imCursorLocation func(uintptr, *[4]int32)
+	imFilter         func(context, event uintptr) int32
+	imPreedit        func(context uintptr, text *uintptr, attributes, cursor uintptr)
+	keyvalUnicode    func(uint32) uint32
+	eventTime        func(uintptr) uint32
+	free             func(uintptr)
+
+	// The clipboard. A GtkTargetEntry table is built and freed by GTK.
+	atom              func(string, int32) uintptr
+	clipboardGet      func(uintptr) uintptr
+	clipboardRequest  func(clipboard, callback, data uintptr)
+	clipboardSet      func(clipboard, targets uintptr, count uint32, get, clear, data uintptr) int32
+	targetListNew     func(uintptr, uint32) uintptr
+	targetListAddText func(uintptr, uint32)
+	targetListUnref   func(uintptr)
+	targetTable       func(uintptr, *int32) uintptr
+	targetTableFree   func(uintptr, int32)
+	selectionSetText  func(selection uintptr, text string, length int32) int32
+
 	imageSurfaceCreate func(int32, int32, int32) uintptr
 	imageSurfaceData   func(uintptr) unsafe.Pointer
 	imageSurfaceStride func(uintptr) int32
@@ -110,6 +136,7 @@ func load() error {
 				"g_main_context_default": &n.defaultContext, "g_main_context_acquire": &n.acquire,
 				"g_main_context_release": &n.release, "g_main_context_iteration": &n.iteration,
 				"g_idle_add_full": &n.idleAdd, "g_source_remove": &n.removeSource,
+				"g_free": &n.free,
 			}},
 			{"libgobject-2.0.so.0", map[string]any{
 				"g_signal_connect_data": &n.connect, "g_signal_handler_disconnect": &n.disconnect,
@@ -127,7 +154,17 @@ func load() error {
 				"gtk_window_iconify": &n.windowIconify, "gtk_window_deiconify": &n.windowDeiconify,
 				"gtk_window_present":    &n.windowPresent,
 				"gtk_widget_add_events": &n.addEvents, "gtk_widget_set_can_focus": &n.setCanFocus,
-				"gtk_widget_grab_focus": &n.grabFocus,
+				"gtk_widget_grab_focus":            &n.grabFocus,
+				"gtk_im_multicontext_new":          &n.imNew,
+				"gtk_im_context_set_client_window": &n.imClientWindow, "gtk_im_context_focus_in": &n.imFocusIn,
+				"gtk_im_context_focus_out": &n.imFocusOut, "gtk_im_context_reset": &n.imReset,
+				"gtk_im_context_set_use_preedit": &n.imUsePreedit, "gtk_im_context_set_cursor_location": &n.imCursorLocation,
+				"gtk_im_context_filter_keypress": &n.imFilter, "gtk_im_context_get_preedit_string": &n.imPreedit,
+				"gtk_clipboard_get": &n.clipboardGet, "gtk_clipboard_request_text": &n.clipboardRequest,
+				"gtk_clipboard_set_with_data": &n.clipboardSet, "gtk_target_list_new": &n.targetListNew,
+				"gtk_target_list_add_text_targets": &n.targetListAddText, "gtk_target_list_unref": &n.targetListUnref,
+				"gtk_target_table_new_from_list": &n.targetTable, "gtk_target_table_free": &n.targetTableFree,
+				"gtk_selection_data_set_text": &n.selectionSetText,
 			}},
 			{"libgdk-3.so.0", map[string]any{"gdk_window_get_state": &n.windowState,
 				"gdk_event_get_event_type": &n.eventType, "gdk_event_get_coords": &n.eventCoords,
@@ -141,6 +178,8 @@ func load() error {
 				"gdk_display_get_default_seat": &n.defaultSeat, "gdk_seat_get_pointer": &n.seatPointer,
 				"gdk_window_get_device_position":           &n.devicePosition,
 				"gdk_device_get_window_at_position_double": &n.windowAtPointer,
+				"gdk_atom_intern":                          &n.atom,
+				"gdk_keyval_to_unicode":                    &n.keyvalUnicode, "gdk_event_get_time": &n.eventTime,
 			}},
 			{"libcairo.so.2", map[string]any{
 				"cairo_image_surface_create": &n.imageSurfaceCreate, "cairo_image_surface_get_data": &n.imageSurfaceData,

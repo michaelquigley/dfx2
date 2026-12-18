@@ -46,6 +46,7 @@ type window struct {
 	// sent, and whether Windows will report the pointer leaving.
 	pointer     image.Point
 	leaving     bool
+	text        textState
 	reported    platform.Surface
 	image       retained
 	unfreed     [][]byte // allocations whose free failed; retirement waits for them
@@ -74,6 +75,7 @@ type Backend struct {
 	waitRetry                         func() // injected failure-path barrier
 	wakes, dispatches                 uint64
 	presents, paints, paintFailures   uint64
+	replies                           []reply // clipboard answers for the next turn
 	modal                             modalState
 	cleanup                           cleanupState
 	keys                              keyLayout // shortcut symbols under the current keyboard layout
@@ -287,7 +289,9 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 			}
 			b.mu.Unlock()
 		} else if !w.destroyed {
+			b.mu.Lock() // the clipboard's worker reads it
 			w.destroyed = true
+			b.mu.Unlock()
 			b.closeRequested(w)
 			b.mu.Lock()
 			b.retired = append(b.retired, w.token)
@@ -339,6 +343,14 @@ func windowMessage(api *native, hwnd, msg, wp, lp uintptr) uintptr {
 		if w.browser && !w.closing && !w.destroyed && msg == wmSetFocus {
 			// The shell took keyboard focus: the attachment moves it into the engine.
 			b.sink(platform.Event{Kind: platform.InputReceived, Window: w.id, Input: platform.Input{Kind: platform.FocusGained}})
+		}
+	case wmChar, wmDeadChar, wmIMEStartComposition, wmIMEEndComposition, wmIMEComposition:
+		if w.content && !w.closing && !w.destroyed {
+			rest, done := b.textMessage(w, msg, wp, lp)
+			if done {
+				return 0
+			}
+			lp = rest
 		}
 	case wmSetCursor:
 		if w.content && !w.closing && !w.destroyed && b.cursorMessage(w, lp) {
@@ -404,7 +416,9 @@ func (b *Backend) closeRequested(w *window) {
 	if w.closing {
 		return
 	}
+	b.mu.Lock() // the clipboard's worker reads it; the UI thread alone writes it
 	w.closing = true
+	b.mu.Unlock()
 	b.sink(platform.Event{Kind: platform.CloseRequested, Window: w.id})
 }
 
@@ -430,7 +444,9 @@ func (b *Backend) Destroy(id platform.ID) error {
 	if w == nil || w.destroyed {
 		return nil
 	}
+	b.mu.Lock()
 	w.closing = true
+	b.mu.Unlock()
 	var err error
 	b.operation(func() { err = b.api.destroy(w.hwnd) })
 	return err
@@ -473,15 +489,19 @@ func (b *Backend) deliverReady() bool {
 		var m message
 		if b.api.peekMessage(&m, 0, filter[0], filter[1]) {
 			if m.id == wmQuit {
-				b.mu.Lock()
-				b.backendErr = errors.New("unexpected WM_QUIT during native servicing")
-				b.mu.Unlock()
+				b.quitEarly()
 				break
 			}
 			b.dispatchMessage(&m, "pre-dispatch")
 		}
 	}
 	return b.deliver(false)
+}
+
+func (b *Backend) quitEarly() {
+	b.mu.Lock()
+	b.backendErr = errors.New("unexpected WM_QUIT during native servicing")
+	b.mu.Unlock()
 }
 
 // deliver runs one core turn if a wake is still latched: servicing native
@@ -495,12 +515,15 @@ func (b *Backend) deliver(modal bool) bool {
 		return false
 	}
 	b.ready, b.pending = false, false
+	replies := b.replies
+	b.replies = nil
 	b.dispatches++
 	if modal {
 		b.modal.turns++
 	}
 	b.mu.Unlock()
 	b.modal.inTurn = true
+	b.answer(replies)
 	b.sink(platform.Event{Kind: platform.Wake})
 	b.modal.inTurn = false
 	b.armModal()

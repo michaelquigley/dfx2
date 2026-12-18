@@ -21,7 +21,9 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"/usr/include/gtk-3.0/gtk/gtkdrawingarea.h", "/usr/include/gtk-3.0/gtk/gtkcontainer.h", "/usr/include/gtk-3.0/gdk/gdkwindow.h",
 		"/usr/include/gtk-3.0/gdk/gdkevents.h", "/usr/include/gtk-3.0/gdk/gdkkeys.h", "/usr/include/gtk-3.0/gdk/gdkdisplay.h",
 		"/usr/include/gtk-3.0/gdk/gdkcursor.h", "/usr/include/gtk-3.0/gdk/gdkdevice.h", "/usr/include/gtk-3.0/gdk/gdkseat.h",
-		"/usr/include/cairo/cairo.h",
+		"/usr/include/cairo/cairo.h", "/usr/include/gtk-3.0/gtk/gtkimcontext.h", "/usr/include/gtk-3.0/gtk/gtkimmulticontext.h",
+		"/usr/include/gtk-3.0/gtk/gtkclipboard.h", "/usr/include/gtk-3.0/gtk/gtkselection.h", "/usr/include/gtk-3.0/gdk/gdkproperty.h",
+		"/usr/include/glib-2.0/glib/gmem.h",
 	}
 	var corpus strings.Builder
 	for _, path := range paths {
@@ -65,10 +67,20 @@ func TestBindingsMatchHeaders(t *testing.T) {
 		"gdk_cursor_new_from_name": n.cursorNew, "gdk_window_set_cursor": n.windowSetCursor,
 		"gdk_display_get_default_seat": n.defaultSeat, "gdk_seat_get_pointer": n.seatPointer,
 		"gdk_window_get_device_position": n.devicePosition, "gdk_device_get_window_at_position_double": n.windowAtPointer,
+		"gtk_im_multicontext_new": n.imNew, "gtk_im_context_set_client_window": n.imClientWindow,
+		"gtk_im_context_focus_in": n.imFocusIn, "gtk_im_context_focus_out": n.imFocusOut, "gtk_im_context_reset": n.imReset,
+		"gtk_im_context_set_use_preedit": n.imUsePreedit, "gtk_im_context_set_cursor_location": n.imCursorLocation,
+		"gtk_im_context_filter_keypress": n.imFilter, "gtk_im_context_get_preedit_string": n.imPreedit,
+		"gdk_keyval_to_unicode": n.keyvalUnicode, "gdk_event_get_time": n.eventTime, "g_free": n.free,
+		"gdk_atom_intern": n.atom, "gtk_clipboard_get": n.clipboardGet, "gtk_clipboard_request_text": n.clipboardRequest,
+		"gtk_clipboard_set_with_data": n.clipboardSet, "gtk_target_list_new": n.targetListNew,
+		"gtk_target_list_add_text_targets": n.targetListAddText, "gtk_target_list_unref": n.targetListUnref,
+		"gtk_target_table_new_from_list": n.targetTable, "gtk_target_table_free": n.targetTableFree,
+		"gtk_selection_data_set_text": n.selectionSetText,
 	}
 	stripName := regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*\s*$`)
 	for name, binding := range bindings {
-		pattern := regexp.MustCompile(`(?s)([A-Za-z_][A-Za-z0-9_]*\s*\*?)\s*` + name + `\s*\(([^();]*)\)\s*;`)
+		pattern := regexp.MustCompile(`(?s)([A-Za-z_][A-Za-z0-9_]*\s*\*?)\s*\(?` + name + `\)?\s*\(([^();]*)\)\s*(?:G_GNUC_CONST\s*)?;`)
 		match := pattern.FindStringSubmatch(corpus.String())
 		if match == nil {
 			t.Errorf("declaration not found: %s", name)
@@ -108,13 +120,14 @@ func matchesC(ctype string, kind reflect.Kind) bool {
 	switch ctype {
 	case "int", "gint", "gboolean", "GtkWindowType", "GConnectFlags", "cairo_format_t", "cairo_status_t", "GdkEventType", "GdkEventMask":
 		return kind == reflect.Int32
-	case "guint", "GdkWindowState", "GdkModifierType":
+	case "guint", "guint32", "GdkWindowState", "GdkModifierType":
 		return kind == reflect.Uint32
 	case "double":
 		return kind == reflect.Float64
 	case "gulong":
 		return kind == reflect.Uint64
-	case "gpointer", "GCallback", "GSourceFunc", "GDestroyNotify", "GClosureNotify":
+	case "gpointer", "GCallback", "GSourceFunc", "GDestroyNotify", "GClosureNotify",
+		"GdkAtom", "GtkClipboardTextReceivedFunc", "GtkClipboardGetFunc", "GtkClipboardClearFunc":
 		return kind == reflect.Uintptr
 	}
 	return false

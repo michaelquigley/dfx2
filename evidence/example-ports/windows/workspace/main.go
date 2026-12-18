@@ -12,8 +12,10 @@
 // keys are re-sent, since injected input gets no hardware repeat. Shared code
 // is adapted from the stage 6 driver in ../filetree.
 //
-// Cases: "workspace" (the audition, ending with Ctrl+Q) and "close" (WM_CLOSE
-// on a fresh window).
+// Cases: "workspace" (the audition, ending with Ctrl+Q), "editing" (stage 7.2,
+// text in Settings and Editor), "fields" (stage 7.2, with -exe naming a build
+// of ../../fields) and "close" (WM_CLOSE on a fresh window). The text cases
+// replace the clipboard's contents.
 package main
 
 import (
@@ -603,12 +605,12 @@ func (r *run) cycles() uint64 {
 
 // idle checks that a settled window uses at most one processor tick over
 // three seconds, as the Linux drivers do.
-func (r *run) idle() {
+func (r *run) idle(name string) {
 	time.Sleep(time.Second)
 	before := r.cpu()
 	time.Sleep(3 * time.Second)
 	used := r.cpu() - before
-	r.check("a settled window is idle", used <= 16, fmt.Sprintf("%.1f ms of CPU over 3 s", used))
+	r.check(name, used <= 16, fmt.Sprintf("%.1f ms of CPU over 3 s", used))
 }
 
 // exit waits for the example to end, after posting WM_CLOSE if asked, and
@@ -827,12 +829,13 @@ func (r *run) caseWorkspace() {
 
 	r.step("a value in each view")
 	l = r.look("")
+	r.check("Editor starts with its statistics on", l.checked, l.String())
 	if len(l.fields) == 0 {
 		fail(fmt.Errorf("no selector field: %s", l))
 	}
 	r.click(left+11, l.fields[0].b+50)
-	l = r.look("line-numbers")
-	r.check("line numbers are on", l.checked, l.String())
+	l = r.look("no-statistics")
+	r.check("and they can be turned off", !l.checked, l.String())
 	r.chord(ctrl, vk2)
 	r.field(1)
 	l = r.look("zoom-list")
@@ -861,7 +864,7 @@ func (r *run) caseWorkspace() {
 	r.drain(300 * time.Millisecond)
 	r.selectView(0)
 	l = r.look("")
-	r.check("by selector, Editor kept its line numbers", l.checked, l.String())
+	r.check("by selector, Editor kept them off", !l.checked, l.String())
 	r.selectView(1)
 	l = r.look("")
 	r.check("Viewer kept its zoom", l.side == 75, l.String())
@@ -880,7 +883,7 @@ func (r *run) caseWorkspace() {
 	r.check("Ctrl+2 then Ctrl+R, with no click, resets Viewer", l.side == 50, l.String())
 	r.chord(ctrl, vk1)
 	l = r.look("")
-	r.check("and not Editor", l.checked, l.String())
+	r.check("and not Editor", !l.checked, l.String())
 	r.chord(ctrl, vk3)
 	l = r.look("")
 	r.check("nor Settings", !l.checked && l.fill == changedFill, l.String())
@@ -1020,10 +1023,10 @@ func (r *run) caseWorkspace() {
 	l = r.look("selector-over-settings")
 	r.check("Settings and the list stay", !l.checked && l.fill == changedFill, l.String())
 	r.check("the list is open", l.list != nil && l.highlight != nil, l.String())
-	r.field(-1)
+	r.field(1)
 	l = r.look("")
 	r.check("a click on Reset only closes the list", l.list == nil && !l.checked && l.fill == changedFill, l.String())
-	r.field(-1)
+	r.field(1)
 	l = r.look("settings-reset")
 	r.check("the next one resets", l.list == nil && l.checked && l.fill == settingsFill, l.String())
 	r.said("still no switch")
@@ -1060,7 +1063,7 @@ func (r *run) caseWorkspace() {
 		r.tap(vkEscape)
 	}
 	r.resizeClient(800, 600)
-	r.idle()
+	r.idle("a settled window is idle")
 	r.drain(300 * time.Millisecond)
 	r.chord(ctrl, vkQ)
 	r.finish("Ctrl+Q", false)
@@ -1097,7 +1100,7 @@ func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same name)")
 	name := flag.String("name", "", "file prefix in the output directory (default: the case)")
-	which := flag.String("case", "workspace", "workspace or close")
+	which := flag.String("case", "workspace", "workspace, editing, fields or close")
 	flag.Parse()
 	if *exe == "" || *out == "" {
 		fail(fmt.Errorf("-exe and -out are required"))
@@ -1119,8 +1122,16 @@ func main() {
 	r.Result["input"] = "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms"
 	r.Result["started_at"] = time.Now().Format(time.RFC3339)
 	r.Result["double_click_ms"] = doubleClickTime().Milliseconds()
-	r.start("Workspace")
+	title := "Workspace"
+	if *which == "fields" {
+		title = "Fields"
+	}
+	r.start(title)
 	switch *which {
+	case "editing":
+		r.caseEditing()
+	case "fields":
+		r.caseFields()
 	case "workspace":
 		r.caseWorkspace()
 	case "close":

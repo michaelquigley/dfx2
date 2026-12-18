@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/michaelquigley/dfx2"
@@ -30,16 +31,15 @@ var zoomLabels = func() []string {
 	return labels
 }()
 
-var sample = []string{
-	"// a sample to read; editing comes in a later increment",
-	"package main",
-	" ",
-	"import \"fmt\"",
-	" ",
-	"func main() {",
-	"    fmt.Println(\"oh, wow!\")",
-	"}",
+const sample = `// a sample to edit: your changes stay when you switch views
+package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("oh, wow!")
 }
+`
 
 // demo is the application. The views and the shortcut handlers all run on the UI
 // thread, so nothing here needs a lock.
@@ -47,14 +47,17 @@ type demo struct {
 	workspace *ui.Workspace
 	window    *ui.Window
 
-	lineNumbers bool
-	zoom        int // an index into zoomLabels
-	darkMode    bool
-	volume      float64
+	source     string
+	statistics bool
+	zoom       int // an index into zoomLabels
+	darkMode   bool
+	volume     float64
+	draft      string // the username as typed
+	username   string // the one last submitted with Enter
 }
 
 func newDemo() *demo {
-	d := &demo{}
+	d := &demo{source: sample}
 	d.resetEditor()
 	d.resetViewer()
 	d.resetSettings()
@@ -80,9 +83,9 @@ func (d *demo) windowActions(quit func()) *ui.ActionRegistry {
 	return window
 }
 
-func (d *demo) resetEditor()   { d.lineNumbers = false }
+func (d *demo) resetEditor()   { d.statistics = true } // never the text
 func (d *demo) resetViewer()   { d.zoom = fullZoom }
-func (d *demo) resetSettings() { d.darkMode, d.volume = true, 0.5 }
+func (d *demo) resetSettings() { d.darkMode, d.volume, d.draft, d.username = true, 0.5, "user", "user" }
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -126,24 +129,16 @@ func (d *demo) view(f *ui.Frame) {
 
 func (d *demo) drawEditor(f *ui.Frame) {
 	f.Label("Code Editor")
-	if on, changed := f.Checkbox("line-numbers", "Line numbers", d.lineNumbers); changed {
-		d.lineNumbers = on
+	if on, changed := f.Checkbox("statistics", "Show statistics", d.statistics); changed {
+		d.statistics = on
 	}
-	// A label is one paragraph, so each line is its own.
-	f.Row(ui.Layout{Gap: 14}, func(f *ui.Frame) {
-		if d.lineNumbers {
-			f.Column(ui.Layout{Gap: 2}, func(f *ui.Frame) {
-				for i := range sample {
-					f.Label(fmt.Sprint(i + 1))
-				}
-			})
-		}
-		f.Column(ui.Layout{Gap: 2}, func(f *ui.Frame) {
-			for _, line := range sample {
-				f.Label(line)
-			}
-		})
-	})
+	if source, changed := f.InputMultiline("source", ui.Layout{Flex: 1}, d.source); changed {
+		d.source = source
+	}
+	// Recorded after the edit is accepted, so the counts are never a frame behind.
+	if d.statistics {
+		f.Label(fmt.Sprintf("%d lines, %d bytes", 1+strings.Count(d.source, "\n"), len(d.source)))
+	}
 }
 
 func (d *demo) drawViewer(f *ui.Frame) {
@@ -175,4 +170,13 @@ func (d *demo) drawSettings(f *ui.Frame) {
 		d.resetSettings()
 		_ = d.window.Invalidate() // the controls above already show the old values
 	}
+	// Recorded after the button, so it gets the reset name in this same frame.
+	name, changed, submitted := f.InputWithSubmit("username", "Username", d.draft)
+	if changed {
+		d.draft = name
+	}
+	if submitted {
+		d.username = name
+	}
+	f.Label(fmt.Sprintf("Signed in as %s", d.username))
 }

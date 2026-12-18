@@ -94,6 +94,7 @@ type node struct {
 	scroll     *scrollNode // set for a scroll area, whose one child is its content
 	tree       *treeNode   // set for a tree's leaf, the content of its scroll area
 	combo      *comboNode  // set for a combo's leaf
+	field      *fieldNode  // set for a text field's leaf
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
@@ -384,6 +385,10 @@ func (s *solver) leaf(n *node, o offer) error {
 		return s.solveTree(n)
 	case roleCombo:
 		return s.solveCombo(n, it.name, room)
+	case roleInput:
+		return s.solveInput(n, it.name, room)
+	case roleInputMultiline:
+		return s.solveMultiline(n)
 	case roleSizeDebugger:
 		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {
 			if n.size[a] = o.room[a]; n.size[a] >= unbounded {

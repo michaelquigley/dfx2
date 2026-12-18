@@ -53,6 +53,16 @@ type FrameResult struct {
 	// CursorZones are the areas of this frame that want another pointer shape;
 	// see platform.Backend.SetCursorZones.
 	CursorZones []platform.CursorZone
+	// TextInput is how the backend handles text after this frame; see
+	// platform.Backend.SetTextInput.
+	TextInput platform.TextInput
+	// Reread asks for one more frame that lends no input, because the view has
+	// reported a text draft it may accept, transform or reject. Queued input
+	// waits until that frame has read what the application kept.
+	Reread bool
+	// Awaiting is the clipboard read that later input waits for, or zero. While
+	// it is set, the core keeps that input back and lends none of it.
+	Awaiting uint64
 }
 
 // inputLimit bounds one window's queued input. Overflow cancels rather than
@@ -74,6 +84,9 @@ type attachment struct {
 	overflows, logged    uint64                // overflows, and how many the supervisor has reported
 	actionKeys           bool                  // what the backend was last told by SetActionKeys
 	cursorZones          []platform.CursorZone // likewise by SetCursorZones
+	textInput            platform.TextInput    // likewise by SetTextInput
+	awaiting             uint64                // the clipboard read the queued input waits for
+	reread               bool                  // the next frame lends no input; see FrameResult.Reread
 }
 
 // OpenContent creates a window whose drawing surface is owned by content.
@@ -187,6 +200,44 @@ func (a *App) setCursorZones(w *Window, zones []platform.CursorZone) error {
 	return nil
 }
 
+// setTextInput forwards a changed text state to the backend, under
+// setActionKeys' rules.
+func (a *App) setTextInput(w *Window, t platform.TextInput) error {
+	a.mu.Lock()
+	if w.state >= closing || w.ctx.Err() != nil {
+		a.mu.Unlock()
+		return ErrClosed
+	}
+	changed := w.attachment.textInput != t
+	w.attachment.textInput = t
+	a.mu.Unlock()
+	if !changed {
+		return nil
+	}
+	if err := a.backend.SetTextInput(w.id, t); err != nil {
+		return fmt.Errorf("dfx2 text input: %w", err)
+	}
+	return nil
+}
+
+// WriteClipboard puts text on the system clipboard, on the UI thread, and
+// reports whether the clipboard took it. A refusal is ordinary.
+func WriteClipboard(w *Window, text string) bool {
+	return w.app.backend.WriteClipboard(w.id, text) == nil
+}
+
+// ReadClipboard asks for the clipboard's text, on the UI thread. Exactly one
+// ClipboardText event with this request follows in the window's input, marked
+// Failed if the read could not start.
+func ReadClipboard(w *Window, request uint64) {
+	a := w.app
+	if a.backend.ReadClipboard(w.id, request) != nil {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.inputLocked(w, platform.Input{Kind: platform.ClipboardText, Request: request, Failed: true})
+	}
+}
+
 // ContentStatus is a synchronized snapshot for internal tests and auditions.
 type ContentStatus struct {
 	Frames               uint64
@@ -231,6 +282,29 @@ func (a *App) inputLocked(w *Window, in platform.Input) {
 		return
 	}
 	at.input = append(at.input, in)
+	at.settlePaste()
+}
+
+// settlePaste ends the wait for a clipboard read at the first queued event that
+// decides it. An answer goes ahead of the input that waited for it. Escape and
+// the loss of native focus cancel the read, and that input goes with it.
+func (at *attachment) settlePaste() {
+	if at.awaiting == 0 {
+		return
+	}
+	for i := at.inputLent; i < len(at.input); i++ {
+		switch in := at.input[i]; {
+		case in.Kind == platform.ClipboardText && in.Request == at.awaiting:
+			in.Held = i - at.inputLent
+			at.input = slices.Insert(slices.Delete(at.input, i, i+1), at.inputLent, in)
+		case in.Kind == platform.FocusLost, in.Kind == platform.KeyDown && in.Key == platform.KeyEscape:
+			at.input = slices.Delete(at.input, at.inputLent, i)
+		default:
+			continue
+		}
+		at.awaiting = 0
+		return
+	}
 }
 
 func isLeftPress(in platform.Input) bool {
@@ -279,7 +353,7 @@ func (a *App) frameDueLocked(w *Window, now time.Time) bool {
 		return false
 	}
 	at := w.attachment
-	return at.generation != at.consumed || len(at.input) > 0 || at.inputLost || (!at.deadline.IsZero() && !at.deadline.After(now))
+	return at.generation != at.consumed || len(at.input) > 0 && at.awaiting == 0 || at.reread || at.inputLost || (!at.deadline.IsZero() && !at.deadline.After(now))
 }
 
 // nextDeadlineLocked returns the earliest deadline of a window that may
@@ -345,6 +419,10 @@ func (a *App) frame(w *Window) {
 	sequence := at.frames
 	now := a.clock.Now()
 	input, inputLost := slices.Clone(at.input), at.inputLost
+	if at.awaiting != 0 || at.reread {
+		input = nil // it waits for the clipboard, or for the view to read a draft
+	}
+	at.reread = false
 	at.inputLent, at.inputLost = len(input), false
 	a.mu.Unlock()
 
@@ -386,6 +464,11 @@ func (a *App) frame(w *Window) {
 				err = zerr
 			}
 		}
+		if err == nil {
+			if terr := a.setTextInput(w, result.TextInput); terr != nil && !errors.Is(terr, ErrClosed) {
+				err = terr
+			}
+		}
 		if err == nil && result.ReleaseCapture {
 			a.mu.Lock()
 			// A press still queued has its own capture, taken after the gesture
@@ -409,6 +492,12 @@ func (a *App) frame(w *Window) {
 		at.input = slices.Delete(at.input, 0, result.Consumed)
 	}
 	at.inputLent = 0
+	if at.awaiting != 0 && result.Awaiting == 0 {
+		at.input = nil // the view canceled the read, and the input held behind it
+	}
+	at.awaiting = result.Awaiting
+	at.settlePaste()
+	at.reread = err == nil && result.Reread && w.state == open
 	if err != nil {
 		a.failLocked(fmt.Errorf("dfx2 ui window %d frame %d: %w", w.id, sequence, err))
 		a.notifyLocked()

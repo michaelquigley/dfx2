@@ -25,6 +25,7 @@ var callbackOnce sync.Once
 var callbacks struct {
 	idle, destroyed, close, scale, draw, surface, mapping, state uintptr
 	input, focusIn, focusOut, grabBroken, grabNotify             uintptr
+	commit, preedit, clipText, clipGet, clipClear                uintptr
 }
 
 // GLib G_PRIORITY_DEFAULT_IDLE. GTK resize/redraw run at 110/120; a higher
@@ -157,6 +158,31 @@ func installCallbacks() {
 				v.backend.inputEdge(v.window, platform.CaptureLost)
 			}
 		})
+		// Text. Each copies what it is given.
+		callbacks.commit = purego.NewCallback(func(context, text, token uintptr) {
+			if r, ok := routes.Load(token); ok {
+				v := r.(route)
+				v.backend.committed(v.window, cstring(text))
+			}
+		})
+		callbacks.preedit = purego.NewCallback(func(context, token uintptr) {
+			if r, ok := routes.Load(token); ok {
+				v := r.(route)
+				v.backend.preeditChanged(v.window, context)
+			}
+		})
+		callbacks.clipText = purego.NewCallback(func(clipboard, text, token uintptr) {
+			if r, ok := routes.LoadAndDelete(token); ok {
+				p := r.(paste)
+				p.backend.pasted(p, text)
+			}
+		})
+		callbacks.clipGet = purego.NewCallback(func(clipboard, selection uintptr, info uint32, token uintptr) {
+			if text, ok := offers.Load(token); ok {
+				n.selectionSetText(selection, text.(string), int32(len(text.(string))))
+			}
+		})
+		callbacks.clipClear = purego.NewCallback(func(clipboard, token uintptr) { offers.Delete(token) })
 	})
 }
 
@@ -184,7 +210,9 @@ type window struct {
 	// Shortcut keys: whether actions are attached, and the hardware keycodes
 	// held down, because a GTK key press carries no repeat flag.
 	actions bool
-	held    map[uint16]bool
+	held    map[uint16]heldKey
+	focused bool // the window has keyboard focus
+	text    textState
 
 	// Cursor zones in physical pixels, the shape last set on the area, and
 	// whether a left press holds it.
@@ -380,6 +408,10 @@ func (b *Backend) releaseNative(w *window) {
 	if w.area != 0 {
 		n.unref(w.area)
 	}
+	if w.text.context != 0 {
+		n.unref(w.text.context)
+		w.text.context = 0
+	}
 	if w.surface != 0 {
 		n.surfaceDestroy(w.surface)
 		w.surface = 0
@@ -457,10 +489,15 @@ var gdkKeys = map[uint32]platform.Key{
 	0xff0d: platform.KeyEnter, 0xff8d: platform.KeyEnter, 0xff1b: platform.KeyEscape,
 }
 
+// gdkEditingKeys join them while text is on.
+var gdkEditingKeys = map[uint32]platform.Key{0xff08: platform.KeyBackspace, 0xffff: platform.KeyDelete, 0xff9f: platform.KeyDelete}
+
 // input copies a pointer or key event into the core and returns whether GTK
 // should stop handling it. Keys widgets use stop here, so Tab reaches the
-// framework instead of GTK's focus chain; every other key keeps its native
-// meaning and requests no frame.
+// framework instead of GTK's focus chain, and so does text while it is on. Every
+// other key keeps its native meaning and requests no frame. One key can give
+// both text and a KeyDown, so that whichever control has focus when their turn
+// comes takes the one it uses.
 func (b *Backend) input(id platform.ID, event uintptr) int32 {
 	b.mu.Lock()
 	w := b.windows[id]
@@ -502,6 +539,9 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		if kind == gdkButtonPress {
 			in.Kind = platform.PointerDown
 			n.grabFocus(w.area)
+			if in.Button == platform.ButtonLeft {
+				b.loseTarget(w)
+			}
 		}
 		n.eventCoords(event, &in.X, &in.Y)
 		if in.Button == platform.ButtonLeft {
@@ -522,17 +562,46 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		n.eventKeyval(event, &keyval)
 		in.Key = gdkKeys[keyval]
 		in.Kind = platform.KeyUp
-		if kind == gdkKeyPress {
-			in.Kind = platform.KeyDown
-			in.Repeat = b.hold(w, event, true)
-			if w.actions {
-				in.Chord = b.gdkChord(event, keyval, state)
+		if kind == gdkKeyRelease {
+			b.hold(w, event, state, false)
+			if w.text.entered && w.text.Target != 0 {
+				n.imFilter(w.text.context, event)
 			}
-		} else {
-			b.hold(w, event, false)
+			if in.Key == 0 {
+				return 0
+			}
+			break
+		}
+		in.Kind = platform.KeyDown
+		in.Repeat = b.hold(w, event, state, true)
+		var text []platform.Input
+		kept := false
+		if w.text.On {
+			text, kept = b.typed(w, event, keyval, state)
+			for _, t := range text {
+				t.Repeat = in.Repeat
+				b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: t})
+			}
+		}
+		if kept {
+			return 1
+		}
+		if w.text.On || w.actions {
+			chord := b.gdkChord(event, keyval, state)
+			if w.actions {
+				in.Chord = chord
+			}
+			if key := gdkEditingKeys[keyval]; w.text.On && key != 0 {
+				in.Key = key
+			} else if w.text.On && in.Key == 0 {
+				in.Key = platform.EditingKey(chord)
+			}
+		}
+		if in.Key == platform.KeyTab {
+			b.loseTarget(w)
 		}
 		if in.Key == 0 && in.Chord.Key == 0 {
-			return 0 // every other key keeps its native meaning and requests no frame
+			return int32(min(len(text), 1)) // every other key keeps its native meaning and requests no frame
 		}
 	case gdkScroll:
 		if in.ScrollX, in.Scroll = gdkScrollAmount(event); in.ScrollX == 0 && in.Scroll == 0 {
@@ -605,8 +674,10 @@ func gdkButton(button uint32) platform.Button {
 
 // hold tracks held hardware keycodes and reports whether a press repeats a
 // key already held: GTK synthesizes held-key repeats as presses without
-// releases. Focus loss forgets every hold, because the releases go elsewhere.
-func (b *Backend) hold(w *window, event uintptr, down bool) bool {
+// releases. Under X11, IBus can take a press and hand the same one back, marked
+// and with its own time. Time alone proves nothing: on Wayland the repeats carry
+// the press's. Focus loss forgets every hold, because the releases go elsewhere.
+func (b *Backend) hold(w *window, event uintptr, state uint32, down bool) bool {
 	var keycode uint16
 	if n.eventKeycode(event, &keycode) == 0 {
 		return false
@@ -616,11 +687,22 @@ func (b *Backend) hold(w *window, event uintptr, down bool) bool {
 		return false
 	}
 	if w.held == nil {
-		w.held = make(map[uint16]bool)
+		w.held = make(map[uint16]heldKey)
 	}
-	repeat := w.held[keycode]
-	w.held[keycode] = true
+	at := n.eventTime(event)
+	last, repeat := w.held[keycode]
+	if repeat && state&ibusHandedBack != 0 && at == last.time {
+		return last.repeat
+	}
+	w.held[keycode] = heldKey{at, repeat}
 	return repeat
+}
+
+// heldKey is the latest press of a key that is still down: its native time, and
+// whether it repeated an earlier one.
+type heldKey struct {
+	time   uint32
+	repeat bool
 }
 
 // SetActionKeys starts or stops delivering the shortcut key family. Without
@@ -643,8 +725,13 @@ func (b *Backend) inputEdge(id platform.ID, kind platform.InputKind) {
 		return
 	}
 	switch kind {
+	case platform.FocusGained:
+		w.focused = true
+		b.focusInputMethod(w)
 	case platform.FocusLost:
-		w.held = nil
+		w.held, w.focused = nil, false
+		b.cancelComposition(w)
+		b.focusInputMethod(w)
 	case platform.CaptureLost:
 		b.endCursorHold(w)
 	}
@@ -796,6 +883,7 @@ func (b *Backend) disconnectInteractive(w *window) {
 		n.disconnect(s.object, s.id)
 	}
 	w.contentSignals = nil
+	b.releaseInputMethod(w)
 }
 
 func (b *Backend) destroyed(id platform.ID, widget uintptr) {

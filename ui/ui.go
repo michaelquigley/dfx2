@@ -8,11 +8,11 @@
 // base type and no framework-owned application state.
 //
 // A view nests rows, columns and scopes around labels, meters, faders,
-// checkboxes, buttons and combos, rendered on the CPU with pure-Go text. The
-// application owns its values. Controls keep only interaction state, under the
-// path of their keys, and report user edits and activations, never a value the
-// application supplied. Linux/amd64 presents through GTK 3 and Windows/amd64
-// through GDI.
+// checkboxes, buttons, combos and text fields, rendered on the CPU with pure-Go
+// text. The application owns its values. Controls keep only interaction state,
+// under the path of their keys, and report user edits and activations, never a
+// value the application supplied. Linux/amd64 presents through GTK 3 and
+// Windows/amd64 through GDI.
 package ui
 
 import (
@@ -50,6 +50,7 @@ func Open(app *dfx2.App, options dfx2.WindowOptions, draw func(*Frame)) (*Window
 		return nil, err
 	}
 	c.window = w.Context() // frames run in later dispatch turns, never during creation
+	c.clipboard = windowClipboard(w)
 	return &Window{w: w, c: c}, err
 }
 

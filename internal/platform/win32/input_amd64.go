@@ -44,6 +44,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		}
 		return true
 	case wmLButtonDown, wmLButtonDblClk:
+		b.loseTarget(w)
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, clientPoint(lp))
 		w.captured = true
 		b.operation(func() { b.api.setCapture(w.hwnd) })
@@ -91,9 +92,15 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 			if w.actions {
 				in.Chord = b.chord(wp, lp)
 			}
+			if w.text.On && in.Key == 0 {
+				in.Key = b.editingKey(wp, lp)
+			}
+			if in.Key == platform.KeyTab {
+				b.loseTarget(w)
+			}
 		}
 		if in.Key == 0 && in.Chord.Key == 0 {
-			return false // every other key keeps its native meaning and requests no frame
+			return false // every other key keeps its native meaning; its text, if any, follows
 		}
 		b.send(w, in)
 		return true
@@ -112,6 +119,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		// the capture does not wait for the gesture's cancellation. Key
 		// releases now go elsewhere, so claimed gestures end here too.
 		w.focused, w.claims = false, nil
+		b.cancelComposition(w)
 		b.releaseCapture(w)
 		b.send(w, platform.Input{Kind: platform.FocusLost})
 	case wmCaptureChanged:

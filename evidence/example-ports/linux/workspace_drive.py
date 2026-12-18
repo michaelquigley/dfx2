@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Example ports stage 7.1: drive dfx2_example_workspace with real compositor
+"""Example ports stage 7: drive dfx2_example_workspace with real compositor
 input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
 provides (--exec).
 
 The example has no hooks. Its switch lines on stdout say which IDs changed; the
-compositor's pixels say what each view shows.
+compositor's pixels say what each view shows. Text is compared through the
+clipboard, with the shell as the other application.
 
     python3 controls_drive.py BINARY --out DIR --no-text --exec \\
         python3 workspace_drive.py BINARY --out DIR [--gdk-backend x11]
@@ -21,11 +22,12 @@ import time
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-spec = importlib.util.spec_from_file_location("actions_drive", HERE / "actions_drive.py")
-base = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(base)
+spec = importlib.util.spec_from_file_location("fields_drive", HERE / "fields_drive.py")
+fields = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fields)
+base = fields.base
 base.TITLE = TITLE = "Workspace"
-base.EV.update(esc=1, one=2, two=3, three=4, enter=28, up=103, down=108, home=102, end=107)
+base.EV.update(one=2, two=3, three=4, up=103, down=108, pgdn=109)
 Failure, Shell, PRESSED, RELEASED = base.Failure, base.Shell, base.PRESSED, base.RELEASED
 BACKGROUND, ACCENT = base.drive.BACKGROUND, base.ACCENT
 FACE = (62, 63, 67)        # ui's buttonFace: a field or a button
@@ -39,7 +41,7 @@ LEFT, ROW = 28, 22         # the root's and the workspace's padding; a list's ro
 SWITCH = "switched from '{}' to '{}'".format
 
 
-class Workspace(base.Example):
+class Workspace(fields.Keys):
     backend = "wayland"
 
     def look(self, name=None):
@@ -157,8 +159,9 @@ def audition(g):
     g.said("with no click, the shortcuts go round", SWITCH(e, v), SWITCH(v, s), SWITCH(s, e))
 
     # A value in each view.
+    g.check("Editor starts with its statistics on", g.look()["checked"])
     g.press(LEFT + 11, g.look()["fields"][0][1] + 50)
-    g.sees("line numbers are on", "line-numbers", checked=True)
+    g.sees("and they can be turned off", "no-statistics", checked=False)
     g.chord("ctrl", "two")
     g.field(1)
     g.sees("the zoom list shows eight rows and a bar", "zoom-list", thumb=True)
@@ -177,7 +180,7 @@ def audition(g):
     g.check("Dark mode is off and the volume is up", not g.seen["checked"] and changed["fill"] > settings["fill"], fill=changed["fill"])
     g.drain()
     g.select(0)
-    g.sees("by selector, Editor kept its line numbers", checked=True)
+    g.sees("by selector, Editor kept them off", checked=False)
     g.select(1)
     g.sees("Viewer kept its zoom", side=75)
     g.select(2)
@@ -191,7 +194,7 @@ def audition(g):
     g.chord("ctrl", "r")
     g.sees("Ctrl+2 then Ctrl+R, with no click, resets Viewer", "viewer-reset", side=50)
     g.chord("ctrl", "one")
-    g.sees("and not Editor", checked=True)
+    g.sees("and not Editor", checked=False)
     g.chord("ctrl", "three")
     g.sees("nor Settings", **changed)
     g.drain()
@@ -269,9 +272,9 @@ def audition(g):
     g.said("Ctrl+2 behind the open selector does nothing")
     g.sees("Settings and the list stay", "selector-over-settings", **changed)
     g.check("the list is open", g.seen["list"] and g.seen["highlight"], list=g.seen["list"])
-    g.field(-1)
+    g.field(1)
     g.sees("a click on Reset only closes the list", list=None, **changed)
-    g.field(-1)
+    g.field(1)
     g.sees("the next one resets", "settings-reset", list=None, **settings)
     g.said("still no switch")
 
@@ -324,6 +327,110 @@ def fader_middle(g):
     return min(ys) - 4
 
 
+SAMPLE = """// a sample to edit: your changes stay when you switch views
+package main
+
+import "fmt"
+
+func main() {
+\tfmt.Println("oh, wow!")
+}
+"""
+PASTED = "func caf\u00e9() {\n\tprintln(\"\u65e5\u672c, wow\")\n\n" + "\t// " + "a long comment " * 12 + "\n}\n"
+
+
+def editing(g):
+    e, v, s = "editor", "viewer", "settings"
+
+    def holds(name, want):
+        """The focused field's text, through Ctrl+A and Ctrl+C."""
+        g.offer("stale")
+        g.burst(("ctrl", "a"), ("ctrl", "c"))
+        got = g.offered()
+        return g.check(name, got == want, text=got, want=want)
+
+    g.chord("ctrl", "three")
+    g.drain()
+    g.burst("tab", "tab", "tab", "tab", "tab")  # selector, Dark mode, the fader, Reset, Username
+    holds("Tab reaches Username", "user")
+    g.look("username")
+    g.burst("z", "o", ("ctrl", "two"), ("ctrl", "r"), ("ctrl", "q"), "e")
+    g.said("Ctrl+2, Ctrl+R and Ctrl+Q wait while it is edited")
+    holds("and the name is typed whole", "zoe")
+    g.offer("No\u00eblle\n\u65e5\u672c")
+    g.burst(("ctrl", "v"), "x", "enter", ("ctrl", "two"))
+    g.said("a pasted name, the letter after it and Enter are in order, and Ctrl+2 follows", SWITCH(s, v))
+    g.chord("ctrl", "three")
+    g.drain()
+    g.look("submitted")
+    g.field(2)
+    holds("the pasted name kept its one line", "No\u00eblle \u65e5\u672cx")
+    g.field(1)
+    g.burst("tab", ("ctrl", "z"))
+    holds("after Reset there is nothing to undo", "user")
+    g.look("reset-name")
+    g.burst("esc", ("ctrl", "one"))
+    g.said("Escape gives the shortcuts back", SWITCH(s, e))
+
+    g.burst("tab", "tab", "tab")  # selector, Show statistics, the text
+    holds("Editor starts with the sample", SAMPLE)
+    g.offer(PASTED)
+    g.burst(("ctrl", "a"), ("ctrl", "v"))
+    time.sleep(0.5)
+    g.look("pasted")
+    holds("a paste of several lines replaces it", PASTED)
+    g.burst(("ctrl", "home"), ("ctrl", "right"), ("ctrl", "shift", "right"))
+    g.text("tea ")
+    edited = PASTED.replace("caf\u00e9() {", "tea () {", 1)
+    time.sleep(0.5)
+    got = holds("one word is edited", edited)
+    if not got:
+        edited = g.checks[-1]["text"]
+    g.burst("esc", ("ctrl", "two"), ("ctrl", "one"), ("ctrl", "r"))
+    g.said("Escape, away, back and a reset", SWITCH(e, v), SWITCH(v, e))
+    g.burst("tab", "tab", "tab")
+    holds("change no byte, tab and final newline included", edited)
+
+    # Scrolling to read, and typing to come back.
+    g.offer("".join(f"line {i}\n" for i in range(80)))
+    g.burst(("ctrl", "v"), ("ctrl", "home"))
+    time.sleep(0.5)
+    g.look("long")
+    g.at(LEFT + 200, 300)
+    g.wheel(6)
+    down = g.look("scrolled")["img"]
+    g.burst("x")
+    back = g.look("typed-back")["img"]
+    g.check("typing returns from scrolling away", list(down.getdata()) != list(back.getdata()))
+    g.burst(("ctrl", "z"), ("ctrl", "end"), "q")
+    holds("Ctrl+End and a letter land after the last newline", "".join(f"line {i}\n" for i in range(80)) + "q")
+    g.burst(("ctrl", "home"))
+    top, bottom = g.look()["fields"][1]
+    g.at(LEFT + 12, top + 14)
+    g.shell.button(PRESSED)
+    for i in range(1, 6):  # out of the window, as a stream: GDK holds back a lone last motion
+        g.at(LEFT + 200 + i, bottom + 20 * i)
+    time.sleep(5)
+    g.look("drag-selected")
+    g.shell.button(RELEASED)
+    g.burst(("ctrl", "c"))
+    got = g.offered()
+    g.check("a drag past the edge selects to the end", got == "".join(f"line {i}\n" for i in range(80)) + "q", lines=got.count("\n"))
+    g.idle("a selection and a caret are idle")
+    g.burst(("ctrl", "home"))
+    g.at(LEFT + 20, top + 14)
+    g.shell.button(PRESSED)
+    g.shell.button(RELEASED)
+    g.shell.button(PRESSED)
+    g.shell.button(RELEASED)
+    g.burst("y")
+    time.sleep(0.5)
+    g.burst(("shift", "end"), ("ctrl", "x"))
+    g.check("a double-click selects a word, and typing replaces it", g.offered() == " 0", cut=g.offered())
+    g.burst("esc", ("ctrl", "q"))
+    g.finish("Ctrl+Q after Escape", lambda line: "IBUS-WARNING" in line)
+
+
 def closing(g):
     g.shell.on_window(TITLE, "w.delete(global.get_current_time());")
     g.finish("closing the window")
@@ -341,7 +448,7 @@ def main():
     Workspace.backend = args.gdk_backend
     shell = Shell()
     summary = dict(gdk_backend=args.gdk_backend, checks=[])
-    for name, body in (("workspace", audition), ("close", closing)):
+    for name, body in (("workspace", audition), ("editing", editing), ("close", closing)):
         g = None
         try:
             g = Workspace(shell, args.binary, out, env, (), name)

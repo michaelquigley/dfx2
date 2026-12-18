@@ -1,0 +1,170 @@
+{
+  "gdk_backend": "wayland",
+  "checks": [
+    {
+      "check": "Tab and typing without a registry",
+      "ok": true,
+      "stdout": [
+        "first \"one\""
+      ]
+    },
+    {
+      "check": "Tab then a burst goes to the second field, whole",
+      "ok": true,
+      "stdout": [
+        "second \"go now\""
+      ]
+    },
+    {
+      "check": "Ctrl+A and a letter replace it",
+      "ok": true,
+      "stdout": [
+        "second \"x\""
+      ],
+      "want": [
+        "second \"x\""
+      ]
+    },
+    {
+      "check": "Ctrl+Z restores it",
+      "ok": true,
+      "stdout": [
+        "second \"go now\""
+      ],
+      "want": [
+        "second \"go now\""
+      ]
+    },
+    {
+      "check": "selected again, so Ctrl+C copies it all",
+      "ok": true,
+      "clipboard": "go now"
+    },
+    {
+      "check": "a paste lands before the key that waited for it",
+      "ok": true,
+      "stdout": [
+        "second \"go now \"",
+        "second \"go now café 日本  end\"",
+        "second \"go now café 日本  endq\""
+      ]
+    },
+    {
+      "check": "undo takes the paste back whole",
+      "ok": true,
+      "stdout": [
+        "second \"go now \""
+      ]
+    },
+    {
+      "check": "cut empties the field",
+      "ok": true,
+      "stdout": [
+        "second \"\""
+      ],
+      "want": [
+        "second \"\""
+      ]
+    },
+    {
+      "check": "and fills the clipboard",
+      "ok": true,
+      "clipboard": "go now "
+    },
+    {
+      "check": "a composition confirmed with Enter is one edit, and the field keeps focus",
+      "ok": true,
+      "stdout": [
+        "second \"é\""
+      ]
+    },
+    {
+      "check": "typing continues",
+      "ok": true,
+      "stdout": [
+        "second \"éa\""
+      ],
+      "want": [
+        "second \"éa\""
+      ]
+    },
+    {
+      "check": "a click ends a composition, whose text goes nowhere",
+      "ok": true,
+      "stdout": [
+        "first \"z\""
+      ]
+    },
+    {
+      "check": "Escape cancels a composition and stays in the field",
+      "ok": true,
+      "stdout": [
+        "second \"y\""
+      ]
+    },
+    {
+      "check": "a dead key composes",
+      "ok": true,
+      "stdout": [
+        "second \"yé\""
+      ]
+    },
+    {
+      "check": "a dead key does not follow a click",
+      "ok": true,
+      "stdout": [
+        "first \"ze\""
+      ]
+    },
+    {
+      "check": "AltGr types a symbol",
+      "ok": true,
+      "stdout": [
+        "first \"ze@\""
+      ]
+    },
+    {
+      "check": "a held letter repeats",
+      "ok": true,
+      "stdout": [
+        "first \"ze@b\"",
+        "first \"ze@bb\"",
+        "first \"ze@bbb\"",
+        "first \"ze@bbbb\"",
+        "first \"ze@bbbbb\"",
+        "first \"ze@bbbbbb\"",
+        "first \"ze@bbbbbbb\"",
+        "first \"ze@bbbbbbbb\"",
+        "first \"ze@bbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbbbbbb\"",
+        "first \"ze@bbbbbbbbbbbbbbbbbbbbbbbbb\""
+      ]
+    },
+    {
+      "check": "a focused caret is idle",
+      "ok": true,
+      "ticks": 0
+    },
+    {
+      "check": "closing the window exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": ""
+    }
+  ],
+  "passed": true
+}

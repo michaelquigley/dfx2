@@ -328,7 +328,7 @@ func (c *content) dropKey(in platform.Input) {
 	}
 	if in.Key == platform.KeyTab {
 		c.closeDrop()
-		c.traverse(in.Modifiers&platform.ModShift != 0)
+		c.tabTo(c.tabTarget(in.Modifiers&platform.ModShift != 0))
 		return
 	}
 	if in.Modifiers != 0 {

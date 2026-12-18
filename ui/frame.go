@@ -26,6 +26,7 @@ type Frame struct {
 	place   framePlace          // where the view is recording, for that route
 	spaced  [placePart + 1]bool // the places that have recorded a workspace: the first in each counts
 	trees   []*treeNode
+	fields  []*fieldNode
 	animate bool
 	done    bool
 	root    *node
@@ -44,6 +45,8 @@ const (
 	roleSizeDebugger
 	roleTree
 	roleCombo
+	roleInput
+	roleInputMultiline
 )
 
 func (r role) String() string {
@@ -64,6 +67,10 @@ func (r role) String() string {
 		return "tree"
 	case roleCombo:
 		return "combo"
+	case roleInput:
+		return "input"
+	case roleInputMultiline:
+		return "multiline input"
 	}
 	return "unknown"
 }
@@ -74,6 +81,7 @@ type item struct {
 	role    role
 	key     string // full scope path; empty for stateless labels
 	name    string
+	text    string  // what a text field shows
 	value   float64 // meter level, fader value, combo index, or 1 for a checked checkbox or a labeled size debugger
 	peak    float64 // displayed meter peak at this frame's time
 	focused bool

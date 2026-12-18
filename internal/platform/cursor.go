@@ -13,6 +13,7 @@ const (
 	CursorDefault Cursor = iota
 	CursorResizeHorizontal
 	CursorResizeVertical
+	CursorText
 )
 
 // CursorZone asks for a cursor over a rectangle of a drawn window's surface, in

@@ -149,7 +149,7 @@ class Example:
         fields = Path(f"/proc/{self.process.pid}/stat").read_text().rsplit(")", 1)[1].split()
         return int(fields[11]) + int(fields[12])
 
-    def finish(self, how):
+    def finish(self, how, ignore=lambda line: not line):
         try:
             code = self.process.wait(timeout=20)
         except subprocess.TimeoutExpired:
@@ -157,7 +157,7 @@ class Example:
             code = None
         self.stderr.close()
         stderr = Path(self.stderr.name).read_text()
-        self.check(f"{how} exits cleanly", code == 0 and not stderr, exit=code, stderr=stderr)
+        self.check(f"{how} exits cleanly", code == 0 and all(not l or ignore(l) for l in stderr.splitlines()), exit=code, stderr=stderr)
 
 
 def set_layout(shell, name):

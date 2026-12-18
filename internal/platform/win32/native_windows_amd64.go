@@ -4,8 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
+	"slices"
 	"sync"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -18,6 +21,9 @@ const (
 	pageReadWrite                     = 0x04
 	dibRGBColors                      = 0
 	blackBrush                        = 4
+	cfUnicodeText, gmemMoveable       = 13, 0x0002
+	iaceDefault, cfsPoint             = 0x0010, 0x0002
+	niCompositionStr, cpsCancel       = 0x0015, 0x0004
 )
 
 func callError(name string, err error) error {
@@ -34,6 +40,7 @@ func systemAPI() (*native, error) {
 		user := syscall.NewLazyDLL("user32.dll")
 		kernel := syscall.NewLazyDLL("kernel32.dll")
 		gdi := syscall.NewLazyDLL("gdi32.dll")
+		imm := syscall.NewLazyDLL("imm32.dll")
 		proc := make(map[string]*syscall.LazyProc)
 		for _, group := range []struct {
 			dll   *syscall.LazyDLL
@@ -46,9 +53,13 @@ func systemAPI() (*native, error) {
 				"GetThreadDpiAwarenessContext", "GetAwarenessFromDpiAwarenessContext",
 				"BeginPaint", "EndPaint", "InvalidateRect", "FillRect", "SetTimer", "KillTimer",
 				"SetCapture", "ReleaseCapture", "GetKeyState", "ScreenToClient", "GetCursorPos", "WindowFromPoint", "SetCursor", "TrackMouseEvent",
-				"GetKeyboardLayout", "VkKeyScanExW", "MapVirtualKeyExW"}},
-			{kernel, []string{"GetCurrentThreadId", "GetModuleHandleW", "SetLastError", "RtlMoveMemory", "VirtualAlloc", "VirtualFree"}},
+				"GetKeyboardLayout", "VkKeyScanExW", "MapVirtualKeyExW", "ToUnicodeEx",
+				"OpenClipboard", "CloseClipboard", "EmptyClipboard", "SetClipboardData", "GetClipboardData"}},
+			{kernel, []string{"GetCurrentThreadId", "GetModuleHandleW", "SetLastError", "RtlMoveMemory", "VirtualAlloc", "VirtualFree",
+				"GlobalAlloc", "GlobalFree", "GlobalLock", "GlobalUnlock", "GlobalSize"}},
 			{gdi, []string{"SetDIBitsToDevice", "GetStockObject"}},
+			{imm, []string{"ImmGetContext", "ImmReleaseContext", "ImmAssociateContext", "ImmAssociateContextEx",
+				"ImmNotifyIME", "ImmSetCompositionWindow", "ImmGetCompositionStringW"}},
 		} {
 			for _, name := range group.names {
 				p := group.dll.NewProc(name)
@@ -303,6 +314,115 @@ func systemAPI() (*native, error) {
 		a.mapVirtualKey = func(code, mapType uint32, layout uintptr) uint32 {
 			r, _, _ := proc["MapVirtualKeyExW"].Call(uintptr(code), uintptr(mapType), layout)
 			return uint32(r)
+		}
+		a.imeAttach = func(hwnd uintptr, on bool) {
+			if on {
+				proc["ImmAssociateContextEx"].Call(hwnd, 0, iaceDefault)
+			} else {
+				proc["ImmAssociateContext"].Call(hwnd, 0)
+			}
+		}
+		// A window without an input method has no context, which is not a failure.
+		withContext := func(hwnd uintptr, use func(context uintptr)) {
+			if context, _, _ := proc["ImmGetContext"].Call(hwnd); context != 0 {
+				use(context)
+				proc["ImmReleaseContext"].Call(hwnd, context)
+			}
+		}
+		a.imePlace = func(hwnd uintptr, at point) {
+			withContext(hwnd, func(context uintptr) {
+				form := compositionForm{style: cfsPoint, at: at}
+				proc["ImmSetCompositionWindow"].Call(context, uintptr(unsafe.Pointer(&form)))
+			})
+		}
+		a.imeCancel = func(hwnd uintptr) {
+			withContext(hwnd, func(context uintptr) { proc["ImmNotifyIME"].Call(context, niCompositionStr, cpsCancel, 0) })
+		}
+		a.imeResult = func(hwnd uintptr) (text []uint16) {
+			withContext(hwnd, func(context uintptr) {
+				size, _, _ := proc["ImmGetCompositionStringW"].Call(context, gcsResultStr, 0, 0) // in bytes, negative for an error
+				if int32(size) < 2 {
+					return
+				}
+				text = make([]uint16, int32(size)/2)
+				size, _, _ = proc["ImmGetCompositionStringW"].Call(context, gcsResultStr, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)*2))
+				text = text[:min(max(int(int32(size))/2, 0), len(text))]
+			})
+			return text
+		}
+		a.clearDeadKey = func() {
+			var state [256]byte
+			var out [8]uint16
+			layout := a.keyboardLayout()
+			for range 4 { // a negative result means the layout took it as another dead key
+				r, _, _ := proc["ToUnicodeEx"].Call(vkSpace, 0x39, uintptr(unsafe.Pointer(&state[0])), uintptr(unsafe.Pointer(&out[0])), uintptr(len(out)), 0, layout)
+				if int32(r) >= 0 {
+					return
+				}
+			}
+		}
+		// Another application may have the clipboard open for a moment.
+		openClipboard := func(hwnd uintptr, tries int) error {
+			for {
+				r, _, err := proc["OpenClipboard"].Call(hwnd)
+				if int32(r) != 0 {
+					return nil
+				}
+				if tries--; tries <= 0 {
+					return callError("OpenClipboard", err)
+				}
+				time.Sleep(10 * time.Millisecond)
+			}
+		}
+		a.clipboardWrite = func(hwnd uintptr, text []uint16) error {
+			memory, _, err := proc["GlobalAlloc"].Call(gmemMoveable, uintptr(len(text)*2))
+			if memory == 0 {
+				return callError("GlobalAlloc", err)
+			}
+			free := func(err error) error { proc["GlobalFree"].Call(memory); return err }
+			at, _, err := proc["GlobalLock"].Call(memory)
+			if at == 0 {
+				return free(callError("GlobalLock", err))
+			}
+			proc["RtlMoveMemory"].Call(at, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)*2))
+			proc["GlobalUnlock"].Call(memory)
+			if err := openClipboard(hwnd, 5); err != nil {
+				return free(err)
+			}
+			defer proc["CloseClipboard"].Call()
+			if r, _, err := proc["EmptyClipboard"].Call(); int32(r) == 0 {
+				return free(callError("EmptyClipboard", err))
+			}
+			if r, _, err := proc["SetClipboardData"].Call(cfUnicodeText, memory); r == 0 {
+				return free(callError("SetClipboardData", err))
+			}
+			return nil // the system owns the memory now
+		}
+		a.clipboardRead = func() ([]uint16, bool) {
+			runtime.LockOSThread() // the clipboard is opened for a thread
+			defer runtime.UnlockOSThread()
+			if openClipboard(0, 20) != nil {
+				return nil, false
+			}
+			defer proc["CloseClipboard"].Call()
+			memory, _, _ := proc["GetClipboardData"].Call(cfUnicodeText)
+			if memory == 0 {
+				return nil, false
+			}
+			at, _, _ := proc["GlobalLock"].Call(memory)
+			if at == 0 {
+				return nil, false
+			}
+			defer proc["GlobalUnlock"].Call(memory)
+			size, _, _ := proc["GlobalSize"].Call(memory)
+			text := make([]uint16, size/2)
+			if len(text) > 0 {
+				proc["RtlMoveMemory"].Call(uintptr(unsafe.Pointer(&text[0])), at, uintptr(len(text)*2))
+			}
+			if end := slices.Index(text, 0); end >= 0 {
+				text = text[:end]
+			}
+			return text, true
 		}
 		// One process-lifetime callback for every window and every creation.
 		a.procedure = syscall.NewCallback(func(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {

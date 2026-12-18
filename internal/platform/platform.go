@@ -5,6 +5,7 @@ package platform
 import (
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"strings"
 )
@@ -113,6 +114,12 @@ const (
 	// PointerDown, completed a double-click by the system's own time and
 	// distance. It follows that press directly.
 	DoubleClick
+	// TextCommitted carries text the user entered, in Text: ordinary typing, or
+	// the result of a composition. It is delivered only as TextInput says. A press
+	// that gives both text and a KeyDown delivers them together, in either order.
+	TextCommitted
+	// ClipboardText answers ReadClipboard, once for each request.
+	ClipboardText
 )
 
 // Button is a pointer button.
@@ -125,11 +132,13 @@ const (
 )
 
 // Key names a key. Tab through Escape are the keys widgets use; a backend
-// reports them in Input.Key for every drawn window, the keypad's Enter too. The
-// rest exist only as shortcut symbols in Input.Chord, delivered while a window
-// has actions attached. Printable symbols use their ASCII code: uppercase letters, digits
+// reports them in Input.Key for every drawn window, the keypad's Enter too.
+// Backspace and Delete join them while TextInput is on. The rest exist only as
+// shortcut symbols in Input.Chord, delivered while a window has actions attached.
+// Printable symbols use their ASCII code: uppercase letters, digits
 // and the punctuation in IsShortcutSymbol. Backends drop every other key, so
-// typing does not request frames and the native toolkit keeps its own shortcuts.
+// typing requests no frames unless TextInput is on, and the native toolkit keeps
+// its own shortcuts.
 type Key uint8
 
 const (
@@ -149,6 +158,52 @@ const (
 	KeyDelete
 	KeyF1 // through KeyF1+11 for F12
 )
+
+// The editing commands, as widget keys. Like Backspace and Delete they appear in
+// Input.Key only while TextInput is on.
+const (
+	KeySelectAll Key = iota + 0x80
+	KeyCopy
+	KeyCut
+	KeyPaste
+	KeyUndo
+	KeyRedo
+)
+
+// EditingKey is the editing command a chord gives, or zero.
+func EditingKey(c Chord) Key {
+	switch c {
+	case Chord{'A', ModControl}:
+		return KeySelectAll
+	case Chord{'C', ModControl}:
+		return KeyCopy
+	case Chord{'X', ModControl}:
+		return KeyCut
+	case Chord{'V', ModControl}:
+		return KeyPaste
+	case Chord{'Z', ModControl}:
+		return KeyUndo
+	case Chord{'Z', ModControl | ModShift}, Chord{'Y', ModControl}:
+		return KeyRedo
+	}
+	return 0
+}
+
+// TextInput says what a drawn window does with text. While On, the backend
+// delivers committed text and the editing keys, whether or not actions are
+// attached. Target is the draft being edited, or zero while no editor has focus,
+// and Caret is its insertion point in physical pixels.
+//
+// Only a target owns native composition. A backend marks each composition's
+// result with the Target under which it began, and cancels an unfinished one
+// when Target changes, when a primary press arrives, when the input method lets
+// Tab through, and when the window loses focus. After a press or a Tab it has no
+// target until the core supplies the next one, which it always does.
+type TextInput struct {
+	On     bool
+	Target uint64
+	Caret  image.Rectangle
+}
 
 // shortcutPunctuation lists the standalone punctuation symbols shortcuts name.
 const shortcutPunctuation = "-=[];',./\\`"
@@ -201,8 +256,20 @@ type Input struct {
 	// candidate only, such as a Win32 Alt system key: widgets never see it.
 	Chord Chord
 	// Repeat marks a KeyDown the native key repeat produced while the key
-	// stayed held, with or without a Chord.
+	// stayed held, with or without a Chord, and text such a repeat produced.
 	Repeat bool
+	// Text is a TextCommitted's or a ClipboardText's, copied into Go storage.
+	// Composed text belongs to Target and nothing else; other text goes to
+	// whatever has focus when its turn comes.
+	Text     string
+	Composed bool
+	Target   uint64
+	// Request identifies the read a ClipboardText answers, and Failed reports
+	// that the clipboard had no text to give. Held is filled in by the core: how
+	// many events that waited for this answer follow it directly.
+	Request uint64
+	Failed  bool
+	Held    int
 }
 
 // Event contains numeric routing IDs and Go-owned values, never borrowed native
@@ -290,6 +357,16 @@ type Backend interface {
 	// keys from native menu handling); without them, those keys keep their
 	// native meaning. It never delivers events.
 	SetActionKeys(ID, bool) error
+	// SetTextInput says how a drawn window handles text from now on. It never
+	// delivers events.
+	SetTextInput(ID, TextInput) error
+	// WriteClipboard offers plain text on the system clipboard and reports
+	// whether the clipboard accepted it. It never delivers events.
+	WriteClipboard(ID, string) error
+	// ReadClipboard asks for the clipboard's plain text without waiting for it.
+	// Exactly one ClipboardText carrying request answers a successful call,
+	// possibly before it returns, unless the window closes first.
+	ReadClipboard(id ID, request uint64) error
 	// SetCursorZones replaces a drawn window's cursor zones; an empty list turns
 	// them off. The backend resolves hover against them itself, and reports a
 	// PointerMove only when the zone with Hover under the pointer changes: to

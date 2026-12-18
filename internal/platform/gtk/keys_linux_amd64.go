@@ -10,6 +10,8 @@ const (
 	gdkMod2Mask  uint32 = 1 << 4
 	gdkMod4Mask  uint32 = 1 << 6
 	gdkSuperMask uint32 = 1 << 26
+	// ibusHandedBack is IBUS_IGNORED_MASK: the input method has seen this key.
+	ibusHandedBack uint32 = 1 << 25
 )
 
 // gdkNamedKeys maps the named, non-keypad keysyms shortcuts use.

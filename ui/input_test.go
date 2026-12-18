@@ -24,6 +24,7 @@ type bench struct {
 	lost     bool
 	commands []string
 	released int
+	reread   bool // the next frame lends no input, as the core does
 }
 
 func newBench(t *testing.T, draw func(b *bench, f *Frame)) *bench {
@@ -38,12 +39,15 @@ func (b *bench) frame() {
 	b.t.Helper()
 	req := request(b.now, b.width, b.height, b.scale)
 	req.Input, req.InputLost = slices.Clone(b.queue), b.lost
+	if b.reread {
+		req.Input = nil
+	}
 	b.lost = false
 	r := frame(b.t, b.c, req)
-	if r.Consumed > len(b.queue) || (r.Consumed == 0 && len(b.queue) > 0) {
-		b.t.Fatalf("consumed %d of %d", r.Consumed, len(b.queue))
+	if r.Consumed > len(req.Input) || (r.Consumed == 0 && len(req.Input) > 0) {
+		b.t.Fatalf("consumed %d of %d", r.Consumed, len(req.Input))
 	}
-	b.queue = b.queue[r.Consumed:]
+	b.queue, b.reread = b.queue[r.Consumed:], r.Reread
 	if r.ReleaseCapture {
 		b.released++
 	}
@@ -52,7 +56,7 @@ func (b *bench) frame() {
 // settle runs frames until no input remains.
 func (b *bench) settle() {
 	b.t.Helper()
-	for len(b.queue) > 0 {
+	for len(b.queue) > 0 || b.reread {
 		b.frame()
 	}
 }

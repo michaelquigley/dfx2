@@ -52,6 +52,7 @@ func runCore(t *testing.T, draw func(*coreBench, *Frame)) *coreBench {
 				return err
 			}
 			content.window = w.Context()
+			content.clipboard = windowClipboard(w)
 			c.window = &Window{w: w, c: content}
 			return nil
 		}, c.b)
@@ -179,7 +180,7 @@ func (c *coreBench) quiet() {
 	// Quiescent with work left would be a stuck queue, not a slow one.
 	ws := appcore.ContentWindows(c.app)
 	cs, _ := appcore.InspectContent(ws[0])
-	if cs.InputQueued != 0 || cs.Generation != cs.Consumed || cs.Frames == 0 {
+	if cs.InputQueued != 0 && c.window.c.paste == nil || cs.Generation != cs.Consumed || cs.Frames == 0 {
 		idle <- fmt.Errorf("quiescent with work outstanding: %+v", cs)
 	}
 	close(idle)

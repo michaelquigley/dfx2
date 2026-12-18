@@ -56,6 +56,18 @@ type Backend struct {
 	releases     map[platform.ID]int
 	actionKeys   map[platform.ID][]bool
 	cursorZones  map[platform.ID][][]platform.CursorZone
+	textInputs   map[platform.ID][]platform.TextInput
+	clipboard    Clipboard
+}
+
+// Clipboard is the fake system clipboard. Err refuses writes, Empty makes every
+// read fail, and Hold keeps replies back until Reply.
+type Clipboard struct {
+	Text             string
+	Err              error
+	Empty, Hold      bool
+	waiting          []platform.Event
+	Writes, Requests int
 }
 
 func (b *Backend) Open(sink func(platform.Event)) error {
@@ -213,6 +225,74 @@ func (b *Backend) CursorZones(id platform.ID) [][]platform.CursorZone {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return append([][]platform.CursorZone(nil), b.cursorZones[id]...)
+}
+
+// SetTextInput records each change of a window's text state.
+func (b *Backend) SetTextInput(id platform.ID, t platform.TextInput) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.textInputs == nil {
+		b.textInputs = make(map[platform.ID][]platform.TextInput)
+	}
+	b.textInputs[id] = append(b.textInputs[id], t)
+	return nil
+}
+
+// TextInputs lists one window's SetTextInput calls in order.
+func (b *Backend) TextInputs(id platform.ID) []platform.TextInput {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return append([]platform.TextInput(nil), b.textInputs[id]...)
+}
+
+// SetClipboard changes the fake clipboard.
+func (b *Backend) SetClipboard(change func(*Clipboard)) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	change(&b.clipboard)
+}
+
+func (b *Backend) WriteClipboard(id platform.ID, text string) error {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.clipboard.Writes++
+	if b.clipboard.Err == nil {
+		b.clipboard.Text = text
+	}
+	return b.clipboard.Err
+}
+
+// ReadClipboard answers before it returns, as GTK may, unless replies are held.
+func (b *Backend) ReadClipboard(id platform.ID, request uint64) error {
+	b.mu.Lock()
+	c := &b.clipboard
+	c.Requests++
+	e := platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: platform.ClipboardText, Request: request, Failed: c.Empty}}
+	if !c.Empty {
+		e.Input.Text = c.Text
+	}
+	if c.Hold {
+		c.waiting = append(c.waiting, e)
+		b.mu.Unlock()
+		return nil
+	}
+	b.mu.Unlock()
+	b.Emit(e)
+	return nil
+}
+
+// Reply queues the oldest held clipboard answer as a native event. It reports
+// false when there is none.
+func (b *Backend) Reply() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if len(b.clipboard.waiting) == 0 {
+		return false
+	}
+	e := b.clipboard.waiting[0]
+	b.clipboard.waiting = b.clipboard.waiting[1:]
+	b.enqueueLocked(item{event: e})
+	return true
 }
 
 // CaptureReleases counts ReleaseCapture calls for one window.

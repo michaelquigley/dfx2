@@ -66,6 +66,7 @@ type content struct {
 	gutters                   []gutterHit           // likewise its draggable dash gutters
 	edges                     map[string]*edgeState // dash panels' visibility transitions, by path
 	scrolls                   []scrollHit           // likewise its scroll areas, parents first
+	fields                    []fieldHit            // its text fields
 	trees                     []treeHit             // and its trees
 	bar                       *barDrag              // the scrollbar drag in progress, while capture names its area
 	hold                      *wheelHold            // the area the wheel stays with
@@ -74,7 +75,15 @@ type content struct {
 	presses                   [2]rowPress           // the last two left presses, for a double-click; empty outside trees
 	deferredPress             *rowPress             // a press on a tree's row that waits for the view
 	drop                      *dropdown             // the combo list that is open, and so owns input
-	pointer                   [2]float64            // the last position input gave, in logical units; an open list lights the row there
+	target                    uint64                // names the focus and draft a composition belongs to; a press, a Tab and a new draft each change it
+	paste                     *pendingPaste
+	pastes                    uint64 // numbers clipboard reads
+	skip                      int    // lent events, after those advance took, that a canceled paste discards
+	scrolling                 bool   // a selection drag has further to scroll
+	reread                    bool   // a text field reported a draft, which the view reads again before more input
+	failed                    error  // shaping text for input failed
+	clipboard                 clipboard
+	pointer                   [2]float64 // the last position input gave, in logical units; an open list lights the row there
 
 	// Actions: the window's registry, the last completed layout's regions in
 	// recorded order (parents first), the region whose background has focus,
@@ -89,8 +98,9 @@ type content struct {
 
 func newContent(draw func(*Frame)) *content {
 	return &content{draw: draw, meters: make(map[string]*meterState), controls: make(map[string]*control),
-		edges: make(map[string]*edgeState), budget: text.DefaultBudget,
-		engine: func() (text.Engine, error) { return gotext.Shared() }}
+		edges: make(map[string]*edgeState), budget: text.DefaultBudget, target: 1,
+		clipboard: clipboard{write: func(string) bool { return false }, read: func(uint64) {}},
+		engine:    func() (text.Engine, error) { return gotext.Shared() }}
 }
 
 var _ appcore.Content = (*content)(nil)
@@ -106,6 +116,8 @@ type scene struct {
 	gutters  []gutterHit
 	scrolls  []scrollHit
 	trees    []treeHit
+	fields   []fieldHit
+	caret    image.Rectangle // of the editor with focus, or where it left the view
 	commands []command
 	animate  bool
 }
@@ -141,11 +153,20 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		}
 		c.text = text.NewSystem(engine, c.budget)
 	}
-	c.releaseCapture, c.invoked = false, false
+	c.releaseCapture, c.invoked, c.skip, c.scrolling, c.reread = false, false, 0, false, false
+	c.text.BeginFrame() // input measures text too
+	defer c.text.EndFrame()
 	consumed := c.advance(req.Input, req.InputLost)
+	if c.failed != nil {
+		return appcore.FrameResult{}, c.failed
+	}
 	if c.invoked && c.window != nil && c.window.Err() != nil {
 		// The handler closed the window or quit: no view, nothing to present.
 		return appcore.FrameResult{Consumed: consumed, ReleaseCapture: c.releaseCapture}, nil
+	}
+	c.scrollDrag(req.Now)
+	if c.failed != nil {
+		return appcore.FrameResult{}, c.failed
 	}
 	root := &node{item: -1, main: axisY, layout: Layout{Padding: padding, Gap: gap}}
 	f := &Frame{c: c, now: req.Now, keys: make(map[string]bool), regions: make(map[string]bool), root: root, current: root}
@@ -171,8 +192,7 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		c.regionFocus = "" // a removed region keeps no focus; reintroducing it starts fresh
 	}
 	c.prune()
-	c.text.BeginFrame()
-	defer c.text.EndFrame()
+	consumed += min(c.skip, len(req.Input)-consumed)
 	s, err := c.layout(f, req.Surface.Width, req.Surface.Height, req.Surface.Scale)
 	if err != nil {
 		return appcore.FrameResult{}, err
@@ -192,19 +212,23 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		return appcore.FrameResult{}, err
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
-	c.hits, c.regions, c.gutters, c.scrolls, c.trees, c.hitScale = s.hits, s.regions, s.gutters, s.scrolls, s.trees, req.Surface.Scale
+	c.hits, c.regions, c.gutters, c.scrolls, c.trees, c.fields, c.hitScale = s.hits, s.regions, s.gutters, s.scrolls, s.trees, s.fields, req.Surface.Scale
 	c.checkScrolls()
 	if _, shown := c.keyboardControl(c.spaceHeld); c.spaceHeld != "" && !shown {
 		// Clipping or scrolling cancels the armed gesture, but keep spaceDown so a repeat
 		// cannot rearm it if a later layout makes the control visible again.
 		c.spaceHeld = ""
 	}
-	zones := cursorZones(c.gutters)
+	zones := append(cursorZones(c.gutters), c.textZones()...)
 	if c.drop != nil {
 		zones = c.drop.zones()
 	}
-	return appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate, Consumed: consumed,
-		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones}, nil
+	result := appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate || c.scrolling, Consumed: consumed,
+		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones, TextInput: c.textInput(s), Reread: c.reread}
+	if c.paste != nil {
+		result.Awaiting = c.paste.request
+	}
+	return result, nil
 }
 
 // prune discards the state of every key this view left out; reintroducing the
@@ -252,6 +276,7 @@ func (c *content) Release() {
 	c.meters, c.controls, c.last, c.hits = nil, nil, nil, nil
 	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
 	c.scrolls, c.trees, c.bar, c.hold, c.drop = nil, nil, nil, nil, nil
+	c.fields, c.paste = nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
@@ -308,6 +333,9 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 	switch {
 	case n.scroll != nil:
 		c.emitScroll(s, sv, n, r, in)
+	case n.field != nil:
+		s.rects[n.item] = r
+		c.emitInput(s, sv, n, r, in)
 	case n.item < 0:
 		for _, child := range n.children {
 			c.emit(s, sv, child, in)

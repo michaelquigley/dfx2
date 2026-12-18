@@ -11,6 +11,7 @@ import "github.com/michaelquigley/dfx2/internal/platform"
 var cursorNames = map[platform.Cursor]string{
 	platform.CursorResizeHorizontal: "ew-resize",
 	platform.CursorResizeVertical:   "ns-resize",
+	platform.CursorText:             "text",
 }
 
 // SetCursorZones replaces a drawn window's zones. GDK reports hover to the

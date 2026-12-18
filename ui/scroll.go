@@ -99,7 +99,7 @@ const (
 var scrollColor = render.Mix(background, foreground, 0.25)
 
 // scrollNode is a recorded scroll area. Its node has one child, the content
-// column or a tree's rows, which solving places at the displayed position.
+// column, a tree's rows or a text field's lines, which solving places at the displayed position.
 type scrollNode struct {
 	path string
 	pos  *Scroll
@@ -207,12 +207,22 @@ func (s *solver) reveals() {
 			s.reveal(s.f.root, m.path, m.reveal)
 		}
 	}
+	for _, m := range s.f.fields {
+		if m.ed.show {
+			s.reveal(s.f.root, m.path, revealCaret)
+			m.ed.show = false
+		}
+	}
 }
+
+// revealCaret is reveal's row for a multiline text field's caret.
+const revealCaret = -2
 
 // reveal scrolls every area around the control at path, innermost first, to
 // show it where the inner areas have left it. For a tree it shows a row: the
 // given one centered, or without one the selected row, or its whole viewport if
-// no selected row is shown. It returns what shows, relative to n's parent.
+// no selected row is shown. For a multiline text field it shows the viewport, or
+// the caret if row says so. It returns what shows, relative to n's parent.
 func (s *solver) reveal(n *node, path string, row int) (target, bool) {
 	at := image.Pt(n.pos[axisX], n.pos[axisY])
 	if n.item >= 0 {
@@ -235,6 +245,13 @@ func (s *solver) reveal(n *node, path string, row int) (target, bool) {
 			}
 			t = s.rowTarget(m, row).add(image.Pt(child.pos[axisX], child.pos[axisY]))
 			t.center = center
+		}
+		if m := child.field; m != nil && m.ed.multi {
+			if row != revealCaret {
+				view := image.Rect(0, 0, n.scroll.view[axisX], n.scroll.view[axisY])
+				return target{need: view, want: view}.add(at), true
+			}
+			t = s.caretTarget(m).add(image.Pt(child.pos[axisX], child.pos[axisY]))
 		}
 		if n.scroll != nil {
 			t = s.show(n, t)
@@ -335,14 +352,23 @@ func (c *content) emitScroll(s *scene, sv *solver, n *node, r image.Rectangle, i
 			inner.reach.Min.X, inner.reach.Max.X = view.Min.X, view.Max.X
 		}
 	}
+	if body.field != nil {
+		s.commands = append(s.commands, command{op: opFill, rect: r, color: buttonFace}) // behind the bars too
+	}
 	s.commands = append(s.commands, command{op: opClip, rect: view})
-	if body.tree != nil {
+	switch {
+	case body.tree != nil:
 		c.emitTree(s, sv, body, view, !inner.reach.Empty(), inner)
-	} else {
+	case body.field != nil:
+		c.emitMultiline(s, sv, body, a, view, inner)
+	default:
 		c.emit(s, sv, body, inner)
 	}
 	s.commands = append(s.commands, command{op: opUnclip})
 	s.commands = append(s.commands, c.barCommands(sv, &h)...)
+	if body.field != nil {
+		s.commands = append(s.commands, sv.focusCommands(&s.items[body.item], r)...)
+	}
 }
 
 // barCommands draws the thumbs of an area's bars.
