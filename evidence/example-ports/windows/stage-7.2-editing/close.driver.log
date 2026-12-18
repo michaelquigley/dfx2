@@ -1,0 +1,3 @@
+driver 22:05:49.851 started pid 8508: C:/Cygwin64/tmp/dfx2-workspace.exe
+driver 22:05:51.376 window 0x1620360 "Workspace" dpi 96 client 800x600 foreground=true
+driver 22:05:52.222 ok   closing the window exits cleanly -- exit 0; stderr []

@@ -1,0 +1,13 @@
+driver 21:58:14.504 started pid 9028: C:/Cygwin64/tmp/dfx2-actions.exe -region-only (trace=false)
+driver 21:58:16.033 window 0x1780052 "Actions" dpi 96 foreground=true
+driver 21:58:16.033 step hide A with Alt+H
+driver 21:58:16.079 ok   two region panels found
+driver 21:58:16.510 ok   Alt+H in A hides A
+driver 21:58:17.200 step hold Alt+H in B through a repeat, then release
+driver 21:58:18.648 ok   held Alt+H hides B exactly once
+driver 21:58:18.667 ok   no panel remains
+driver 21:58:18.667 step fresh Alt+H with no registry
+driver 21:58:19.339 ok   a fresh Alt+H prints nothing
+driver 21:58:19.670 step Alt+F4
+driver 21:58:19.743 ok   exit code 0
+driver 21:58:19.743 ok   stderr empty apart from trace lines

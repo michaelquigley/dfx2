@@ -1,0 +1,110 @@
+{
+ "case": "fields",
+ "checks": [
+  {
+   "check": "Tab and typing without a registry",
+   "ok": true,
+   "detail": "stdout [first \"o\" | first \"on\" | first \"one\"], want it to end with first \"one\""
+  },
+  {
+   "check": "Tab then a burst goes to the second field, whole",
+   "ok": true,
+   "detail": "second \"g\" | second \"go\" | second \"go \" | second \"go n\" | second \"go no\" | second \"go now\""
+  },
+  {
+   "check": "Ctrl+A and a letter replace it",
+   "ok": true,
+   "detail": "stdout [second \"x\"], want [second \"x\"]"
+  },
+  {
+   "check": "Ctrl+Z restores it",
+   "ok": true,
+   "detail": "stdout [second \"go now\"], want [second \"go now\"]"
+  },
+  {
+   "check": "selected again, so Ctrl+C copies it all",
+   "ok": true,
+   "detail": "\"go now\""
+  },
+  {
+   "check": "a paste lands before the key that waited for it",
+   "ok": true,
+   "detail": "stdout [second \"go now \" | second \"go now café 日本  end\" | second \"go now café 日本  endq\"], want it to end with second \"go now café 日本  endq\""
+  },
+  {
+   "check": "undo takes the paste back whole",
+   "ok": true,
+   "detail": "stdout [second \"go now café 日本  end\" | second \"go now \"], want it to end with second \"go now \""
+  },
+  {
+   "check": "cut empties the field",
+   "ok": true,
+   "detail": "stdout [second \"\"], want [second \"\"]"
+  },
+  {
+   "check": "and fills the clipboard",
+   "ok": true,
+   "detail": "\"go now \""
+  },
+  {
+   "check": "a dead key composes",
+   "ok": true,
+   "detail": "stdout [second \"é\"], want [second \"é\"]"
+  },
+  {
+   "check": "a dead key does not follow a click",
+   "ok": true,
+   "detail": "stdout [first \"onee\"], want [first \"onee\"]"
+  },
+  {
+   "check": "AltGr types a symbol",
+   "ok": true,
+   "detail": "first \"onee@\""
+  },
+  {
+   "check": "a held letter repeats",
+   "ok": true,
+   "detail": "second \"éb\" | second \"ébb\" | second \"ébbb\" | second \"ébbbb\" | second \"ébbbbb\" | second \"ébbbbbb\" | second \"ébbbbbbb\" | second \"ébbbbbbbb\" | second \"ébbbbbbbbb\" | second \"ébbbbbbbbbb\" | second \"ébbbbbbbbbbb\" | second \"ébbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" | second \"ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\""
+  },
+  {
+   "check": "a focused caret is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "closing the window exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "400x200",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-fields.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-17T22:03:14-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "typing without a registry",
+   "at": "22:03:16.072"
+  },
+  {
+   "name": "the clipboard",
+   "at": "22:03:18.815"
+  },
+  {
+   "name": "keyboard layouts",
+   "at": "22:03:21.451"
+  },
+  {
+   "name": "repeat and idle",
+   "at": "22:03:25.220"
+  }
+ ],
+ "untested": null,
+ "window": "0x322703ea \"Fields\""
+}

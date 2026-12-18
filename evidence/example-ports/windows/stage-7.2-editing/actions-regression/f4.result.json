@@ -1,0 +1,31 @@
+{
+ "case": "f4",
+ "checks": [
+  {
+   "check": "exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty apart from trace lines",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-actions.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; layouts loaded with LoadKeyboardLayout for the session",
+ "started_at": "2026-12-17T21:58:19-05:00",
+ "stderr_other": null,
+ "steps": [
+  {
+   "name": "Alt+F4 on a window with actions",
+   "at": "21:58:21.345"
+  }
+ ],
+ "trace": false,
+ "untested": null,
+ "window": "0x1ea0358 \"Actions\""
+}

@@ -1,0 +1,5 @@
+driver 21:58:19.831 started pid 4936: C:/Cygwin64/tmp/dfx2-actions.exe  (trace=false)
+driver 21:58:21.345 window 0x1ea0358 "Actions" dpi 96 foreground=true
+driver 21:58:21.345 step Alt+F4 on a window with actions
+driver 21:58:21.417 ok   exit code 0
+driver 21:58:21.417 ok   stderr empty apart from trace lines

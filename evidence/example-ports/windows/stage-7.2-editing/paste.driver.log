@@ -1,0 +1,18 @@
+driver 22:05:23.340 started pid 8876: C:/Cygwin64/tmp/dfx2-workspace.exe
+driver 22:05:24.876 window 0x322a03ea "Workspace" dpi 96 client 800x600 foreground=true
+driver 22:05:25.377 step a paste that waits for a slow owner
+driver 22:05:27.013 ok   the letter behind the paste waits, and nothing new is drawn -- the client area a second into the wait, compared with before Ctrl+V
+driver 22:05:28.514 ok   the window is idle while it waits -- 0.0 ms of CPU over 1.5 s of the wait
+driver 22:05:28.567 ok   the owner was asked meanwhile -- owning | rendering
+driver 22:05:30.914 ok   and answers in its own time -- owning | rendering | rendered true
+driver 22:05:32.759 ok   the paste lands when the owner answers, and the letter follows it -- "slow one\r\nz", want "slow one\r\nz"
+driver 22:05:32.761 step Escape during the wait
+driver 22:05:34.129 ok   Escape cancels the paste at once, and the shortcut after it switches views -- stdout [switched from 'editor' to 'viewer'], want [switched from 'editor' to 'viewer']
+driver 22:05:34.131 ok   the owner is still being asked -- owning | rendering
+driver 22:05:39.044 ok   and answers late -- owning | rendering | rendered true
+driver 22:05:40.279 ok   back to Editor -- stdout [switched from 'viewer' to 'editor'], want [switched from 'viewer' to 'editor']
+driver 22:05:41.184 ok   the late answer changed nothing -- "slow one\r\nz", want "slow one\r\nz"
+driver 22:05:41.185 step closing the window during the wait
+driver 22:05:42.045 ok   the owner is being asked -- owning | rendering
+driver 22:05:42.069 ok   closing the window does not wait for the clipboard -- exit 0 after 23ms; stderr []
+driver 22:05:49.469 ok   the owner answers after the window is gone -- owning | rendering | rendered false

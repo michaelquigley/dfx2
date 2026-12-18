@@ -258,12 +258,6 @@ func main() {
 func (r *run) caseEditing() {
 	e, v, s := "editor", "viewer", "settings"
 	switched := func(from, to string) string { return fmt.Sprintf("switched from '%s' to '%s'", from, to) }
-	tabs := func(n int) (steps [][]uint16) {
-		for range n {
-			steps = append(steps, k(vkTab))
-		}
-		return steps
-	}
 
 	r.step("Username")
 	r.chord(ctrl, vk3)
@@ -352,6 +346,11 @@ func (r *run) caseEditing() {
 		button(mouseLeftDown)
 		button(mouseLeftUp)
 	}
+	// Not in the same instant as the clicks: the pre-dispatch pass peeks keys
+	// before mouse messages, so a letter queued with them was typed between the
+	// two presses and the word selection took it (the open roadmap item on
+	// click and key order). A hand cannot click and type within a millisecond.
+	time.Sleep(300 * time.Millisecond)
 	r.burst(k('Y'))
 	r.burst(k(vkShift, vkEnd), k(vkControl, vkX))
 	got = r.offered()

@@ -1,0 +1,125 @@
+{
+ "case": "paste",
+ "checks": [
+  {
+   "check": "the letter behind the paste waits, and nothing new is drawn",
+   "ok": true,
+   "detail": "the client area a second into the wait, compared with before Ctrl+V"
+  },
+  {
+   "check": "the window is idle while it waits",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 1.5 s of the wait"
+  },
+  {
+   "check": "the owner was asked meanwhile",
+   "ok": true,
+   "detail": "owning | rendering"
+  },
+  {
+   "check": "and answers in its own time",
+   "ok": true,
+   "detail": "owning | rendering | rendered true"
+  },
+  {
+   "check": "the paste lands when the owner answers, and the letter follows it",
+   "ok": true,
+   "detail": "\"slow one\\r\\nz\", want \"slow one\\r\\nz\""
+  },
+  {
+   "check": "Escape cancels the paste at once, and the shortcut after it switches views",
+   "ok": true,
+   "detail": "stdout [switched from 'editor' to 'viewer'], want [switched from 'editor' to 'viewer']"
+  },
+  {
+   "check": "the owner is still being asked",
+   "ok": true,
+   "detail": "owning | rendering"
+  },
+  {
+   "check": "and answers late",
+   "ok": true,
+   "detail": "owning | rendering | rendered true"
+  },
+  {
+   "check": "back to Editor",
+   "ok": true,
+   "detail": "stdout [switched from 'viewer' to 'editor'], want [switched from 'viewer' to 'editor']"
+  },
+  {
+   "check": "the late answer changed nothing",
+   "ok": true,
+   "detail": "\"slow one\\r\\nz\", want \"slow one\\r\\nz\""
+  },
+  {
+   "check": "the owner is being asked",
+   "ok": true,
+   "detail": "owning | rendering"
+  },
+  {
+   "check": "closing the window does not wait for the clipboard",
+   "ok": true,
+   "detail": "exit 0 after 23ms; stderr []"
+  },
+  {
+   "check": "the owner answers after the window is gone",
+   "ok": true,
+   "detail": "owning | rendering | rendered false"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "owners": [
+  {
+   "lines": [
+    "owning",
+    "rendering",
+    "rendered true",
+    "lost"
+   ],
+   "owner": "a"
+  },
+  {
+   "lines": [
+    "owning",
+    "rendering",
+    "rendered true",
+    "lost"
+   ],
+   "owner": "b"
+  },
+  {
+   "lines": [
+    "owning",
+    "rendering",
+    "rendered false",
+    "lost"
+   ],
+   "owner": "c"
+  }
+ ],
+ "started_at": "2026-12-17T22:05:23-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "a paste that waits for a slow owner",
+   "at": "22:05:25.377"
+  },
+  {
+   "name": "Escape during the wait",
+   "at": "22:05:32.761"
+  },
+  {
+   "name": "closing the window during the wait",
+   "at": "22:05:41.185"
+  }
+ ],
+ "untested": null,
+ "window": "0x322a03ea \"Workspace\""
+}

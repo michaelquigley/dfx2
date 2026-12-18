@@ -1,0 +1,21 @@
+driver 22:03:14.042 started pid 9728: C:/Cygwin64/tmp/dfx2-fields.exe
+driver 22:03:15.571 window 0x322703ea "Fields" dpi 96 client 400x200 foreground=true
+driver 22:03:16.072 step typing without a registry
+driver 22:03:16.775 ok   Tab and typing without a registry -- stdout [first "o" | first "on" | first "one"], want it to end with first "one"
+driver 22:03:17.277 ok   Tab then a burst goes to the second field, whole -- second "g" | second "go" | second "go " | second "go n" | second "go no" | second "go now"
+driver 22:03:17.780 ok   Ctrl+A and a letter replace it -- stdout [second "x"], want [second "x"]
+driver 22:03:18.285 ok   Ctrl+Z restores it -- stdout [second "go now"], want [second "go now"]
+driver 22:03:18.815 ok   selected again, so Ctrl+C copies it all -- "go now"
+driver 22:03:18.815 step the clipboard
+driver 22:03:19.819 ok   a paste lands before the key that waited for it -- stdout [second "go now " | second "go now café 日本  end" | second "go now café 日本  endq"], want it to end with second "go now café 日本  endq"
+driver 22:03:20.547 ok   undo takes the paste back whole -- stdout [second "go now café 日本  end" | second "go now "], want it to end with second "go now "
+driver 22:03:21.050 ok   cut empties the field -- stdout [second ""], want [second ""]
+driver 22:03:21.450 ok   and fills the clipboard -- "go now "
+driver 22:03:21.451 step keyboard layouts
+driver 22:03:22.555 ok   a dead key composes -- stdout [second "é"], want [second "é"]
+driver 22:03:23.515 ok   a dead key does not follow a click -- stdout [first "onee"], want [first "onee"]
+driver 22:03:24.719 ok   AltGr types a symbol -- first "onee@"
+driver 22:03:25.220 step repeat and idle
+driver 22:03:27.544 ok   a held letter repeats -- second "éb" | second "ébb" | second "ébbb" | second "ébbbb" | second "ébbbbb" | second "ébbbbbb" | second "ébbbbbbb" | second "ébbbbbbbb" | second "ébbbbbbbbb" | second "ébbbbbbbbbb" | second "ébbbbbbbbbbb" | second "ébbbbbbbbbbbb" | second "ébbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" | second "ébbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+driver 22:03:31.546 ok   a focused caret is idle -- 0.0 ms of CPU over 3 s
+driver 22:03:31.567 ok   closing the window exits cleanly -- exit 0; stderr []

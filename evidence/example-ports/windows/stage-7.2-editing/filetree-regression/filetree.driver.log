@@ -1,0 +1,74 @@
+driver 21:59:43.014 ok   a missing directory exits 1 with its error -- exit 1 (exit status 1); stderr "open C:\\Repos\\q\\products\\dfx2\\evidence\\example-ports\\windows\\stage-7.2-editing\\filetree-regression\\nowhere: The system cannot find the file specified."; stdout ""
+driver 21:59:43.064 UNTESTED links to a folder, a loop and a missing file -- symbolic links could not be created: [symlink C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\loop: A required privilege is not held by the client. symlink C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\e-wide C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\linked: A required privilege is not held by the client. symlink C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\nowhere.go C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\broken.go: A required privilege is not held by the client.]
+driver 21:59:43.129 fixture at C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files: links=false junctions=true unreadable=true rows [a-deep b-empty c-other d-closed e-wide z-long gone.md keep.md main.go]
+driver 21:59:43.134 started pid 5288: C:/Cygwin64/tmp/dfx2-filetree.exe C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files
+driver 21:59:44.669 window 0xffffffff83e90378 "File tree" dpi 96 client 800x600 foreground=true
+driver 21:59:44.669 step start
+driver 21:59:45.202 ok   nothing is selected and everything fits -- row none thumb none opened []
+driver 21:59:46.063 ok   a row is 22 pixels high -- row 56..78 active=true thumb none opened []
+driver 21:59:46.562 step every kind of press
+driver 21:59:50.623 ok   the rows are the filtered folder in order -- stdout [selected a-deep | selected b-empty | selected c-other | selected d-closed | selected e-wide | selected z-long | selected gone.md | selected keep.md | selected main.go], want [selected a-deep | selected b-empty | selected c-other | selected d-closed | selected e-wide | selected z-long | selected gone.md | selected keep.md | selected main.go]
+driver 21:59:51.657 ok   pressing the selected row again says nothing -- stdout [], want []
+driver 21:59:51.720 ok   the highlight is on it -- row 8
+driver 21:59:52.466 ok   blank space does nothing -- stdout [], want []
+driver 21:59:53.216 ok   an arrow opens its folder without selecting -- stdout [], want []
+driver 21:59:53.312 ok   the rows below made room -- row 9
+driver 21:59:54.061 ok   its first child follows it -- stdout [selected a-deep\one], want [selected a-deep\one]
+driver 21:59:54.810 ok   the arrow closes it over the selection -- stdout [], want []
+driver 21:59:54.858 ok   the highlight is gone and the tree keeps a focus ring -- row none thumb none opened []
+driver 21:59:55.737 ok   a double-click on an arrow toggles twice -- stdout [], want []
+driver 21:59:55.750 ok   so it is still closed -- 
+driver 21:59:56.601 ok   a double-click on a file selects and activates it -- stdout [selected keep.md | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)], want [selected keep.md | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)]
+driver 21:59:57.482 ok   beside an empty folder's name it opens it -- stdout [selected b-empty | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\b-empty (folder)], want [selected b-empty | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\b-empty (folder)]
+driver 21:59:58.332 ok   and a full one -- stdout [selected a-deep | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)], want [selected a-deep | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)]
+driver 21:59:59.083 ok   which is now open -- stdout [selected a-deep\one], want [selected a-deep\one]
+driver 21:59:59.951 ok   double-clicking it again closes it -- stdout [selected a-deep | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)], want [selected a-deep | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)]
+driver 22:00:00.701 ok   which the next row shows -- stdout [selected b-empty], want [selected b-empty]
+driver 22:00:01.817 ok   Shift and Control change no press -- stdout [selected keep.md | selected main.go], want [selected keep.md | selected main.go]
+driver 22:00:02.559 ok   the right button does nothing -- stdout [], want []
+driver 22:00:02.559 step keys
+driver 22:00:03.331 ok   Home, Down and Up -- stdout [selected a-deep | selected b-empty | selected c-other | selected b-empty], want [selected a-deep | selected b-empty | selected c-other | selected b-empty]
+driver 22:00:04.014 ok   Up stops at the top, and Right opens -- stdout [selected a-deep], want [selected a-deep]
+driver 22:00:04.876 ok   Right walks in -- stdout [selected a-deep\one | selected a-deep\one\two | selected a-deep\one\two\three], want [selected a-deep\one | selected a-deep\one\two | selected a-deep\one\two\three]
+driver 22:00:05.648 ok   Left walks out, closing each -- stdout [selected a-deep\one\two | selected a-deep\one], want [selected a-deep\one\two | selected a-deep\one]
+driver 22:00:06.328 ok   and reaches the top -- stdout [selected a-deep], want [selected a-deep]
+driver 22:00:06.919 ok   both Enter keys activate -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder) | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder) | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)]
+driver 22:00:08.894 ok   a held Enter activates once -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)]
+driver 22:00:09.749 ok   modified keys and Space are not the tree's -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder)]
+driver 22:00:09.749 step a long folder
+driver 22:00:11.142 ok   a vertical bar shows, and Page Down moves one page less a row -- rows 21, view 528; row 144..166 active=true thumb 56..184 opened [{80 110}]; stdout [selected e-wide\file-20.go]
+driver 22:00:11.641 ok   Page Up moves back -- stdout [selected e-wide], want [selected e-wide]
+driver 22:00:12.141 ok   End selects the last row -- stdout [selected main.go], want [selected main.go]
+driver 22:00:12.174 ok   and shows it in full -- row 534..556 active=true thumb 428..556 opened [{80 110}]
+driver 22:00:14.407 ok   the wheel scrolls back to the start, leaving the selection -- row none thumb 56..184 opened [{80 110}]; start row 144..166 active=true thumb 56..184 opened [{80 110}]
+driver 22:00:14.808 ok   without a word -- stdout [], want []
+driver 22:00:16.776 ok   Enter held for a row scrolled away only brings it back -- stdout [], want []
+driver 22:00:16.814 ok   so it shows again -- row 534..556 active=true thumb 428..556 opened [{80 110}]
+driver 22:00:17.314 ok   the next Enter activates it -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\main.go (file)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\main.go (file)]
+driver 22:00:19.984 ok   Up from out of view moves at once -- stdout [selected keep.md], want [selected keep.md]
+driver 22:00:20.001 ok   and shows the row -- row 534..556 active=true thumb 422..550 opened [{80 110} {116 146}]
+driver 22:00:20.001 step sideways: the highlight still shows when the label does not
+driver 22:00:20.591 ok   up to the last folder -- stdout [selected gone.md | selected z-long], want [selected gone.md | selected z-long]
+driver 22:00:21.181 ok   into a long name -- stdout [selected z-long\a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md], want [selected z-long\a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name a very long file name .md]
+driver 22:00:21.683 ok   and out -- stdout [selected z-long], want [selected z-long]
+driver 22:00:23.046 ok   Shift+wheel moves the labels away, leaving the highlight -- row 483..505 active=true thumb 412..532 opened [{80 110} {116 146}]
+driver 22:00:25.016 ok   Enter held only brings the label back -- stdout [], want []
+driver 22:00:25.551 ok   the next one closes the folder -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\z-long (folder)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\z-long (folder)]
+driver 22:00:25.551 step Opened entries, for files in closed folders
+driver 22:00:26.870 ok   a nested file opens by keys -- selected a-deep | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep (folder) | selected a-deep\one | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one (folder) | selected a-deep\one\two | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one\two (folder) | selected a-deep\one\two\three | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one\two\three (folder) | selected a-deep\one\two\three\leaf.go | activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one\two\three\leaf.go (file)
+driver 22:00:28.519 ok   Opened lists the three files -- entries [{80 110} {116 146} {152 182}]
+driver 22:00:29.279 ok   pressing an entry is not the tree's selection callback -- stdout [], want []
+driver 22:00:29.342 ok   it opens the file's folders and shows its row, gray -- row 4; row 144..166 active=false thumb 56..178 opened [{80 110} {116 146} {152 182}]
+driver 22:00:30.196 ok   that row is the file -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one\two\three\leaf.go (file)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\a-deep\one\two\three\leaf.go (file)]
+driver 22:00:30.938 ok   two quick presses end on the second, in view -- row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]
+driver 22:00:31.343 ok   Shift+Tab returns to the tree -- row 512..534 active=true thumb 434..556 opened [{80 110} {116 146} {152 182}]
+driver 22:00:31.844 ok   whose selection that entry set -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)]
+driver 22:00:31.968 ok   and Tab turns the row gray -- row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]
+driver 22:00:31.968 step Reload after adding, renaming and removing files
+driver 22:00:33.388 ok   Reload reads the folder once -- stdout [reloaded], want [reloaded]
+driver 22:00:33.426 ok   the selected row moves by the one row added above it, and the list is one longer -- before row 512..534 active=false thumb 434..556 opened [{80 110} {116 146} {152 182}]; after row 534..556 active=false thumb 430..551 opened [{80 110} {116 146} {152 182}]
+driver 22:00:34.016 ok   the selection survived -- stdout [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)], want [activated C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\keep.md (file)]
+driver 22:00:34.509 ok   the renamed file is last -- stdout [selected renamed.go], want [selected renamed.go]
+driver 22:00:35.287 ok   the others follow the folder -- stdout [selected keep.md | selected k.md | selected jot.md | selected z-long], want [selected keep.md | selected k.md | selected jot.md | selected z-long]
+driver 22:00:39.971 ok   a settled window is idle -- 0.0 ms of CPU over 3 s
+driver 22:00:40.001 ok   closing the window: exit 0 and stderr naming only the denied folder, once per read -- exit 0; stderr [2026/12/17 21:59:43 open C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\d-closed: Access is denied. | 2026/12/17 22:00:32 open C:\Repos\q\products\dfx2\evidence\example-ports\windows\stage-7.2-editing\filetree-regression\files\d-closed: Access is denied.]

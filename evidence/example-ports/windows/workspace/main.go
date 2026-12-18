@@ -14,8 +14,9 @@
 //
 // Cases: "workspace" (the audition, ending with Ctrl+Q), "editing" (stage 7.2,
 // text in Settings and Editor), "fields" (stage 7.2, with -exe naming a build
-// of ../../fields) and "close" (WM_CLOSE on a fresh window). The text cases
-// replace the clipboard's contents.
+// of ../../fields), "paste" (stage 7.2, a clipboard owner that answers late,
+// which is this program run again with -owner) and "close" (WM_CLOSE on a
+// fresh window). The text cases replace the clipboard's contents.
 package main
 
 import (
@@ -1100,8 +1101,14 @@ func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same name)")
 	name := flag.String("name", "", "file prefix in the output directory (default: the case)")
-	which := flag.String("case", "workspace", "workspace, editing, fields or close")
+	which := flag.String("case", "workspace", "workspace, editing, fields, paste or close")
+	ownerDelay := flag.Duration("owner", 0, "instead, be a clipboard owner that supplies -text this long after it is asked (the paste case's helper)")
+	ownerText := flag.String("text", "", "the owner's text; \\n is a line break")
 	flag.Parse()
+	if *ownerDelay > 0 {
+		runOwner(*ownerDelay, *ownerText)
+		return
+	}
 	if *exe == "" || *out == "" {
 		fail(fmt.Errorf("-exe and -out are required"))
 	}
@@ -1132,6 +1139,8 @@ func main() {
 		r.caseEditing()
 	case "fields":
 		r.caseFields()
+	case "paste":
+		r.casePaste()
 	case "workspace":
 		r.caseWorkspace()
 	case "close":

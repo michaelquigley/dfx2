@@ -1,0 +1,66 @@
+{
+ "case": "region-only",
+ "checks": [
+  {
+   "check": "two region panels found",
+   "ok": true,
+   "detail": "[(16,61)-(374,271) (386,61)-(744,271)]"
+  },
+  {
+   "check": "Alt+H in A hides A",
+   "ok": true
+  },
+  {
+   "check": "held Alt+H hides B exactly once",
+   "ok": true,
+   "detail": "1: Region B: hidden"
+  },
+  {
+   "check": "no panel remains",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "a fresh Alt+H prints nothing",
+   "ok": true
+  },
+  {
+   "check": "exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty apart from trace lines",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-actions.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session; layouts loaded with LoadKeyboardLayout for the session",
+ "started_at": "2026-12-17T21:58:14-05:00",
+ "stderr_other": null,
+ "steps": [
+  {
+   "name": "hide A with Alt+H",
+   "at": "21:58:16.033"
+  },
+  {
+   "name": "hold Alt+H in B through a repeat, then release",
+   "at": "21:58:17.200"
+  },
+  {
+   "name": "fresh Alt+H with no registry",
+   "at": "21:58:18.667"
+  },
+  {
+   "name": "Alt+F4",
+   "at": "21:58:19.670"
+  }
+ ],
+ "trace": false,
+ "untested": null,
+ "window": "0x1780052 \"Actions\""
+}

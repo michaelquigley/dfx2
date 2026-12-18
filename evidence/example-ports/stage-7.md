@@ -163,7 +163,7 @@ See the [hands-on report](#hands-on) for Michael's observations.
 
 ## Stage 7.2: text entry and editing
 
-Built on 2026-12-17 from `db894ea` following the [work order](../../docs/future/example-ports-editing-work-order.md): [text fields](../../docs/current/ui.md#text-fields), native text input and the clipboard on both backends, and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s editable Settings and Editor. **Not accepted.** Portable and modeled tests and the native Linux runs pass. Michael tried the [workspace example](../../examples/dfx2_example_workspace/README.md#hands-on) on Linux on 2026-12-17 and reported that everything he tried worked well. Native Windows validation and his Windows hands-on pass remain open.
+Built on 2026-12-17 from `db894ea` following the [work order](../../docs/future/example-ports-editing-work-order.md): [text fields](../../docs/current/ui.md#text-fields), native text input and the clipboard on both backends, and the [workspace example](../../examples/dfx2_example_workspace/README.md)'s editable Settings and Editor. Michael tried the [workspace example](../../examples/dfx2_example_workspace/README.md#hands-on) on Linux on 2026-12-17 and reported that everything he tried worked well. The native [Windows results](#windows-results-72) on the committed candidate match the model and Linux, with a slow clipboard owner added, and his [Windows hands-on pass](#hands-on-72) on 2026-12-18 found nothing wrong, with dead keys, AltGr and display scaling untried by hand. **Michael accepted stage 7.2 on 2026-12-18** with the recorded [limits](#known-limits-72) and [review dispositions](#review-status-72). Custom drawing, sliders and menus remain open in stage 7.
 
 Host: as for stage 7.1 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell, with IBus as its input method. The runs used the uncommitted working tree on `db894ea`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -220,7 +220,7 @@ Other failures were the drivers' own and stayed in `/tmp`.
 
 The [current documentation](../../docs/current/ui.md#text-fields) lists them. The ones to expect in use are a dead key or composition begun in the same instant as Tab, `fmt.Println` selecting as one word, and caret movement in the text's own order where directions mix. Under X11, IBus's GTK module prints [a one-line warning](linux/stage-7.2/fields-x11/fields.stderr) about surrounding text. The stage 7.1 limits stand.
 
-**Outside the scripted Linux runs:** Windows; an input method with a candidate list, such as Japanese or Chinese; layouts without Latin letters, where Ctrl with a letter does nothing on GTK; a real X11 session; scales other than 1; a physical keyboard and mouse; a clipboard owner that delays its answer, which only tests with the fake backend cover.
+**Outside the scripted runs on either host:** an input method with a candidate list, such as Japanese or Chinese (on Windows the host's own could not be switched on by injected input, [below](#windows-results-72)); layouts without Latin letters, where Ctrl with a letter does nothing on GTK; a real X11 session; scales other than 1; a physical keyboard and mouse; a clipboard owner that delays its answer on Linux, which the fake backend's tests and the Windows paste run cover.
 
 ### Review status, 7.2
 
@@ -240,3 +240,63 @@ Terminus `ea5c20892c4a` (project rubric, 11 qualities, all 121 starting-point fi
 5. Rerun the actions, dash and file tree drivers.
 6. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on). Use 125% or 175% scaling if the host offers it, where the caret and the input method's window should agree.
 7. Return the results here with the revision, hashes and host details, and say what was not covered.
+
+### Windows results, 7.2
+
+Run on the Windows host on 2026-12-17 at **`4ce00fdc74ae667292344b71b929fbc2f16c4e1c`** (the committed candidate), clean tree before the runs, `CGO_ENABLED=0` throughout, no production code changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#14` `Active`, one display at 3840×1600 and 96 DPI, `en-US` the only language, the system double-click at 500 ms. Input is **synthetic `SendInput` in the interactive session** from the stage 7.1 driver extended for text, [`windows/workspace/`](windows/workspace/) (`editing.go` for the fields and editing cases, `clipboard.go` for a slow clipboard owner), following [`linux/fields_drive.py`](linux/fields_drive.py) and the editing run of [`linux/workspace_drive.py`](linux/workspace_drive.py) with the same check names; no physical mouse or keyboard. A burst is one `SendInput` call, so nothing comes between its keys; the driver is the other application for the clipboard. Text is compared exactly, through the fields window's stdout or the clipboard. Evidence: [`windows/stage-7.2-editing/`](windows/stage-7.2-editing/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** From the clean tree, stamped `vcs.modified=false`: `dfx2_example_workspace` `5ee7402a…`, the fields window `f272180b…`, and the regression examples `dfx2_example_actions` `8a86f302…`, `dfx2_example_dash` `c8952fa8…` and `dfx2_example_filetree` `1d3b455f…` with their unchanged Windows drivers. The workspace driver (`8beddc03…`) reads modified, since its sources changed here.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 20 packages, `go vet ./...` and `gofmt -l` are clean, before the driver work.
+
+| Run | Checks | Notes |
+| --- | --- | --- |
+| Two fields (`fields.result.json`) | **15 of 15** | the Linux run's 19 less GTK's own Ctrl+Shift+U composition, which Windows has no equivalent of |
+| Workspace (`workspace.result.json`) | **62 of 62** | stage 7.1's checks with Show statistics, which starts on |
+| Editing (`editing.result.json`) | **18 of 18** | Settings and Editor |
+| Paste from a slow owner (`paste.result.json`) | **13 of 13** | Windows only, new here |
+| Close (`close.result.json`) | **1 of 1** | |
+
+**The two fields.** Tab and `go now` in one burst reached the second field whole with the first unchanged; Ctrl+A and a letter replaced it and Ctrl+Z brought `go now` back selected, so Ctrl+C copied it all; a paste of `café 日本`, a CRLF and a tab landed before the `q` that waited for it, as `go now café 日本  endq`, with the line break and the tab as spaces; two Ctrl+Z took the paste back whole; a cut emptied the field and filled the clipboard. With the United States-International layout, `'` then `e` composed `é`, and a pending dead key did not follow a click into the first field (`onee`); with the German layout AltGr+Q typed `@`. A held letter repeated (31 in 1.2 s at the driver's rate), a focused caret was idle at 0.0 ms of CPU over 3 s, and `WM_CLOSE` exited 0. One observation: each key of an injected burst reached the application as its own draft, one stdout line per letter, since the pump dispatches a key and its character and a turn follows; the word still arrived whole and in order.
+
+**Editing.** Five Tabs reached Username holding `user`; `z`, `o`, Ctrl+2, Ctrl+R, Ctrl+Q and `e` in one burst switched nothing and left `zoe`; a pasted `Noëlle`, CRLF, `日本`, then `x`, Enter and Ctrl+2 in one burst gave the submitted name `Noëlle 日本x` ([shot](windows/stage-7.2-editing/editing-02-submitted.png)) and the switch after it; Reset, Tab and Ctrl+Z left `user` with nothing to undo; Escape then Ctrl+1 switched. In Editor the sample copied with CRLF; a CRLF sample with a tab and a final newline replaced it; Ctrl+Home, Ctrl+Right, Ctrl+Shift+Right and `tea ` edited one word; Escape, Ctrl+2, Ctrl+1 and Ctrl+R changed no byte, tab and final newline included; 80 pasted lines, six notches down and a letter brought the caret back into view; Ctrl+Z, Ctrl+End and `q` landed after the last newline; a drag past the bottom edge, held 5 s, selected to the end (80 lines and the `q` copied), and the selection was idle at 0.0 ms over 3 s; a double-click selected a word and `y` replaced it; Escape then Ctrl+Q exited 0.
+
+![A pasted sample with a tab and a long line, on Windows](windows/stage-7.2-editing/editing-04-pasted.png)
+
+**Paste from a slow owner,** Windows only. The driver run again as a clipboard owner (`-owner`) offers delayed-rendered Unicode text and sleeps in `WM_RENDERFORMAT`, so the example's clipboard thread waits in `GetClipboardData` as it would on a slow application.
+
+| Check | Result |
+| --- | --- |
+| Ctrl+V then `z`, the owner answering after 5 s | a second in, the client area was unchanged from before Ctrl+V ([shot](windows/stage-7.2-editing/paste-02-waiting.png)); 0.0 ms of CPU over 1.5 s of the wait; the owner had been asked and had not answered; when it did, the text became `slow one`, a newline and `z`: the paste, then the letter |
+| Escape during a 6 s wait, then Ctrl+2 | Escape canceled the paste at once and Ctrl+2 switched to Viewer before the answer; the late answer changed nothing, Editor still holding the text above |
+| `WM_CLOSE` during an 8 s wait | exit 0 after 23 ms with nothing on stderr; the owner answered 8 s later to no one and lost the clipboard to the driver |
+
+All three owners exited on losing the clipboard (`paste.owner-*.stdout`).
+
+**Regressions,** on clean builds, Windows drivers unchanged:
+- **Actions** ([`actions-regression/`](windows/stage-7.2-editing/actions-regression/)): `main` 37 of 37, `region-only` 7 of 7, `f4` 2 of 2.
+- **Dash** ([`dash-regression/`](windows/stage-7.2-editing/dash-regression/)): `main` 85 of 85, `close` 2 of 2.
+- **File tree** ([`filetree-regression/`](windows/stage-7.2-editing/filetree-regression/)): 63 of 63, symbolic links untested on this host as before; the generated fixture was removed afterwards.
+
+**Driver notes, not product findings.** One trial run under the scratchpad, not kept as evidence, failed the double-click check with `liyne 0`: the `y` had been sent in the same instant as the two clicks, and the pre-dispatch pass peeks the keyboard range before the mouse range, so the letter was typed between the two presses and the double-click then selected `liyne`. That is the open [roadmap item on click and key order](../../docs/future/roadmap/preserve-win32-click-and-key-order-in-the-pre-dispatch-pass.md), seen natively: a probe reproduced it four times of four with no gap and never with 300 ms. The driver now waits 300 ms after the double-click, as its clicks already do; a hand cannot click and type within a millisecond, and the limit stands as recorded. The fields case loads the United States-International and German layouts into the session; they were unloaded afterwards.
+
+**An input method with candidates, attempted.** The host has the Microsoft Japanese IME registered but disabled. A scratch probe, not kept, installed it for the user with `InstallLayoutOrTip`, and the fields window's thread reached its layout both by `WM_INPUTLANGCHANGEREQUEST` and by the system's Win+Space (`GetKeyboardLayout` reported `0x04110411`, and the thread's default IME window reported a Japanese conversion mode). But nothing turned its Japanese mode on: not Alt+`, the Kanji key by virtual key or by scan code, Ctrl+Space, nor `IMC_SETOPENSTATUS`, which read back open for a moment and then closed again; typing stayed plain letters, and Notepad behaved the same under the same injection. This session shows no input indicator in its tray. So composition with a candidate list is **untested** here, in our window and in Notepad alike; the IME was uninstalled and the language list is `en-US` only again, with four Japanese layout handles left in the session's list until sign-out.
+
+**Not covered here.** Composition confirmed with Enter in Username and in Editor, and one canceled with Escape, which this host's input method could not supply (dead keys and AltGr are covered, and GTK's Ctrl+Shift+U has no Windows counterpart). Caret placement and the input method's window at 125%, 150% or 175%: the Remote Desktop session runs at 96 DPI and a display scale change needs a sign-out, as at stage 7.1. Alt+F4 and Alt+Space while editing, which the driver does not send. A physical keyboard and mouse; layouts without Latin letters; another double-click time; a clipboard owner that refuses, which the fake backend covers.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, and the Win32 text paths behaved as modeled: the character posted after a key reaches the field before the next key or Enter, dead keys and AltGr compose through `WM_DEADCHAR` and `WM_CHAR`, and the clipboard read on its own thread leaves the window idle and unchanged, yields to Escape and to closing, and drops its late answer.
+
+### Windows hands-on checklist, 7.2
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `5ee7402a…`) and a physical mouse and keyboard, the [README's hands-on steps 3 to 7 and 9](../../examples/dfx2_example_workspace/README.md#hands-on). What the scripted run cannot establish on this host:
+
+1. **An input method with candidates,** if you have one on a console session (Japanese or Chinese Microsoft IME): in Username, compose, pick a candidate and confirm with Enter. The field should stay open with the name not yet submitted, and the candidate window should sit at the caret. In Editor, confirming must add no line. Cancel one with Escape, and click into the other field in the middle of one: the text should go nowhere. Also start a dead key or composition right after Tab and say whether its start was lost; that is an accepted limit, recorded separately.
+2. **Display scale** at 125%, 150% or 175%, if you can spare a sign-out: click between letters in both fields and check the caret lands where you clicked; the input method's window, if any, should follow the caret.
+3. **System commands while editing:** with the caret in Editor, press Alt+Space (the system menu should open) and then Alt+F4 (the window should close, exit 0). Shortcuts such as Ctrl+Q stay suppressed while editing, by design.
+4. **A real slow clipboard:** copy a large selection from a browser or Excel and paste it into Editor; the window should stay responsive and the paste should land whole.
+
+Report what differed, if anything; no logs are needed.
+
+### Hands-on, 7.2
+
+**Windows, 2026-12-18.** Michael reported that everything he was able to test worked fine. He did not test dead keys, AltGr or display scaling; the scripted run covers dead keys and AltGr through the United States-International and German layouts, and display scaling remains untested on Windows for this stage. He did not list the individual checks he completed.
