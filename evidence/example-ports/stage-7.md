@@ -303,7 +303,7 @@ Report what differed, if anything; no logs are needed.
 
 ## Stage 7.3: horizontal sliders and continuous zoom
 
-Stage 7.3 adds [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) to the [workspace example](../../examples/dfx2_example_workspace/README.md). Viewer's Preset and Zoom share one factor, and Settings' Volume is in percent. The [work order](../../docs/future/example-ports-slider-work-order.md) was implemented on `683eaf1` and committed as `244243e`. The [Windows results](#windows-results-73) in `41b7d65` match the model and Linux. Michael completed [both hands-on passes](#hands-on-73) on 2026-12-18. The [known limits](#known-limits-73) and [review dispositions](#review-status-73) stand.
+Stage 7.3 adds [`Frame.Slider`](../../docs/current/ui.md#controls-and-input) to the [workspace example](../../examples/dfx2_example_workspace/README.md). Viewer's Preset and Zoom share one factor, and Settings' Volume is in percent. The [work order](../../docs/future/example-ports-slider-work-order.md) was implemented on `683eaf1` and committed as `244243e`. The [Windows results](#windows-results-73) in `41b7d65` match the model and Linux. Michael completed [both hands-on passes](#hands-on-73) on 2026-12-18. **Michael accepted stage 7.3 on 2026-12-18** with the [known limits](#known-limits-73) and [review dispositions](#review-status-73).
 
 Host: as for stage 7.1 and 7.2 above, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `683eaf1`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 

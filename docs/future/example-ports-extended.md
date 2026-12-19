@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**Michael approved the five [stage 7.3 decisions](#stage-73-horizontal-sliders-and-continuous-zoom).** The [slider work order](example-ports-slider-work-order.md) passed Mercurius review in round 2. Michael completed the [Linux and Windows hands-on passes](../../evidence/example-ports/stage-7.md#hands-on-73) and reported no issues. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) on 2026-12-18. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**The [stage 7.4 custom drawing work order](example-ports-canvas-work-order.md) passed Mercurius review.** Michael approved the [eight design decisions](#stage-74-custom-drawing). Implementation awaits his go-ahead. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) and [stage 7.3 horizontal sliders and continuous zoom](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) on 2026-12-18 with their recorded limits and review dispositions. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
@@ -15,7 +15,7 @@ Use dfx as the default design reference throughout this pass, as Michael directe
 | 4 | `dfx_example_actions` → `dfx2_example_actions` | Shortcut declarations, focused-view routing, window-wide fallback and ordinary application commands |
 | 5 | `dfx_example_dash` → `dfx2_example_dash` | Resizable edge panels, visibility, layout precedence, panel focus and content clipping |
 | 6 | `dfx_example_filetree` → `dfx2_example_filetree` | Scrollable content, disclosure rows, selection, keyboard navigation and activation |
-| 7 | `dfx_example_workspace` → `dfx2_example_workspace` | Named view switching, preserved application state, selectors, text editing and menus |
+| 7 | `dfx_example_workspace` → `dfx2_example_workspace` | Named view switching, preserved application state, selectors, text editing, sliders, custom drawing and menus |
 | 8 | `dfx_example_nodecanvas` → `dfx2_example_nodecanvas` | Positioned interactive content, node/link selection, dragging, pan/zoom and graph edits |
 
 Actions supply routing needed by later views. Dash establishes panel interaction; filetree establishes scrolling and hierarchical selection. Workspace combines those mechanisms and introduces editing and menus. Nodecanvas comes last because it adds coordinate transforms and competing gestures around embedded controls. Keep the scope of each stage tied to its example.
@@ -1142,7 +1142,7 @@ Run the usual cgo-free tests, vet and builds, with targeted race checks on Linux
 
 ### Stage 7.3: horizontal sliders and continuous zoom
 
-Use one horizontal slider control for Viewer's continuous zoom and Settings' volume. Keep the four existing `SizeDebugger` boxes for this increment so a change in zoom has an immediate visible effect. Keep the workspace selector, view switching, local resets and text editing working.
+Michael accepted [stage 7.3](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) on 2026-12-18. The [completed work order](example-ports-slider-work-order.md) used one horizontal slider control for Viewer's continuous zoom and Settings' volume. Viewer kept the four `SizeDebugger` boxes as placeholders for [custom drawing](#stage-74-custom-drawing).
 
 #### Reference cases
 
@@ -1218,9 +1218,129 @@ In Settings, replace the vertical Volume fader with a horizontal slider in perce
 
 Use focused tests and extend both the [Linux](../../evidence/example-ports/linux/workspace_drive.py) and [Windows](../../evidence/example-ports/windows/workspace/main.go) workspace drivers. Keep the combo and editing checks. Exercise continuous values between presets, synchronization, drag, keyboard and wheel adjustments, and reset. Rerun the fader gallery and mixer controls if their shared input paths change. Review the integrated candidate once with Terminus and audition it on both hosts. See the [stage 7.3 work order](example-ports-slider-work-order.md).
 
+### Stage 7.4: custom drawing
+
+Use the [workspace example](../../examples/dfx2_example_workspace/main.go) to let application code draw the contents of Viewer. Preserve its shared Zoom and Preset value and the view-local reset.
+
+#### Drawing references
+
+- In `../dfx/examples/dfx_example_workspace/main.go` at `92848de`, Viewer draws four filled squares in a child window's draw list, starting at the cursor. Red, green, blue and yellow run left to right. Each side is `50 × zoom` and the gap stays 10. A dummy item advances the cursor for a normal text label below the drawing.
+- In `../baab/studio/performanceLens.go` at `b48e769`, the timeline shares one origin and draw list across the ruler, regions and playhead. Its width comes from the timeline and its height depends on the space available. A drawing can need its allotted size even when the workspace squares do not.
+- In `../dfx/nodeCanvas.go`, drawing works together with hit testing, connection gestures, layering and embedded controls. Leave those interactions for [stage 8](#stage-8-node-canvas).
+
+#### Decision 1: a drawing surface
+
+Approved by Michael on 2026-12-18. A canvas occupies one ordinary [layout](../current/ui.md#layout) item. The application draws shapes in local logical units with the origin at the canvas's top left. The framework positions, scales and clips the drawing. The [renderer](../current/ui.md#rendering) draws the shapes in the order supplied, so a playhead can cross several regions of a timeline.
+
+The canvas is keyless and non-interactive. It has no focus, hit targets, retained application state or independent animation loop. Viewer draws all four squares on one canvas.
+
+#### Decision 2: callback timing and dimensions
+
+Approved by Michael on 2026-12-18. The view registers a drawing callback. After layout, the framework calls it once for each canvas with a nonempty visible area, while building that frame's drawing commands. A fully clipped canvas skips the callback. Measuring the canvas never calls application code, and the view still runs once per frame.
+
+```go
+func (f *Frame) Canvas(layout Layout, draw func(*Canvas))
+func (c *Canvas) Size() (width, height float64)
+```
+
+`Size` reports the full drawing area allocated in this frame, in logical units. Partial clipping leaves its size and local origin unchanged, so scrolling reveals another part of the same drawing. The callback records drawing commands only. The view's `Frame` has expired by then, and the `Canvas` is valid only during the callback.
+
+#### Decision 3: canvas sizing
+
+Approved by Michael on 2026-12-18. Layout establishes the canvas dimensions before drawing. The shapes have no effect on measurement.
+
+- An empty `Layout` fills the remaining space. Use the [scroll area's](../current/ui.md#scroll-areas) default of `Flex: 1` along the parent's main axis when no size, maximum or flex weight is specified there. Fill the offered cross axis unless sized explicitly.
+- Explicit dimensions, flex weights and minimum and maximum sizes follow the existing [layout rules](../current/ui.md#layout). Where an axis has no bound and needs an intrinsic size, use the `SizeDebugger` fallback of 120 logical units wide or 80 high.
+- `Padding` insets the drawing area. Its top left is the local origin, and `c.Size()` reports its inner dimensions. `Gap` is unused.
+- Clip drawing to the inner area and the enclosing layout. For scrollable drawings, place the canvas inside an existing `Scroll` or `ScrollXY` area.
+
+#### Decision 4: drawing primitives
+
+Approved by Michael on 2026-12-18. Start with four operations supported by the existing renderer.
+
+```go
+func (c *Canvas) FillRect(x, y, width, height float64, color Color)
+func (c *Canvas) StrokeRect(x, y, width, height, thickness float64, color Color)
+func (c *Canvas) FillRoundRect(x, y, width, height, radius float64, color Color)
+func (c *Canvas) Line(x1, y1, x2, y2, thickness float64, color Color)
+```
+
+Coordinates, dimensions, stroke thicknesses and corner radii are in logical units. Rectangles start at their top left. `StrokeRect` draws its border inside the rectangle. Pass the coordinates and dimensions directly, as with `Layout`.
+
+Viewer uses filled rectangles. Borders, rounded panels, grid lines and playheads also fit these operations. Leave circles, Bézier curves, arbitrary paths, gradients, images and transforms until an example needs them.
+
+#### Decision 5: colors
+
+Approved by Michael on 2026-12-18. Use Go's `image/color.NRGBA` directly through a public alias. Its four 8-bit channels match the renderer's straight-alpha colors.
+
+```go
+type Color = color.NRGBA
+
+func RGB(r, g, b uint8) Color
+func RGBA(r, g, b, a uint8) Color
+```
+
+`RGB` sets alpha to 255. With `RGBA`, 0 is transparent and 255 is opaque. Supply the same red, green and blue values at any opacity. The canvas leaves its background untouched and blends each drawing operation over the existing content in order.
+
+Viewer's four colors use 204 and 51 for dfx's 0.8 and 0.2 channels. Leave palettes, themes, interpolation and other color spaces for later.
+
+#### Decision 6: text
+
+Approved by Michael on 2026-12-18. Pair text measurement and drawing as dfx does for node labels. Both methods use the existing UI font, shaping engine and text cache.
+
+```go
+func (c *Canvas) Text(x, y float64, text string, color Color)
+func (c *Canvas) TextSize(text string) (width, height float64)
+```
+
+`Text` positions the top left of the line box at `(x, y)`. `TextSize` reports that box's width and height. Positions and dimensions are in logical units. Both methods use only the first line, without wrapping. The canvas clips text just as it clips shapes.
+
+Leave font selection, custom sizes, alignment options and multiline text for later. Revisit font scaling with the node canvas.
+
+#### Decision 7: Viewer composition
+
+Approved by Michael on 2026-12-18. Keep [Preset and Zoom](#decision-5-workspace-example-and-validation) above the drawing. Use the zoom factor after both controls have run so either edit sizes the squares in the same frame. Replace the four `SizeDebugger` placeholders with one canvas in a `ScrollXY` area.
+
+```go
+colors := [...]ui.Color{
+    ui.RGB(204, 51, 51),
+    ui.RGB(51, 204, 51),
+    ui.RGB(51, 51, 204),
+    ui.RGB(204, 204, 51),
+}
+side := 50 * d.zoom
+f.ScrollXY("content", ui.Layout{Gap: 10}, &d.scroll, func(f *ui.Frame) {
+    f.Canvas(ui.Layout{Width: 4*side + 30, Height: side}, func(c *ui.Canvas) {
+        for i, color := range colors {
+            c.FillRect(float64(i)*(side+10), 0, side, side, color)
+        }
+    })
+    f.Label(fmt.Sprintf("Viewing at %.2f%%", d.zoom*100))
+})
+```
+
+Keep the gaps at 10 logical units at every zoom. The ordinary label below the squares scrolls with them. Preset and Zoom stay put. Store the scroll position alongside zoom so both survive switching views. Viewer's Ctrl+R restores 100% and the scroll origin.
+
+#### Decision 8: validation
+
+Approved by Michael on 2026-12-18. Cover sizing, padding, callback timing, local coordinates and clipping, including partial visibility in a scroll area. Use focused tests for all four shapes, drawing order, transparency, text measurement and placement. Exercise logical coordinates at 100%, 125% and 200% display scale.
+
+Extend both [Linux](../../evidence/example-ports/linux/workspace_drive.py) and [Windows](../../evidence/example-ports/windows/workspace/main.go) workspace drivers to measure the fills. With all four squares visible, check their order and colors, equal sides and fixed gaps. Dimensions below are in logical units.
+
+| Viewer zoom | Square side | Total drawing width |
+| --- | ---: | ---: |
+| 50% | 25 | 130 |
+| 100% | 50 | 230 |
+| 150% | 75 | 330 |
+| 300% | 150 | 630 |
+
+Preserve the workspace checks and exercise continuous zoom, scrolling, view switching and reset. On both hosts compare the drawing with dfx, judge the feel of dragging Zoom and try scrolling in a narrow window. Verify that switching away and back keeps the position and Ctrl+R restores the default presentation.
+
+Use the usual portable checks and Windows cross-builds. Review the integrated result once with Terminus. Rerun other examples only where shared behavior changes. Keep the existing test tools. The [stage 7.4 work order](example-ports-canvas-work-order.md) received `ready_to_build` in Mercurius round 1 (session `s_jDEHbFBnlsvq`).
+
 ### Later increments
 
-Plan custom drawing and menus as further reviewed increments within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
+Plan menus as a further reviewed increment within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
 
 ## Stage 8: node canvas
 
