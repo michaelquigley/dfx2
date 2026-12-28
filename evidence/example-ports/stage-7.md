@@ -426,3 +426,79 @@ With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `dd98c760…
 4. **Step 12, Settings and the end.** Scripted: Volume by track, wheel and reset, Username editing, Reset and Ctrl+R, a small window, idle and the two exits. For you: resize the window with Viewer showing and check the slider and boxes redraw cleanly, then leave it idle and close it.
 
 Report what differed, if anything, and whether a touchpad was tried; no logs are needed.
+
+## Stage 7.4: custom drawing
+
+Stage 7.4 adds [`Frame.Canvas`](../../docs/current/ui.md#canvas), a passive drawing surface in an ordinary layout item, with `Color`, `RGB` and `RGBA`. In the [workspace example](../../examples/dfx2_example_workspace/README.md), Viewer's four debug boxes became dfx's red, green, blue and yellow squares on one canvas, with the caption below, in a `ScrollXY` area whose position Viewer keeps and Ctrl+R resets. The [work order](../../docs/future/example-ports-canvas-work-order.md) was implemented on `fd7d427` after Michael's go-ahead on 2026-12-18. Michael completed his [Linux hands-on pass](#hands-on-74) after both [review fixes](#review-status-74). **Ready for Windows validation.** The Windows hands-on pass and stage acceptance remain pending.
+
+Host: as for stages 7.1 to 7.3, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `fd7d427`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
+
+### Where the canvas code is
+
+- **`ui/canvas.go`:** `Frame.Canvas`, its sizing (`solveCanvas`), the callback at emission (`emitCanvas`), the drawing methods and the colors.
+- **`ui/content.go`, `ui/layout.go`, `ui/frame.go`:** the canvas's leaf, role and place in emission. `stroke`'s side strips now run between the top and bottom ones, so no pixel is drawn twice, and a border too wide for its rectangle fills it.
+- **`internal/render/canvas.go`:** `Bitmap` takes an opacity, which `drawText` passes from the text color's alpha. `Line` cuts its segment to the clip's reach before rasterizing (`reach`), a [review fix](#review-status-74).
+
+### Choices within the order, 7.4
+
+- **The fallback size is the drawing area.** On an axis with no bound, padding is added around 120 by 80, as a container's padding is added to what it measures.
+- **Rectangle edges round independently** to physical pixels, so squares that share an edge in logical units share it on screen and gaps stay exact; at a fractional side two squares can differ by a pixel. Lines and rounded corners keep their exact positions.
+- **`StrokeRect` is at least one pixel thick** when its thickness is positive; zero draws nothing.
+- **Drawing arguments are checked as programmer mistakes:** a non-finite value, or a negative size, thickness or radius, panics, as a bad `Layout` does. Positions may be negative. Lengths are held within the renderer's range before conversion.
+- **`TextSize` reports the line box in whole physical pixels,** converted back to logical units, the same box `Text` places and labels measure. Empty text measures zero and draws nothing. Only the first line is used: the text is cut at its first UAX #14 mandatory break (LF, CR, NEL, VT, FF, LS or PS) before the label path's paragraph cache sees it, a [review fix](#review-status-74).
+- **Color glyphs follow the text color's alpha,** so text at zero alpha leaves the canvas untouched, as the work order requires. Labels and other text are opaque, so nothing else changes.
+- **Changing `stroke` and `Bitmap` changes no existing pixel.** Every existing stroke and text color is opaque, and an opaque fill writes the same pixel whether once or twice; an opacity of 255 is the old path. So no other example's native run was repeated.
+- **Text failures in a draw function fail the frame** through the solver's error, after the callback returns; `TextSize` reports zero meanwhile.
+
+### Automated checks, 7.4
+
+**Gates:** `make test` (which runs `go test ./... -count=1` and `go vet ./...`), gofmt and `go test -race -count=1 ./ui` pass. **Windows, cross-built only:** `go vet ./...` and builds of every example and of the workspace driver for `windows/amd64` pass. That is not native validation.
+
+- **`ui/canvas_test.go`:** filling the root column's remaining height and its width; explicit size; padding in `Size`, the origin and the clip; a maximum across; a row sharing its width with the canvas while its height falls back to 80; both fallbacks with padding in an unbounded `ScrollXY`. Callback order after the view, the expired `Frame`, and the count for visible, partly clipped and fully clipped canvases, scrolled both ways and cut by the window's edge, with the full size reported throughout. A scrolled canvas keeping its local origin and drawing nothing outside its viewport. All four shapes at 100%, 125% and 200%, edges in physical pixels. Translucent fills in both orders, a transparent fill, and a translucent border whose corners match its edges. Text centered by `TextSize` over a fill at alpha 255, 128 and 0: the command's box, the ink inside it, the brightest ink matching the blend, nothing at 0, and only the first line measured. A draw-function panic and a shaping failure failing the frame. Misuse panics and extreme values. The fixture font has no color glyph, so color-glyph fading is tested in `internal/render` only.
+- **`ui/slider_test.go`'s queued case** now draws with a canvas and records the side passed to `FillRect` in each edit's evaluation: 75 for the 150% choice and 76.25 for the queued notch in the next, before the final 1.525× with Preset blank.
+- **`internal/render`:** `Bitmap` at opacity 255, 128 and 0.
+- **Review fixes.** `TestCanvasLineDeepInAScrollArea`: a 1-unit line moving 100 sideways over 10,000 rows, viewed at row 9,010 through a scrolled 60 by 40 area, inks only columns 35 and 36 around its center at 36.1. `TestLineIsCutToTheClipsReach`: a line inside the clip is untouched, a ±2³⁰ vertical line is cut to the clip widened by half its width and a pixel, a line just beyond that is dropped and one at its edge kept, and a line reaching 10⁶ rows either way draws what the same line drawn short does, within one unit of coverage. `TestCanvasTextIgnoresWhatFollowsTheFirstBreak`: after each of the seven breaks (and CR LF), 128 KB of hidden text leaves the size, the shaping count and the paragraph cache as for the first line alone, with no scratch. Each fails without its fix: the line at 33–34, the far line not drawn where the short one is, and the text shaped whole. Timing is not tested; a probe, not kept, drew one frame with a vertical line from 10³, 10⁵, 10⁷ and 10⁹ rows above a 50-unit canvas in about 14 µs each, against 52 µs, 296 µs and 11 ms for the first three before.
+
+### Native Linux runs, 7.4
+
+[`linux/workspace_drive.py`](linux/workspace_drive.py) measures the squares' fills instead of the debug outlines: the bounding box of each exact color and whether it is solid. The side is the squares' height, which an open Preset list never hides, so the checks with the list open keep reading it beside the list. With the list closed, every check of the side also requires all four squares solid, in order, level, as wide as high within a pixel and 10 apart within a pixel. A new `canvas` run chooses 50%, 100%, 150% and 300% and checks decision 8's sides and total widths exactly, from the left edge; narrows the window to 500 by 600 so the drawing overflows at 300% but would fit at 100%; scrolls two sideways notches (Shift and the wheel) to an offset of 140 with Preset, Zoom and Zoom's thumb unmoved; switches away and back to the same place; resets to 100% at the origin with Ctrl+R; then returns to 300% in the narrow window with red at the left edge again. The stage 7.3 slider run's four Right presses still give 1.1× with a blank Preset and 55-unit squares. Check names now say squares where they said boxes. [Binary hash](linux/stage-7.4/binaries.sha256).
+
+| Run | Wayland | XWayland |
+| --- | --- | --- |
+| [Workspace](linux/workspace_drive.py), all five runs, with the review fixes | [125/125](linux/stage-7.4/workspace-wayland/summary.json) | [125/125](linux/stage-7.4/workspace-x11/summary.json) |
+
+![300% in a narrow window, scrolled 140 toward yellow](linux/stage-7.4/workspace-wayland/workspace-canvas-scrolled.png)
+
+- **The caption scrolls with the drawing,** and at that offset it has left the view on the left, as the screenshot shows.
+- **Before the review fixes,** a scratch run and a recorded run of the earlier build (`d47871b5…`) each passed 125/125 on both backends. The table is the corrected build.
+- **No other example was rerun,** for the reason under [choices](#choices-within-the-order-74). The line fix changes no line that lies within its clip's reach, which is every line the other examples draw unscrolled; a partly clipped one gets different vertices, within a unit of coverage.
+
+### Known limits, 7.4
+
+- **Passive only:** no circles, curves, paths, gradients, images or transforms, no font selection, size, alignment or multiline text, and no input on a canvas.
+- **Fractional sides round per edge,** so squares at 1.25× can differ by a pixel in width.
+- **Combo items, captions and tree rows still shape their whole text** before keeping the first line, the review's text finding outside the canvas, left alone by Michael's choice; their strings are short in practice.
+- **Color-glyph fading** is tested in the renderer only; the `ui` fixture has no color font.
+- **Outside the scripted runs:** display scales other than 1 natively (the tests cover 1.25 and 2), dragging the horizontal scrollbar rather than the wheel, a physical mouse, wheel and touchpad, and Windows.
+
+### Review status, 7.4
+
+Terminus `22920e9d9ab0` (project rubric, 11 qualities, all 112 starting-point files covered) was **not clean**: two blocking findings and one advisory. Both blocking findings were reproduced in probe tests, not kept. **Michael took both fixes on 2026-12-19, left the advisory until close-out and asked for no further Terminus round.** The portable checks and both Linux workspace runs were repeated on the corrected build.
+
+- **`canvas-line-offscreen-rasterization` (blocking, confirmed).** `render.Line` clips its mask to the visible bounds but gives the rasterizer the whole quad, and `x/image/vector` walks every row above the mask. A vertical line reaching 10⁷ rows above a 50-unit canvas took 11 ms a frame, growing linearly; the canvas allows coordinates up to 2³⁰ pixels, so about a second. Small masks use fixed-point math, which drifts over those rows: a 1-unit line moving 100 sideways over 10,000 rows, viewed at row 9,010 through a scrolled area, drew at 33–34 instead of about 36. **Fixed:** `Line` cuts the segment (Liang–Barsky) to the clip widened by half the thickness and a pixel, so the rasterizer sees only vertices near the mask; a cut end lies far enough outside that its flat end shows nowhere, and a line already inside is passed on untouched.
+- **`canvas-text-processes-discarded-lines` (blocking, confirmed).** `Text` and `TextSize` shape and wrap the whole string through the label path, then keep the first line. A 5-character first line with a 54 KB suffix took 456 KB of the 1 MiB paragraph cache instead of 783 bytes; a longer suffix goes to frame scratch and can fail the frame. **Fixed** in the canvas's shared helper for `Text` and `TextSize`, by cutting at the first mandatory break; combos and trees are unchanged, by Michael's choice.
+- **`canvas-realized-design-in-future` (advisory, deferred).** The work order and the extended plan's 7.4 section still describe the API as future work. Michael keeps the planning documents in place until acceptance; they retire at close-out, as for earlier stages.
+
+### Hands-on, 7.4
+
+**Linux, 2026-12-28.** Michael reported that the corrected candidate looked good after clarifying which scroll position survives a view switch. Viewer keeps the drawing's position. Editor keeps the text and resets its internal scroll position, as described under [Text fields](../../docs/current/ui.md#text-fields).
+
+**Windows pending.** Use the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, with 9 for the drag.
+
+### Windows handoff, 7.4
+
+1. Start from Michael's candidate commit with a clean tree. Run `go test ./... -count=1`, `go vet ./...` and `go build ./...` with cgo disabled, and build the example and the driver (`evidence/example-ports/windows/workspace`).
+2. Into a new directory such as `windows/stage-7.4-canvas/`, run the driver's `workspace`, `editing`, `slider`, `canvas` and `close` cases with the example. `canvas` has never run, and `look` now reads the squares' exact fill colors over the whole client area instead of the debug outlines in the band below Zoom, so expect to correct the driver. Its narrow window is a 480 by 560 client, which must cut the 630-unit drawing and leave at least 140 to scroll.
+3. No other example needs a rerun: the shared rendering changes leave every opaque pixel as it was, and the line fix touches only lines that reach outside their clip.
+4. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, and 9 for the drag, with a physical mouse and wheel; say whether a touchpad or a display scale other than 100% was tried.
+5. Return the results here with the revision, hashes and host details, and say what was not covered.

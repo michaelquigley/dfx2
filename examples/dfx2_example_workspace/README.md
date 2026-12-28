@@ -25,7 +25,7 @@ Linux/amd64 needs the system GTK 3 and Cairo runtime and a desktop display. Wind
 | View | Shows | `Ctrl+R` restores |
 | --- | --- | --- |
 | Editor | A Go sample to edit, and a line and byte count under it that a checkbox hides | The count, never the text |
-| Viewer | Four boxes, sized by one zoom factor that the Preset combo and the Zoom slider share | 1×, which Preset shows as 100% |
+| Viewer | dfx's four colored squares, drawn by the application and sized by one zoom factor that the Preset combo and the Zoom slider share | 1×, which Preset shows as 100%, and the drawing scrolled back to its start |
 | Settings | Dark mode, a Volume slider in percent, a Reset button that does the same, and a username | Dark mode on, volume 50, both names `user` |
 
 Dark mode is only a value here, as in dfx. It changes no colors. Username is a draft: "Signed in as" follows it only when you press Enter.
@@ -41,11 +41,11 @@ Click in a field or Tab to it. The usual keys work in both: arrows, Home and End
 | Tab, Shift+Tab | Moves to another control | The same; it types no tab |
 | Escape | Leaves the field and keeps the draft | The same |
 
-The editor does not wrap lines. It scrolls both ways, and typing brings the caret back into view. Switching views keeps the text but not the caret or the undo history.
+The editor does not wrap lines. It scrolls both ways, and typing brings the caret back into view. Switching views keeps the text and resets the editor's scroll position, caret, selection and undo history.
 
 ## Zoom
 
-The boxes are 50 units a side at 1×, from 0.5× to 3×. Preset lists 50% to 300% in steps of 25 points; the Zoom slider moves through everything between. Both edit the same factor, and each follows the other at once. Between presets Preset is blank: 1.000025× shows as `1` on the slider but is not 100%. A value stays exact as you leave the view and come back.
+The squares are 50 units a side at 1×, from 0.5× to 3×, always 10 apart. Red, green, blue and yellow run left to right on one [canvas](../../docs/current/ui.md#canvas), with a caption under them that gives the zoom in percent. Both scroll together, sideways too, under the controls: narrow the window at 300% and the scrollbar appears. Viewer keeps where you scrolled while you visit another view. Preset lists 50% to 300% in steps of 25 points; the Zoom slider moves through everything between. Both edit the same factor, and each follows the other at once. Between presets Preset is blank: 1.000025× shows as `1` on the slider but is not 100%. A value stays exact as you leave the view and come back.
 
 ## Sliders
 
@@ -83,7 +83,7 @@ A bar at the left edge marks the current choice. The open list takes all of the 
 - **Escape keeps the text.** In dfx it restores what the field held when editing began. Here it is also the way back to the shortcuts.
 - **The username has a draft and a submitted value,** where dfx has one.
 - **A checkbox hides the statistics,** so that Editor has something of its own for `Ctrl+R` to restore.
-- **The viewer draws debug boxes** instead of colored rectangles. Application drawing comes later.
+- **The squares scroll under Preset and Zoom,** as in dfx, which draws them in a child window. Here the caption gives the zoom as a percentage with two decimals rather than dfx's `1.0x`, so the value between presets is visible.
 - **Zoom keeps a preset list** beside dfx's continuous slider, so the example still has a list long enough to scroll.
 - **There is no Ctrl+click to type a slider's value,** and no vertical slider yet.
 - **No menu bar yet.** The shortcuts and the selector do the switching.
@@ -99,8 +99,11 @@ A bar at the left edge marks the current choice. The open list takes all of the 
 6. While editing, press `Ctrl+2`, `Ctrl+R` and `Ctrl+Q`: nothing happens. Press Escape, switch away and back, and press `Ctrl+R`: the text is all there.
 7. If you have them, try dead keys, AltGr and an input method with candidates. Confirming with Enter must not submit the username or add a line. Cancel a composition with Escape, and click another field in the middle of one.
 8. Tab to a combo. Try Enter and Space, the arrows, Home and End, then Escape and Tab. Check hover, the scrollbar and the wheel in Preset. Switch to another window with the list open: it closes and nothing changes.
-9. In Viewer, click Zoom's track, then grab the thumb off-center and drag through several presets: the number stays legible and the boxes follow. Pick a preset, move off it, switch views and come back: the same zoom.
+9. In Viewer, click Zoom's track, then grab the thumb off-center and drag through several presets: the number stays legible and the squares follow. Pick a preset, move off it, switch views and come back: the same zoom.
 10. On Zoom, use the arrows, Page Up and Page Down, Home and End. Open Preset, scroll its list and click the workspace selector: only Preset's list closes.
 11. From each default try plain, Ctrl, Alt and Ctrl+Alt wheel movement over Zoom and Volume. One Alt notch up shows `1.0025` or `50.1`. Scrolling leaves keyboard focus where it was.
 12. In Settings, edit Volume and Username. Try Reset, and `Ctrl+R` when not editing text. Revisit Viewer, resize the window, then leave it idle and close it.
 13. Leave the window alone, once with the caret in a field: it stays idle. Quit with `Ctrl+Q`. On another run, close the window.
+14. Compare the squares, their spacing and the caption under them with dfx's Viewer. Drag Zoom through its whole range: the drawing follows smoothly, the squares stay square and the gaps stay even.
+15. In Viewer at 300%, narrow the window until the drawing no longer fits. Scroll it sideways with the scrollbar and with Shift and the wheel: Preset and Zoom stay put. Switch to another view and back: the drawing is where you left it.
+16. Press `Ctrl+R` in Viewer: 100%, with the drawing back at its start. Editor and Settings keep their values.

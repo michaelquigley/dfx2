@@ -102,7 +102,16 @@ func (c *Canvas) Fill(r image.Rectangle, col Color) {
 }
 
 // Line strokes an antialiased segment of the given width, in physical pixels.
+// Only the part that can reach the clip is rasterized, so a long line costs
+// what its visible part does and keeps its position however far its ends lie.
 func (c *Canvas) Line(x0, y0, x1, y1, width float32, col Color) {
+	if width <= 0 {
+		return
+	}
+	var ok bool
+	if x0, y0, x1, y1, ok = c.reach(x0, y0, x1, y1, width); !ok {
+		return
+	}
 	dx, dy := x1-x0, y1-y0
 	length := float32(math.Hypot(float64(dx), float64(dy)))
 	if length == 0 || width <= 0 {
@@ -124,6 +133,44 @@ func (c *Canvas) Line(x0, y0, x1, y1, width float32, col Color) {
 			c.ras.LineTo(xs[i]-ox, ys[i]-oy)
 		}
 	})
+}
+
+// reach cuts a segment to the part within half its width, and a pixel for
+// antialiasing, of the clip: no pixel of the stroke outside that part is in
+// the clip. A segment already inside is returned exactly as given. The ends it
+// cuts lie at least half the width plus a pixel outside the clip along one
+// axis, so the flat end there shows nowhere.
+func (c *Canvas) reach(x0, y0, x1, y1, width float32) (float32, float32, float32, float32, bool) {
+	margin := float64(width)/2 + 1
+	box := [4]float64{float64(c.clip.Min.X) - margin, float64(c.clip.Max.X) + margin,
+		float64(c.clip.Min.Y) - margin, float64(c.clip.Max.Y) + margin}
+	ax, ay := float64(x0), float64(y0)
+	dx, dy := float64(x1)-ax, float64(y1)-ay
+	// Liang–Barsky: the segment's parameter range inside each pair of edges.
+	t0, t1 := 0.0, 1.0
+	for i, p := range [4]float64{-dx, dx, -dy, dy} {
+		q := [4]float64{ax - box[0], box[1] - ax, ay - box[2], box[3] - ay}[i]
+		switch {
+		case p == 0:
+			if q < 0 {
+				return 0, 0, 0, 0, false // parallel to and outside this edge
+			}
+		case p < 0:
+			t0 = max(t0, q/p)
+		default:
+			t1 = min(t1, q/p)
+		}
+	}
+	if t0 > t1 {
+		return 0, 0, 0, 0, false
+	}
+	if t0 > 0 {
+		x0, y0 = float32(ax+t0*dx), float32(ay+t0*dy)
+	}
+	if t1 < 1 {
+		x1, y1 = float32(ax+t1*dx), float32(ay+t1*dy)
+	}
+	return x0, y0, x1, y1, true
 }
 
 // RoundRect fills r with antialiased corners of the given radius, in physical
@@ -191,21 +238,32 @@ func (c *Canvas) Mask(x, y, w, h int, coverage []byte, col Color) {
 	}
 }
 
-// Bitmap composites a premultiplied RGBA bitmap at (x, y), within the clip.
-func (c *Canvas) Bitmap(x, y, w, h int, rgba []byte) {
+// Bitmap composites a premultiplied RGBA bitmap at (x, y), within the clip, at
+// an opacity from 0 (nothing) to 255 (as it is).
+func (c *Canvas) Bitmap(x, y, w, h int, rgba []byte, opacity uint8) {
+	if opacity == 0 {
+		return
+	}
 	r := image.Rect(x, y, x+w, y+h).Intersect(c.clip)
+	k := uint32(opacity)
+	fade := func(v uint8) uint32 {
+		if k == 255 {
+			return uint32(v)
+		}
+		return (uint32(v)*k + 127) / 255
+	}
 	for py := r.Min.Y; py < r.Max.Y; py++ {
 		for px := r.Min.X; px < r.Max.X; px++ {
 			s := rgba[((py-y)*w+(px-x))*4:]
-			a := uint32(s[3])
+			a := fade(s[3])
 			if a == 0 {
 				continue
 			}
 			inv := 255 - a
 			d := c.Pix[py*c.Stride+px*4:]
-			d[0] = uint8(min(uint32(s[2])+(uint32(d[0])*inv+127)/255, 255))
-			d[1] = uint8(min(uint32(s[1])+(uint32(d[1])*inv+127)/255, 255))
-			d[2] = uint8(min(uint32(s[0])+(uint32(d[2])*inv+127)/255, 255))
+			d[0] = uint8(min(fade(s[2])+(uint32(d[0])*inv+127)/255, 255))
+			d[1] = uint8(min(fade(s[1])+(uint32(d[1])*inv+127)/255, 255))
+			d[2] = uint8(min(fade(s[0])+(uint32(d[2])*inv+127)/255, 255))
 		}
 	}
 }

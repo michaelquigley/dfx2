@@ -2,7 +2,8 @@
 // example: an editor, a viewer and a settings view, one shown at a time and
 // chosen by name or by shortcut. The application keeps each view's values, so
 // they survive switching away, and each view's Ctrl+R resets only its own. The
-// viewer's zoom is one factor that a preset list and a continuous slider share.
+// viewer's zoom is one factor that a preset list and a continuous slider share,
+// and it sizes a custom drawing that scrolls under them.
 package main
 
 import (
@@ -42,6 +43,15 @@ func presetIndex(zoom float64) int {
 	return -1
 }
 
+// viewerColors are dfx's viewer squares, left to right: red, green, blue and
+// yellow, with 204 and 51 for its 0.8 and 0.2 channels.
+var viewerColors = [...]ui.Color{
+	ui.RGB(204, 51, 51),
+	ui.RGB(51, 204, 51),
+	ui.RGB(51, 51, 204),
+	ui.RGB(204, 204, 51),
+}
+
 const sample = `// a sample to edit: your changes stay when you switch views
 package main
 
@@ -60,7 +70,8 @@ type demo struct {
 
 	source     string
 	statistics bool
-	zoom       float64 // a factor, shared by the preset list and the slider
+	zoom       float64   // a factor, shared by the preset list and the slider
+	scroll     ui.Scroll // where the viewer's drawing is scrolled to
 	darkMode   bool
 	volume     float64 // percent
 	draft      string  // the username as typed
@@ -95,7 +106,7 @@ func (d *demo) windowActions(quit func()) *ui.ActionRegistry {
 }
 
 func (d *demo) resetEditor()   { d.statistics = true } // never the text
-func (d *demo) resetViewer()   { d.zoom = 1 }
+func (d *demo) resetViewer()   { d.zoom, d.scroll = 1, ui.Scroll{} }
 func (d *demo) resetSettings() { d.darkMode, d.volume, d.draft, d.username = true, 50, "user", "user" }
 
 func main() {
@@ -166,12 +177,15 @@ func (d *demo) drawViewer(f *ui.Frame) {
 			_ = d.window.Invalidate() // Preset, already recorded, shows the old choice
 		}
 	}
-	// Recorded after both, so either one's edit sizes the boxes in this same frame.
+	// Recorded after both, so either one's edit sizes the squares in this same frame.
 	side := 50 * d.zoom
-	f.Row(ui.Layout{Gap: 10}, func(f *ui.Frame) {
-		for range 4 {
-			f.Column(ui.Layout{Width: side, Height: side}, func(f *ui.Frame) { f.SizeDebugger(false) })
-		}
+	f.ScrollXY("content", ui.Layout{Gap: 10}, &d.scroll, func(f *ui.Frame) {
+		f.Canvas(ui.Layout{Width: 4*side + 30, Height: side}, func(c *ui.Canvas) {
+			for i, color := range viewerColors {
+				c.FillRect(float64(i)*(side+10), 0, side, side, color)
+			}
+		})
+		f.Label(fmt.Sprintf("Viewing at %.2f%%", d.zoom*100))
 	})
 }
 

@@ -392,20 +392,26 @@ func TestANotchQueuedBehindAPresetChoiceStartsFromIt(t *testing.T) {
 	}
 	zoom, side := 1.0, 0.0
 	c := runCore(t, func(c *coreBench, f *Frame) {
-		shown := index(zoom)
+		shown, edited := index(zoom), false
 		if i, changed := f.Combo("preset", "Preset", shown, presets); changed {
-			zoom, shown = 0.5+0.25*float64(i), i
+			zoom, shown, edited = 0.5+0.25*float64(i), i, true
 			c.record("preset=%d", i)
 		}
 		if z, changed := f.Slider("zoom", "Zoom", zoom, 0.5, 3); changed {
-			zoom = z
+			zoom, edited = z, true
 			c.record("zoom=%g", z)
 			if index(z) != shown {
 				_ = c.window.Invalidate()
 			}
 		}
-		side = 50 * zoom
-		f.Column(Layout{Width: side, Height: side}, func(f *Frame) { f.SizeDebugger(false) })
+		at := 50 * zoom
+		f.Canvas(Layout{Width: 4*at + 30, Height: at}, func(cv *Canvas) {
+			cv.FillRect(0, 0, at, at, RGB(204, 51, 51))
+			side = at
+			if edited { // the side this edit's own evaluation draws, before pixel rounding
+				c.record("side=%g", at)
+			}
+		})
 	})
 	defer c.stop()
 	var field, slider [2]float64
@@ -420,7 +426,7 @@ func TestANotchQueuedBehindAPresetChoiceStartsFromIt(t *testing.T) {
 	down := key(platform.KeyArrowDown)
 	c.input(down, down, enter(), wheel(slider[0], slider[1], 1, 0))
 	c.waitIdle()
-	c.want("preset=4", "zoom=1.525")
+	c.want("preset=4", "side=75", "zoom=1.525", "side=76.25")
 	c.onUIThread(func() {
 		if zoom != 1.525 || side != 50*1.525 {
 			t.Errorf("zoom %v, side %v", zoom, side)

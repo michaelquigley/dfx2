@@ -106,9 +106,20 @@ func TestCompositingIsDeterministic(t *testing.T) {
 	}
 	c.Clear(black)
 	// Premultiplied RGBA: half-transparent red over black stays half red.
-	c.Bitmap(1, 0, 2, 1, []byte{128, 0, 0, 128, 0, 0, 255, 255})
+	c.Bitmap(1, 0, 2, 1, []byte{128, 0, 0, 128, 0, 0, 255, 255}, 255)
 	if pixel(&c, 1, 0) != [4]byte{0, 0, 128, 255} || pixel(&c, 2, 0) != [4]byte{255, 0, 0, 255} || pixel(&c, 0, 0) != bgra(black) {
 		t.Fatalf("bitmap %v", c.Pix)
+	}
+	// Opacity scales every premultiplied channel; zero draws nothing.
+	c.Clear(black)
+	c.Bitmap(1, 0, 2, 1, []byte{128, 0, 0, 128, 0, 0, 255, 255}, 128)
+	if pixel(&c, 1, 0) != [4]byte{0, 0, 64, 255} || pixel(&c, 2, 0) != [4]byte{128, 0, 0, 255} {
+		t.Fatalf("faded bitmap %v", c.Pix)
+	}
+	c.Clear(black)
+	c.Bitmap(1, 0, 2, 1, []byte{128, 0, 0, 128, 0, 0, 255, 255}, 0)
+	if pixel(&c, 1, 0) != bgra(black) || pixel(&c, 2, 0) != bgra(black) {
+		t.Fatalf("transparent bitmap %v", c.Pix)
 	}
 	c.Clear(black)
 	c.Fill(image.Rect(0, 0, 4, 1), Color{255, 255, 255, 128})
@@ -178,5 +189,41 @@ func TestRoundRectFillsTheMiddleAndSoftensOnlyTheCorners(t *testing.T) {
 	c.PopClip()
 	if pixel(&c, 9, 6) != bgra(red) || pixel(&c, 10, 6) != bgra(black) || pixel(&c, 2, 2) == bgra(red) {
 		t.Fatalf("pill or clip: %v %v %v", pixel(&c, 9, 6), pixel(&c, 10, 6), pixel(&c, 2, 2))
+	}
+}
+
+// A line is cut to what can reach the clip before rasterizing, so the
+// rasterizer never walks rows far outside it; a line inside is untouched.
+func TestLineIsCutToTheClipsReach(t *testing.T) {
+	var c Canvas
+	if err := c.Resize(10, 10); err != nil {
+		t.Fatal(err)
+	}
+	if x0, y0, x1, y1, ok := c.reach(1.5, 2.25, 8, 9, 2); !ok || [4]float32{x0, y0, x1, y1} != [4]float32{1.5, 2.25, 8, 9} {
+		t.Fatalf("a line inside became %v %v %v %v %v", x0, y0, x1, y1, ok)
+	}
+	// Half of 2, and a pixel: nothing outside [-2, 12] on either axis can show.
+	x0, y0, x1, y1, ok := c.reach(5, -1<<30, 5, 1<<30, 2)
+	if !ok || x0 != 5 || x1 != 5 || y0 != -2 || y1 != 12 {
+		t.Fatalf("a long vertical line became %v %v %v %v %v", x0, y0, x1, y1, ok)
+	}
+	if _, _, _, _, ok := c.reach(-100, 13, 100, 13, 2); ok {
+		t.Fatal("a line beyond the reach was kept")
+	}
+	if _, _, _, _, ok := c.reach(-100, 12, 100, 12, 2); !ok {
+		t.Fatal("a line at the edge of the reach was dropped")
+	}
+	// Cut, a far line draws what the same line drawn short does, give or take
+	// a unit of coverage from the different vertices.
+	c.Clear(black)
+	c.PushClip(image.Rect(2, 2, 8, 8))
+	c.Line(5-0.01*1e6, -1e6, 5+0.01*1e6, 1e6, 1, red)
+	far := append([]byte(nil), c.Pix...)
+	c.Clear(black)
+	c.Line(5-0.01*20, -20, 5+0.01*20, 20, 1, red)
+	for i := range far {
+		if d := int(far[i]) - int(c.Pix[i]); d < -1 || d > 1 {
+			t.Fatalf("pixel %d: far %d, short %d", i/4, far[i], c.Pix[i])
+		}
 	}
 }

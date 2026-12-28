@@ -49,6 +49,7 @@ const (
 	roleInput
 	roleInputMultiline
 	roleSlider
+	roleCanvas
 )
 
 func (r role) String() string {
@@ -75,6 +76,8 @@ func (r role) String() string {
 		return "multiline input"
 	case roleSlider:
 		return "slider"
+	case roleCanvas:
+		return "canvas"
 	}
 	return "unknown"
 }

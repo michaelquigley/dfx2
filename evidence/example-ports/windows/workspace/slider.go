@@ -12,7 +12,7 @@ import (
 // Stage 7.3's slider case follows the slider run of
 // evidence/example-ports/linux/workspace_drive.py with the same check names:
 // Viewer's Preset and Zoom share one factor, and Settings' Volume is in
-// percent. Values are read from where a thumb is, to a pixel, and the boxes'
+// percent. Values are read from where a thumb is, to a pixel, and the squares'
 // side; precise deltas belong to the ui package's tests.
 
 const (
@@ -88,8 +88,8 @@ func (r *run) caseSlider() {
 	shows := func(name string, zoom float64, side int, chosen bool, shot string) *look {
 		l := r.look(shot)
 		got := zoomOf(l)
-		r.check(name, math.Abs(got-zoom) <= 0.015 && l.side == side && presetShown(l) == chosen,
-			fmt.Sprintf("zoom %.3f side %d preset %v, want %.4f %d %v; %s", got, l.side, presetShown(l), zoom, side, chosen, l))
+		r.check(name, math.Abs(got-zoom) <= 0.015 && l.side == side && presetShown(l) == chosen && l.drawing() == "",
+			fmt.Sprintf("zoom %.3f side %d preset %v drawing %q, want %.4f %d %v; %s", got, l.side, presetShown(l), l.drawing(), zoom, side, chosen, l))
 		return l
 	}
 	keys := func(vk uint16) { r.burst(k(vk)) }
@@ -97,19 +97,19 @@ func (r *run) caseSlider() {
 	r.step("Viewer: Preset and Zoom share one factor")
 	r.chord(ctrl, vk2)
 	r.drain(500 * time.Millisecond)
-	l := shows("Viewer starts at 1x, 100% and 50-unit boxes", 1, 50, true, "slider-viewer")
+	l := shows("Viewer starts at 1x, 100% and 50-unit squares", 1, 50, true, "slider-viewer")
 	x, y := thumbMiddle(l, 2)
 	r.click(x+4, y)
 	shows("pressing Zoom's thumb off-center changes nothing", 1, 50, true, "")
 	for i := 0; i < 4; i++ {
 		keys(vkRight)
 	}
-	shows("four Right presses give 1.1x, a blank Preset and 55-unit boxes", 1.1, 55, false, "slider-between")
+	shows("four Right presses give 1.1x, a blank Preset and 55-unit squares", 1.1, 55, false, "slider-between")
 	r.field(1)
 	r.row(4)
-	shows("choosing 150% gives 1.5x and 75-unit boxes, and Zoom follows", 1.5, 75, true, "slider-preset")
+	shows("choosing 150% gives 1.5x and 75-unit squares, and Zoom follows", 1.5, 75, true, "slider-preset")
 	r.chord(ctrl, vkR)
-	l = shows("Ctrl+R restores 1x, 100% and 50-unit boxes", 1, 50, true, "")
+	l = shows("Ctrl+R restores 1x, 100% and 50-unit squares", 1, 50, true, "")
 
 	r.step("the track, a drag through the presets, and past the field's end")
 	r.at(track(l, 2, 0.8))
@@ -124,7 +124,7 @@ func (r *run) caseSlider() {
 		time.Sleep(200 * time.Millisecond)
 		sides = append(sides, r.look("").side)
 	}
-	r.check("the boxes follow a drag through the presets", sides[0] > sides[1] && sides[1] > sides[2] && abs(sides[2]-50) <= 1,
+	r.check("the squares follow a drag through the presets", sides[0] > sides[1] && sides[1] > sides[2] && abs(sides[2]-50) <= 1,
 		fmt.Sprint(sides))
 	// Below the window, as a stream.
 	o := r.origin()
@@ -159,7 +159,7 @@ func (r *run) caseSlider() {
 	l = shows("Ctrl moves ten times as far, to 125%", 1.25, 63, true, "")
 	before := fieldBytes(l, 2)
 	r.notchWith(true, vkMenu)
-	l = shows("Alt moves a tenth: off the preset, the boxes all but still", 1.2525, 63, false, "")
+	l = shows("Alt moves a tenth: off the preset, the squares all but still", 1.2525, 63, false, "")
 	r.check("and the readout changed", !bytes.Equal(fieldBytes(l, 2), before), l.String())
 	r.notchWith(true, vkControl, vkMenu)
 	l = shows("Ctrl+Alt is a plain notch, to 1.2775x", 1.2775, 64, false, "")

@@ -339,6 +339,9 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 	case n.field != nil:
 		s.rects[n.item] = r
 		c.emitInput(s, sv, n, r, in)
+	case n.draw != nil:
+		s.rects[n.item] = r
+		c.emitCanvas(s, sv, n, r, visible)
 	case n.item < 0:
 		for _, child := range n.children {
 			c.emit(s, sv, child, in)
@@ -511,13 +514,18 @@ func (s *solver) focusCommands(it *item, r image.Rectangle) []command {
 	return stroke(r, max(s.px(focusRing), 1), color)
 }
 
-// stroke outlines the inside of r with four fills.
+// stroke outlines the inside of r with four fills that never overlap, so a
+// translucent outline covers each pixel once. One too wide for r fills it.
 func stroke(r image.Rectangle, width int, color render.Color) []command {
+	if 2*width >= r.Dx() || 2*width >= r.Dy() {
+		return []command{{op: opFill, rect: r, color: color}}
+	}
+	top, bottom := r.Min.Y+width, r.Max.Y-width
 	return []command{
-		{op: opFill, rect: image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+width), color: color},
-		{op: opFill, rect: image.Rect(r.Min.X, r.Max.Y-width, r.Max.X, r.Max.Y), color: color},
-		{op: opFill, rect: image.Rect(r.Min.X, r.Min.Y, r.Min.X+width, r.Max.Y), color: color},
-		{op: opFill, rect: image.Rect(r.Max.X-width, r.Min.Y, r.Max.X, r.Max.Y), color: color},
+		{op: opFill, rect: image.Rect(r.Min.X, r.Min.Y, r.Max.X, top), color: color},
+		{op: opFill, rect: image.Rect(r.Min.X, bottom, r.Max.X, r.Max.Y), color: color},
+		{op: opFill, rect: image.Rect(r.Min.X, top, r.Min.X+width, bottom), color: color},
+		{op: opFill, rect: image.Rect(r.Max.X-width, top, r.Max.X, bottom), color: color},
 	}
 }
 
@@ -550,7 +558,8 @@ func (c *content) render(s *scene) error {
 }
 
 // drawText places glyphs with fractional horizontal pens (quarter pixels) on
-// whole-pixel baselines, compositing masks tinted and color glyphs as they are.
+// whole-pixel baselines, compositing masks tinted and color glyphs as they are,
+// both at the color's alpha.
 func (c *content) drawText(at image.Point, lines []text.Line, color render.Color) error {
 	top := text.Fixed(at.Y * 64)
 	for _, l := range lines {
@@ -571,7 +580,7 @@ func (c *content) drawText(at image.Point, lines []text.Line, color render.Color
 			}
 			gx, gy := ix+img.Left, baseline-int(math.Round(float64(g.Y.Float())))+img.Top
 			if img.Color {
-				c.canvas.Bitmap(gx, gy, img.Width, img.Height, img.Pix)
+				c.canvas.Bitmap(gx, gy, img.Width, img.Height, img.Pix, color.A) // the text color's alpha fades it
 			} else {
 				c.canvas.Mask(gx, gy, img.Width, img.Height, img.Pix, color)
 			}

@@ -1,6 +1,6 @@
 # Example ports stage 7.4 — custom drawing
 
-Michael approved the [eight design decisions](example-ports-extended.md#stage-74-custom-drawing) on 2026-12-18. Mercurius returned `ready_to_build` in round 1 of session `s_jDEHbFBnlsvq`. The focused checks below include both advisory suggestions. Implementation awaits Michael's go-ahead.
+Michael approved the [eight design decisions](example-ports-extended.md#stage-74-custom-drawing) on 2026-12-18. Mercurius returned `ready_to_build` in round 1 of session `s_jDEHbFBnlsvq`. The focused checks below include both advisory suggestions. Michael gave the go-ahead on 2026-12-18; the Linux candidate is in the [stage 7 record](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing).
 
 ## Outcome and scope
 

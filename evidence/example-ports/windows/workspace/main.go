@@ -14,7 +14,8 @@
 //
 // Cases: "workspace" (the audition, ending with Ctrl+Q), "editing" (stage 7.2,
 // text in Settings and Editor), "slider" (stage 7.3, Viewer's Preset and Zoom
-// and Settings' Volume, in slider.go), "fields" (stage 7.2, with -exe naming a build
+// and Settings' Volume, in slider.go), "canvas" (stage 7.4, Viewer's drawn
+// squares at each zoom and scrolled in a narrow window, in canvas.go), "fields" (stage 7.2, with -exe naming a build
 // of ../../fields), "paste" (stage 7.2, a clipboard owner that answers late,
 // which is this program run again with -owner) and "close" (WM_CLOSE on a
 // fresh window). The text cases replace the clipboard's contents.
@@ -101,8 +102,9 @@ var (
 	hoverColor     = color.RGBA{72, 72, 76, 255}    // ui's dropHover: the pointer's row
 	bothColor      = color.RGBA{69, 95, 124, 255}   // ui's dropBoth: when they are one
 	borderColor    = color.RGBA{111, 111, 112, 255} // ui's dropBorder
-	lineColor      = color.RGBA{52, 90, 131, 255}   // ui's debuggerLine: the viewer's boxes
 	thumbColor     = color.RGBA{81, 81, 84, 255}    // ui's scrollColor: a resting thumb
+	// Viewer's squares, left to right: red, green, blue and yellow.
+	squareColors = [4]color.RGBA{{204, 51, 51, 255}, {51, 204, 51, 255}, {51, 51, 204, 255}, {204, 204, 51, 255}}
 )
 
 // Geometry at scale 1, from docs/current/ui.md and the example: the root's
@@ -664,7 +666,8 @@ func abs(v int) int {
 
 // look is one reading of the client area: the fields and buttons down the left
 // (sliders among them), the open list and its three rows, the list's thumb, the
-// viewer's box side, the checkbox, and each field's slider thumb, 0 to 1, or -1.
+// viewer's squares and their side, the checkbox, and each field's slider thumb,
+// 0 to 1, or -1.
 type look struct {
 	img                          *image.RGBA
 	cw, ch                       int
@@ -674,8 +677,78 @@ type look struct {
 	grabbed                      bool    // a thumb shows the color of a drag
 	list, mark, highlight, hover *span
 	thumb                        bool
-	side                         int
+	squares                      [4]*square // each square's visible pixels, or nil
+	side                         int        // the squares' height, the side rounded, or -1
 	checked                      bool
+}
+
+// square is the bounding box of the pixels one color, and whether it is solid.
+type square struct {
+	x0, y0, x1, y1 int
+	solid          bool
+}
+
+// fill finds the pixels exactly c.
+func fill(img *image.RGBA, c color.RGBA) *square {
+	b := img.Rect
+	q := square{x0: b.Max.X, y0: b.Max.Y, x1: -1, y1: -1}
+	n := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			if img.RGBAAt(x, y) == c {
+				q.x0, q.y0, q.x1, q.y1 = min(q.x0, x), min(q.y0, y), max(q.x1, x+1), max(q.y1, y+1)
+				n++
+			}
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	q.solid = n == (q.x1-q.x0)*(q.y1-q.y0)
+	return &q
+}
+
+// drawing says what is wrong with the four squares, or "": each solid in its
+// color, in order, level, as wide as high and 10 apart, give or take the
+// rounding of a fractional side.
+func (l *look) drawing() string {
+	sq := l.squares
+	for _, q := range sq {
+		if q == nil {
+			return fmt.Sprintf("squares missing: %s", l.squaresString())
+		}
+		if !q.solid {
+			return fmt.Sprintf("not solid: %s", l.squaresString())
+		}
+		if q.y0 != sq[0].y0 || q.y1 != sq[0].y1 {
+			return fmt.Sprintf("not level: %s", l.squaresString())
+		}
+		if abs(q.x1-q.x0-l.side) > 1 {
+			return fmt.Sprintf("not square at side %d: %s", l.side, l.squaresString())
+		}
+	}
+	for i := 1; i < 4; i++ {
+		if gap := sq[i].x0 - sq[i-1].x1; abs(gap-10) > 1 {
+			return fmt.Sprintf("gap %d: %s", gap, l.squaresString())
+		}
+	}
+	return ""
+}
+
+// drawn reports whether the squares have this side and, with the list closed,
+// all four show as they should; an open list hides some of them.
+func (l *look) drawn(side int) bool { return l.side == side && (l.list != nil || l.drawing() == "") }
+
+func (l *look) squaresString() string {
+	var parts []string
+	for _, q := range l.squares {
+		if q == nil {
+			parts = append(parts, "none")
+		} else {
+			parts = append(parts, fmt.Sprintf("%d,%d..%d,%d solid %v", q.x0, q.y0, q.x1, q.y1, q.solid))
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 func (l *look) String() string {
@@ -685,8 +758,8 @@ func (l *look) String() string {
 		}
 		return fmt.Sprintf("%d..%d", s.a, s.b)
 	}
-	return fmt.Sprintf("client %dx%d; fields %v thumbs %v grabbed %v; list %s mark %s highlight %s hover %s thumb %v; side %d checked %v",
-		l.cw, l.ch, l.fields, l.thumbs, l.grabbed, show(l.list), show(l.mark), show(l.highlight), show(l.hover), l.thumb, l.side, l.checked)
+	return fmt.Sprintf("client %dx%d; fields %v thumbs %v grabbed %v; list %s mark %s highlight %s hover %s thumb %v; side %d squares %s; checked %v",
+		l.cw, l.ch, l.fields, l.thumbs, l.grabbed, show(l.list), show(l.mark), show(l.highlight), show(l.hover), l.thumb, l.side, l.squaresString(), l.checked)
 }
 
 // look measures a screen copy, as the Linux driver's look does.
@@ -734,22 +807,16 @@ func (r *run) look(name string) *look {
 			l.thumb = true
 		}
 	}
-	// Four boxes, gaps of 10, each stroked 4 inside its column, read in their
-	// band only, below Zoom: an inactive window's idle focus ring is the same color.
-	boxes := -1
-	for x := left; x < l.cw-left; x++ {
-		n := 0
-		for y := 178; y < min(360, l.ch); y++ {
-			if img.RGBAAt(x, y) == lineColor {
-				n++
-			}
-		}
-		if n > 8 {
-			boxes = x
-		}
+	// The squares' height is the side rounded, even where the list hides some
+	// of them; yellow, the furthest from the list, is measured first.
+	for i, c := range squareColors {
+		l.squares[i] = fill(img, c)
 	}
-	if boxes >= 0 {
-		l.side = (boxes + 1 + 4 - left - 30) / 4
+	for i := 3; i >= 0; i-- {
+		if q := l.squares[i]; q != nil {
+			l.side = q.y1 - q.y0
+			break
+		}
 	}
 	filled := 0
 	for x := left + 5; x < left+17; x++ {
@@ -856,7 +923,7 @@ func (r *run) caseWorkspace() {
 	r.said("Ctrl+1 reselects Editor without a word")
 	r.chord(ctrl, vk2)
 	l = r.look("viewer")
-	r.check("Viewer starts at 100%", l.side == 50, l.String())
+	r.check("Viewer starts at 100%", l.drawn(50), l.String())
 	r.chord(ctrl, vk3)
 	l = r.look("settings")
 	settingsVolume := l.slider
@@ -886,7 +953,7 @@ func (r *run) caseWorkspace() {
 	r.check("it opens on the current choice", sameSpan(l.highlight, &span{top + 1 + 2*row, top + 1 + 3*row}), l.String())
 	r.row(4)
 	l = r.look("")
-	r.check("150% sizes the boxes", l.side == 75 && l.list == nil, l.String())
+	r.check("150% sizes the squares", l.drawn(75) && l.list == nil, l.String())
 	r.chord(ctrl, vk3)
 	l = r.look("")
 	r.click(left+11, l.fields[0].b+50)
@@ -904,7 +971,7 @@ func (r *run) caseWorkspace() {
 	r.check("by selector, Editor kept them off", !l.checked, l.String())
 	r.selectView(1)
 	l = r.look("")
-	r.check("Viewer kept its zoom", l.side == 75, l.String())
+	r.check("Viewer kept its zoom", l.drawn(75), l.String())
 	r.selectView(2)
 	l = r.look("")
 	r.check("Settings kept both values", !l.checked && l.slider == changedVolume, l.String())
@@ -917,7 +984,7 @@ func (r *run) caseWorkspace() {
 	r.chord(ctrl, vk2)
 	r.chord(ctrl, vkR)
 	l = r.look("viewer-reset")
-	r.check("Ctrl+2 then Ctrl+R, with no click, resets Viewer", l.side == 50, l.String())
+	r.check("Ctrl+2 then Ctrl+R, with no click, resets Viewer", l.drawn(50), l.String())
 	r.chord(ctrl, vk1)
 	l = r.look("")
 	r.check("and not Editor", !l.checked, l.String())
@@ -939,10 +1006,10 @@ func (r *run) caseWorkspace() {
 	r.notch(-1)
 	r.notch(-1)
 	l = r.look("zoom-scrolled")
-	r.check("the wheel scrolls the list and keeps it open", l.side == 50 && sameSpan(l.list, &opened), l.String())
+	r.check("the wheel scrolls the list and keeps it open", l.drawn(50) && sameSpan(l.list, &opened), l.String())
 	r.row(7)
 	l = r.look("")
-	r.check("the last row is 300%", l.side == 150 && l.list == nil, l.String())
+	r.check("the last row is 300%", l.drawn(150) && l.list == nil, l.String())
 	r.hold(vkReturn, 1200*time.Millisecond)
 	last := r.look("zoom-reopened")
 	r.check("a held Enter opens the list once, at the last row", last.list != nil && last.highlight != nil && last.highlight.b >= last.list.b-2, last.String())
@@ -953,16 +1020,16 @@ func (r *run) caseWorkspace() {
 	r.check("Up moves the highlight two rows", moved, l.String())
 	r.tap(vkEscape)
 	l = r.look("")
-	r.check("Escape keeps 300%", l.side == 150 && l.list == nil, l.String())
+	r.check("Escape keeps 300%", l.drawn(150) && l.list == nil, l.String())
 	r.tap(vkSpace)
 	r.tap(vkHome)
 	r.tap(vkReturn)
 	l = r.look("")
-	r.check("Space opens it, and Home and Enter choose 50%", l.side == 25 && l.list == nil, l.String())
+	r.check("Space opens it, and Home and Enter choose 50%", l.drawn(25) && l.list == nil, l.String())
 	r.tap(vkSpace)
 	r.tap(vkTab)
 	l = r.look("")
-	r.check("Tab closes it without a choice", l.side == 25 && l.list == nil, l.String())
+	r.check("Tab closes it without a choice", l.drawn(25) && l.list == nil, l.String())
 	r.said("none of that switches views")
 
 	r.step("the selection, the keyboard's row and the pointer's row, from 100%")
@@ -973,10 +1040,10 @@ func (r *run) caseWorkspace() {
 	r.pointAt(4)
 	r.rows("100% selected, 125% highlighted and 150% hovered all show", "zoom-three-rows", 2, 3, 4)
 	l = r.look("")
-	r.check("and the boxes keep 100%", l.side == 50, l.String())
+	r.check("and the squares keep 100%", l.drawn(50), l.String())
 	r.tap(vkReturn)
 	l = r.look("")
-	r.check("Enter chooses 125%, not the hovered 150%", l.side == 63 && l.list == nil, l.String())
+	r.check("Enter chooses 125%, not the hovered 150%", l.drawn(63) && l.list == nil, l.String())
 	r.field(1)
 	r.pointAt(5)
 	r.rows("reopened, 125% is selected", "", 3, 3, 5)
@@ -1001,7 +1068,7 @@ func (r *run) caseWorkspace() {
 	r.rows("Home scrolls back under the pointer", "", 3, 0, 6)
 	r.row(5)
 	l = r.look("")
-	r.check("a click chooses the hovered row, 175%", l.side == 88 && l.list == nil, l.String())
+	r.check("a click chooses the hovered row, 175%", l.drawn(88) && l.list == nil, l.String())
 	r.said("hovering and choosing switch no view")
 
 	r.step("Windows: a captured drag of the list's scrollbar that ends outside the window")
@@ -1029,7 +1096,7 @@ func (r *run) caseWorkspace() {
 		r.check("coming back onto a row lights it", l.list != nil && l.hover != nil && l.mark != nil && l.highlight != nil && under(l, 2), l.String())
 		r.tap(vkEscape)
 		l = r.look("")
-		r.check("Escape closes it with 175% kept", l.side == 88 && l.list == nil, l.String())
+		r.check("Escape closes it with 175% kept", l.drawn(88) && l.list == nil, l.String())
 	} else {
 		r.untest("a captured drag of the list's scrollbar that ends outside the window", "the thumb was not found: "+l.String())
 		r.tap(vkEscape)
@@ -1042,7 +1109,7 @@ func (r *run) caseWorkspace() {
 	r.rows("the list is open on 100% with 125% highlighted", "", 2, 3, -1)
 	other := r.second()
 	l = r.look("another-window")
-	r.check("activating another window closes the list", l.list == nil && l.side == 50, l.String())
+	r.check("activating another window closes the list", l.list == nil && l.drawn(50), l.String())
 	r.said("and switches no view")
 	code, lines := other.exit(true)
 	r.check("the other window closes cleanly", code == 0 && len(lines) == 0, fmt.Sprintf("exit %d; stderr [%s]", code, joined(lines)))
@@ -1137,7 +1204,7 @@ func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same name)")
 	name := flag.String("name", "", "file prefix in the output directory (default: the case)")
-	which := flag.String("case", "workspace", "workspace, editing, slider, fields, paste or close")
+	which := flag.String("case", "workspace", "workspace, editing, slider, canvas, fields, paste or close")
 	ownerDelay := flag.Duration("owner", 0, "instead, be a clipboard owner that supplies -text this long after it is asked (the paste case's helper)")
 	ownerText := flag.String("text", "", "the owner's text; \\n is a line break")
 	flag.Parse()
@@ -1181,6 +1248,8 @@ func main() {
 		r.caseWorkspace()
 	case "slider":
 		r.caseSlider()
+	case "canvas":
+		r.caseCanvas()
 	case "close":
 		r.drain(500 * time.Millisecond)
 		r.look("start")

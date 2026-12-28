@@ -2,7 +2,8 @@
 """Example ports stage 7: drive dfx2_example_workspace with real compositor
 input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
 provides (--exec). Stage 7.3 replaced the Volume fader with a slider and added
-the slider run.
+the slider run. Stage 7.4 measures Viewer's drawn squares instead of the debug
+outlines they replaced, and adds the canvas run.
 
 The example has no hooks. Its switch lines on stdout say which IDs changed; the
 compositor's pixels say what each view shows. Text is compared through the
@@ -20,7 +21,7 @@ import subprocess
 import sys
 import time
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("fields_drive", HERE / "fields_drive.py")
@@ -36,7 +37,7 @@ HIGHLIGHT = (47, 77, 110)  # ui's dropHighlight, the keyboard's row
 HOVER = (72, 72, 76)       # ui's dropHover, the pointer's row
 BOTH = (69, 95, 124)       # ui's dropBoth, when they are one
 BORDER = (111, 111, 112)   # ui's dropBorder
-LINE = (52, 90, 131)       # ui's debuggerLine
+SQUARES = ((204, 51, 51), (51, 204, 51), (51, 51, 204), (204, 204, 51))  # Viewer's red, green, blue and yellow
 THUMB = (81, 81, 84)       # ui's scrollColor
 SLIDER = (71, 118, 166)    # ui's sliderFace, a slider's thumb
 GRABBED = (76, 148, 220)   # ui's sliderGrabbed, the thumb during a drag
@@ -78,7 +79,7 @@ class Workspace(fields.Keys):
         border = runs(LEFT, BORDER, 2 * ROW)
         # The selection's bar is at the list's left edge, inset in its row.
         marks = [r for r in runs(LEFT + 2, ACCENT, ROW // 2) if border and border[0][0] <= r[0] and r[1] <= border[0][1]]
-        boxes = [x for x in range(img.width) if sum(px[x, y] == LINE for y in range(img.height)) > 8]
+        squares = [fill(img, color) for color in SQUARES]
         filled = sum(px[x, y] == ACCENT for x in range(LEFT + 5, LEFT + 17) for y in range(60, min(130, img.height)))
         # A slider's thumb can cover the column the fields are found in.
         fields = runs(LEFT + 4, {FACE, SLIDER, GRABBED}, 18)
@@ -99,9 +100,44 @@ class Workspace(fields.Keys):
             hover=(runs(LEFT + 4, {HOVER, BOTH}, ROW // 2) or [None])[0],
             mark=marks[0] if marks else None,
             thumb=any(runs(x, THUMB, 24) for x in range(LEFT + 180, LEFT + 200)),
-            side=(max(boxes) + 1 + 4 - LEFT - 30) // 4 if boxes else None,  # four boxes, gaps of 10, an inset of 4
+            squares=squares,
+            # The squares' height is the side rounded, even where the list hides some
+            # of them; yellow, the furthest from the list, is measured first.
+            side=next((sq[3] - sq[1] for sq in reversed(squares) if sq), None),
             checked=filled > 90)
         return self.seen
+
+    def drawing(self):
+        """What is wrong with the last look's four squares, or None: each solid in
+        its color, in order, level, as wide as high and 10 apart, give or take the
+        rounding of a fractional side."""
+        sq = self.seen["squares"]
+        if not all(sq):
+            return f"squares missing: {sq}"
+        if any(not q[4] for q in sq):
+            return f"not solid: {sq}"
+        side = self.seen["side"]
+        if any(q[1] != sq[0][1] or q[3] != sq[0][3] for q in sq):
+            return f"not level: {sq}"
+        if any(abs((q[2] - q[0]) - side) > 1 for q in sq):
+            return f"not square at side {side}: {sq}"
+        gaps = [b[0] - a[2] for a, b in zip(sq, sq[1:])]
+        if any(abs(g - 10) > 1 for g in gaps):
+            return f"gaps {gaps}"
+        return None
+
+    def notch(self, up=True, *modifiers):
+        # Accepted limit: under XWayland the first scroll after pointer motion
+        # arrives as zero, so this sends one to be lost.
+        for m in modifiers:
+            self.key(m, PRESSED)
+        for _ in range(1 + (self.backend == "x11" and self.moved)):
+            self.shell.eval(f"__p.notify_discrete_scroll(0, {0 if up else 1}, 1); 1")
+            time.sleep(0.1)
+        for m in reversed(modifiers):
+            self.key(m, RELEASED)
+        self.moved = False
+        time.sleep(0.3)
 
     def at(self, x, y):
         f, o = self.seen["frame"], self.seen["origin"]
@@ -155,7 +191,20 @@ class Workspace(fields.Keys):
     def sees(self, name, shot=None, **want):
         seen = self.look(shot)
         got = {k: seen[k] for k in want}
+        if "side" in want and want.get("list", seen["list"]) is None:
+            got["drawing"], want["drawing"] = self.drawing(), None  # all four show: measure them all
         return self.check(name, got == want, saw=got, want=want)
+
+
+def fill(img, color):
+    """The bounding box of the pixels exactly color, and whether it is solid, or None."""
+    bands = [band.point(lambda v, c=c: 255 if v == c else 0) for band, c in zip(img.split(), color)]
+    mask = ImageChops.multiply(ImageChops.multiply(bands[0], bands[1]), bands[2])
+    box = mask.getbbox()
+    if not box:
+        return None
+    area = (box[2] - box[0]) * (box[3] - box[1])
+    return (*box, mask.crop(box).histogram()[255] == area)
 
 
 def audition(g):
@@ -183,7 +232,7 @@ def audition(g):
     g.check("its rows are 22 high", bottom - top == 8 * ROW + 2, list=(top, bottom))
     g.check("it opens on the current choice", g.seen["highlight"] == (top + 1 + 2 * ROW, top + 1 + 3 * ROW), highlight=g.seen["highlight"])
     g.row(4)
-    g.sees("150% sizes the boxes", side=75, list=None)
+    g.sees("150% sizes the squares", side=75, list=None)
     g.chord("ctrl", "three")
     g.press(LEFT + 11, g.look()["fields"][0][1] + 50)
     g.press(*thumb_middle(g, 1))  # Volume's thumb: focus, and no edit
@@ -248,7 +297,7 @@ def audition(g):
     g.chord("down")
     g.row(4, g.at)
     g.rows("100% selected, 125% highlighted and 150% hovered all show", "zoom-three-rows", mark=2, highlight=3, hover=4)
-    g.sees("and the boxes keep 100%", side=50)
+    g.sees("and the squares keep 100%", side=50)
     g.chord("enter")
     g.sees("Enter chooses 125%, not the hovered 150%", side=63, list=None)
     g.field(1)
@@ -342,37 +391,26 @@ def sliders(g):
 
     def shows(name, want_zoom, side, chosen, shot=None):
         g.look(shot)
-        got = dict(zoom=round(0.5 + 2.5 * g.seen["thumbs"][2], 3), side=g.seen["side"], preset=preset())
-        return g.check(name, abs(got["zoom"] - want_zoom) <= 0.015 and got["side"] == side and got["preset"] == chosen,
-                       saw=got, want=dict(zoom=want_zoom, side=side, preset=chosen))
+        got = dict(zoom=round(0.5 + 2.5 * g.seen["thumbs"][2], 3), side=g.seen["side"], preset=preset(), drawing=g.drawing())
+        return g.check(name, abs(got["zoom"] - want_zoom) <= 0.015 and got["side"] == side and got["preset"] == chosen
+                       and got["drawing"] is None, saw=got, want=dict(zoom=want_zoom, side=side, preset=chosen, drawing=None))
 
-    def notch(up=True, *modifiers):
-        # Accepted limit: under XWayland the first scroll after pointer motion
-        # arrives as zero, so this sends one to be lost.
-        for m in modifiers:
-            g.key(m, PRESSED)
-        for _ in range(1 + (g.backend == "x11" and g.moved)):
-            g.shell.eval(f"__p.notify_discrete_scroll(0, {0 if up else 1}, 1); 1")
-            time.sleep(0.1)
-        for m in reversed(modifiers):
-            g.key(m, RELEASED)
-        g.moved = False
-        time.sleep(0.3)
+    notch = g.notch
 
     g.chord("ctrl", "two")
     g.drain()
-    shows("Viewer starts at 1x, 100% and 50-unit boxes", 1, 50, True, "slider-viewer")
+    shows("Viewer starts at 1x, 100% and 50-unit squares", 1, 50, True, "slider-viewer")
     x, y = thumb_middle(g, 2)
     g.press(x + 4, y)
     shows("pressing Zoom's thumb off-center changes nothing", 1, 50, True)
     for _ in range(4):
         g.chord("right")
-    shows("four Right presses give 1.1x, a blank Preset and 55-unit boxes", 1.1, 55, False, "slider-between")
+    shows("four Right presses give 1.1x, a blank Preset and 55-unit squares", 1.1, 55, False, "slider-between")
     g.field(1)
     g.row(4)
-    shows("choosing 150% gives 1.5x and 75-unit boxes, and Zoom follows", 1.5, 75, True, "slider-preset")
+    shows("choosing 150% gives 1.5x and 75-unit squares, and Zoom follows", 1.5, 75, True, "slider-preset")
     g.chord("ctrl", "r")
-    shows("Ctrl+R restores 1x, 100% and 50-unit boxes", 1, 50, True)
+    shows("Ctrl+R restores 1x, 100% and 50-unit squares", 1, 50, True)
 
     # The track, a drag through the presets, and past the field's end.
     g.at(*track(g, 2, 0.8))
@@ -385,7 +423,7 @@ def sliders(g):
         g.at(*track(g, 2, position))
         time.sleep(0.2)
         sides.append(g.look()["side"])
-    g.check("the boxes follow a drag through the presets", sides[0] > sides[1] > sides[2] and abs(sides[2] - 50) <= 1, sides=sides)
+    g.check("the squares follow a drag through the presets", sides[0] > sides[1] > sides[2] and abs(sides[2] - 50) <= 1, sides=sides)
     # Below the window, as a stream: GDK holds back a lone last motion.
     x, _ = track(g, 2, 0.2)
     height = g.seen["size"][1]
@@ -416,7 +454,7 @@ def sliders(g):
     before = readout(2)
     notch(True, "alt")
     alt = readout(2)
-    shows("Alt moves a tenth: off the preset, the boxes all but still", 1.2525, 63, False)
+    shows("Alt moves a tenth: off the preset, the squares all but still", 1.2525, 63, False)
     g.check("and the readout changed", alt != before)
     notch(True, "ctrl", "alt")
     shows("Ctrl+Alt is a plain notch, to 1.2775x", 1.2775, 64, False)
@@ -473,6 +511,72 @@ def sliders(g):
     g.chord("ctrl", "three")
     g.check("and leaves Volume at 25", near(g.look()["slider"], 0.25), slider=g.seen["slider"])
     g.said("each shortcut is one switch", SWITCH(s, v), SWITCH(v, s), SWITCH(s, v), SWITCH(v, s))
+    g.idle("a settled window is idle")
+    g.chord("ctrl", "q")
+    g.finish("Ctrl+Q")
+
+
+def canvas(g):
+    """Stage 7.4: Viewer's squares are one canvas in a scroll area under Preset and Zoom."""
+    e, v = "editor", "viewer"
+
+    def preset(row):
+        g.field(1)
+        if row == "end":
+            g.chord("end")
+            g.chord("enter")
+        else:
+            g.row(row)
+
+    def drawn():
+        """The squares as they stand: the red one's left edge, the drawing's width and the side."""
+        sq = g.look()["squares"]
+        return dict(left=sq[0][0] if sq[0] else None, width=sq[3][2] - sq[0][0] if sq[0] and sq[3] else None, side=g.seen["side"])
+
+    g.chord("ctrl", "two")
+    g.drain()
+    # The side and the total width at each of decision 8's zooms, with all four squares showing.
+    for row, zoom, side, width in ((0, 50, 25, 130), (2, 100, 50, 230), (4, 150, 75, 330), ("end", 300, 150, 630)):
+        preset(row)
+        g.sees(f"{zoom}% draws {side}-unit squares", f"canvas-{zoom}", side=side, list=None)
+        got = drawn()
+        g.check(f"at {zoom}% the drawing is {width} wide from the left edge", got == dict(left=LEFT, width=width, side=side),
+                saw=got, want=dict(left=LEFT, width=width, side=side))
+
+    # A narrow window: the drawing overflows at 300% and would fit at 100%.
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 500, 600);")
+    time.sleep(1)
+    before = g.look("canvas-narrow")
+    width = before["size"][0]
+    g.check("the narrow window cuts the 300% drawing", 2 * LEFT + 230 < width < 2 * LEFT + 630, size=before["size"])
+    g.check("narrowing leaves the drawing at the left edge", drawn()["left"] == LEFT, saw=drawn())
+    controls = before["fields"], before["thumbs"]
+    # Shift turns the wheel sideways, down meaning right: two notches of 70.
+    y = g.seen["squares"][0][1] + 20
+    g.at(LEFT + 100, y)
+    g.notch(False, "shift")
+    g.notch(False, "shift")
+    scrolled = g.look("canvas-scrolled")
+    green = scrolled["squares"][1]
+    offset = LEFT + 160 - green[0] if green else None
+    g.check("two sideways notches scroll the drawing 140 toward yellow", offset == 140, offset=offset, green=green)
+    g.check("the controls stay put", (scrolled["fields"], scrolled["thumbs"]) == controls,
+            saw=(scrolled["fields"], scrolled["thumbs"]), want=controls)
+    g.check("the side is unchanged", scrolled["side"] == 150, side=scrolled["side"])
+    g.chord("ctrl", "one")
+    g.chord("ctrl", "two")
+    back = g.look("canvas-returned")["squares"][1]
+    g.check("switching away and back keeps the place", back == green, saw=back, want=green)
+    g.chord("ctrl", "r")
+    got = drawn()
+    g.check("Ctrl+R restores 100% at the scroll origin", got == dict(left=LEFT, width=230, side=50) and g.drawing() is None,
+            saw=got, drawing=g.drawing())
+    preset("end")
+    got = drawn()
+    g.look("canvas-reset-300")
+    g.check("back at 300% in the narrow window, the red square starts at the left edge again", got["left"] == LEFT
+            and got["side"] == 150 and g.seen["squares"][1][0] == LEFT + 160, saw=got, green=g.seen["squares"][1])
+    g.said("each shortcut is one switch", SWITCH(v, e), SWITCH(e, v))
     g.idle("a settled window is idle")
     g.chord("ctrl", "q")
     g.finish("Ctrl+Q")
@@ -622,7 +726,7 @@ def main():
     Workspace.backend = args.gdk_backend
     shell = Shell()
     summary = dict(gdk_backend=args.gdk_backend, checks=[])
-    for name, body in (("workspace", audition), ("editing", editing), ("slider", sliders), ("close", closing)):
+    for name, body in (("workspace", audition), ("editing", editing), ("slider", sliders), ("canvas", canvas), ("close", closing)):
         g = None
         try:
             g = Workspace(shell, args.binary, out, env, (), name)

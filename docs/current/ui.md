@@ -20,6 +20,8 @@ Stage 7.2 adds [text fields](#text-fields), native text input and the clipboard,
 
 Stage 7.3 adds the horizontal [slider](#controls-and-input). In the workspace example, Viewer's Zoom slider and Preset combo share one zoom factor. Settings shows Volume in percent. The [stage 7 record](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) covers portable tests, native runs on Wayland, XWayland and [Windows](../../evidence/example-ports/stage-7.md#windows-results-73), and Michael's [hands-on checks](../../evidence/example-ports/stage-7.md#hands-on-73) on both hosts. Michael accepted stage 7.3 on 2026-12-18 with the [recorded limits](../../evidence/example-ports/stage-7.md#known-limits-73) and [review dispositions](../../evidence/example-ports/stage-7.md#review-status-73).
 
+Stage 7.4 adds the [canvas](#canvas), a passive surface for application drawing. In the workspace example, Viewer draws dfx's four colored squares on one canvas in a scroll area under Preset and Zoom. The candidate has portable tests and native Linux runs on Wayland and XWayland, recorded in the [stage 7 record](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing). Michael completed his [Linux hands-on pass](../../evidence/example-ports/stage-7.md#hands-on-74) on 2026-12-28. Windows validation, including his hands-on pass, and acceptance remain pending.
+
 The [runtime contract](runtime.md) still governs lifetime, threads, posting, failure and shutdown. This document covers only what UI content adds.
 
 ## Programming model
@@ -79,10 +81,11 @@ The application owns its domain values and composes the view with ordinary Go fu
 - `Combo(key, label, current, items)` returns the index to use from now on and whether the user chose another; see [Combo](#combo).
 - `Input(key, label, value)` and `InputMultiline(key, layout, value)` return the text to use from now on and whether the user changed it, and `InputWithSubmit` also reports Enter; see [Text fields](#text-fields).
 - `Workspace(key, layout, workspace)` records the current view of an application-owned [workspace](#workspace).
+- `Canvas(layout, draw)` records a keyless [drawing surface](#canvas) whose function draws after layout.
 
 The framework calls the view once per frame and never replays it. A view that handles an activation or edit before recording what it changes shows the result in the same frame. When an action changes something already recorded, such as a list above the button that reorders it, the application calls `Invalidate` once from the view to get a follow-up frame; the [composition example](../../examples/dfx2_example_composition/README.md) does this for its sidebar.
 
-Programmer mistakes panic: a duplicate or empty key, a value outside [0, 1] or NaN, slider bounds that are not finite with `min` below `max` or a slider value outside them, a negative or non-finite `Layout` value, a minimum above its maximum, a nil body, and use of a frame after its draw call returned. The panic becomes an application failure with its stack and the window/frame in the error, and the runtime's cancel-and-drain path follows. It never unwinds through a native callback.
+Programmer mistakes panic: a duplicate or empty key, a value outside [0, 1] or NaN, slider bounds that are not finite with `min` below `max` or a slider value outside them, a negative or non-finite `Layout` value, a minimum above its maximum, a nil body or canvas function, use of a frame after its draw call returned, and the [canvas](#canvas) misuses its section lists. The panic becomes an application failure with its stack and the window/frame in the error, and the runtime's cancel-and-drain path follows. It never unwinds through a native callback.
 
 The meter's displayed peak attacks immediately and falls linearly at 0.5 units per second of monotonic time; it requests animation only while the peak is above the latest level. Removing a key from the view discards its state; reintroducing the key starts fresh.
 
@@ -165,6 +168,7 @@ Leaf sizes are intrinsic:
 | `Combo` | A field 200 wide, or the room if that is less, as tall as a one-line button. Its caption follows after 6, on one line. |
 | `Slider` | Laid out as a combo. Its thumb is 14 wide and inset 2 in the field, so at full width the thumb's center travels 182. |
 | `SizeDebugger` | Fills its main axis as if it had `Flex: 1`, and the whole cross axis. On an axis with no bound it is 120 wide or 80 high. |
+| `Canvas` | Takes its `Layout`: with no size along its container's main axis it fills it as `Flex: 1` would, and it fills the room offered across. On an axis with no bound its drawing area is 120 wide or 80 high, plus padding. |
 
 `SizeDebugger(showLabel)` is a keyless, stateless placeholder: an inset outline, two diagonals and, with `showLabel`, its own size in whole logical units.
 
@@ -487,6 +491,43 @@ If the workspace switched after it was recorded, the view on screen is on its wa
 
 **Limits.** Pointer input keeps its usual target, the last layout drawn. A press or double-click on a tree in a view that has been switched away from, before the next frame, still selects or opens there and calls its callbacks, after `OnSwitch`. The same happens to a tree the application simply stops recording. Tab pressed in that same interval still moves through the old view's layout, and any focus it gives there is lost with the view. If `OnSwitch` itself switches again after a choice in the selector, the field shows the first choice until the next frame.
 
+## Canvas
+
+```go
+side := 50 * d.zoom
+f.ScrollXY("content", ui.Layout{Gap: 10}, &d.scroll, func(f *ui.Frame) {
+	f.Canvas(ui.Layout{Width: 4*side + 30, Height: side}, func(c *ui.Canvas) {
+		for i, color := range colors { // ui.RGB(204, 51, 51), ...
+			c.FillRect(float64(i)*(side+10), 0, side, side, color)
+		}
+	})
+	f.Label(fmt.Sprintf("Viewing at %.2f%%", d.zoom*100))
+})
+```
+
+A canvas is one ordinary layout item whose contents the application draws. It is keyless and passive: no hit target, focus, retained state or animation of its own. Nothing about it survives the frame.
+
+**Size.** Layout decides it before anything is drawn, and the drawing never affects it. An empty `Layout` fills the room left along its container's main axis, as a [scroll area](#scroll-areas) does, and the room offered across it. Explicit sizes, flex weights and bounds follow the usual [layout](#layout) rules. On an axis with no bound and no size, the drawing area is 120 wide or 80 high, with padding added around it. `Padding` insets the drawing area and `Gap` is unused. For a drawing larger than its place, put the canvas in a `Scroll` or `ScrollXY` area.
+
+**When it draws.** After the view returns and layout is solved, the framework calls `draw` once, on the UI thread, as it builds the frame's drawing commands in place order. A canvas none of whose drawing area shows within its enclosing clips is not called. The view's `Frame` has expired by then, so a canvas records no controls. The `Canvas` is valid only during the call; using it afterwards, or a non-finite argument, or a negative size, thickness or radius, panics. A panic or a text failure in `draw` fails the frame as one in the view does.
+
+**Coordinates.** Logical units, with the origin at the top left of the drawing area. `Size` reports the whole drawing area allocated in this frame, whatever is clipped, so a scrolled canvas draws as if unclipped and the area shows its visible part. The surface scale applies once. Rectangle edges round to whole physical pixels independently, so shapes that share an edge in logical units share it on screen, and sides at fractional sizes can differ by a pixel. Lines and rounded corners are antialiased at their exact positions.
+
+**Drawing.** Commands composite in call order over what is already there, clipped to the drawing area and the layout around it. Later items draw over the canvas as usual, and an open combo list draws above it.
+
+| Method | Draws |
+| --- | --- |
+| `FillRect(x, y, w, h, color)` | A rectangle from its top left |
+| `StrokeRect(x, y, w, h, thickness, color)` | A border inside the rectangle, each pixel covered once, so a translucent border has even corners; at least one pixel thick |
+| `FillRoundRect(x, y, w, h, radius, color)` | A rectangle with antialiased corners, the radius limited to half the shorter side |
+| `Line(x1, y1, x2, y2, thickness, color)` | An antialiased segment, its ends cut flat at the endpoints. Only the part near the clip is rasterized, so a long line costs what its visible part does |
+| `Text(x, y, text, color)` | The first line of text, unwrapped, in the UI font, with its line box's top left at `(x, y)`. Text after the first line break is never shaped or cached |
+| `TextSize(text)` | That line box's width and height; empty text measures zero |
+
+`Color` is `image/color.NRGBA`, straight alpha: `RGB(r, g, b)` is opaque, and `RGBA(r, g, b, a)` runs from 0, transparent, to 255. Text uses the window's [text system](#text): the same font, shaping, fallback and caches as labels. Color glyphs take the text color's alpha too, so transparent text draws nothing.
+
+**Limits.** There are no circles, curves, paths, gradients, images or transforms, no font choice, size or alignment, and no multiline text. A canvas cannot be pressed or scrolled by itself: interaction is for the node canvas.
+
 ## Frames and scheduling
 
 A frame is one evaluation of the view: the framework calls `draw` once, measures the record, renders it and presents the image. Layout, rewrapping and exposure never call `draw` again. Frames arise from input, `Invalidate`, a changed surface size or scale, and active animation. An exposed window whose image is still valid only repaints the retained image.
@@ -503,11 +544,11 @@ Closing seals content work at once: no further frame starts, a frame already ren
 
 Only one dispatch turn runs at a time, whichever native path delivered it, and setup counts as one. The core refuses a wake that arrives during a turn: no application callback, frame or view evaluation ever nests inside another. That wake is spent, so the running turn's closing check requests another if work remains. Backends need no knowledge of the refusal. On GTK it does not arise in practice; on Win32 it backs the size/move guards described below.
 
-A view panic, a rendering error (for example an image over the size limit), a text-system error, a presentation failure or a failed capture release enters the runtime's fatal cancel-and-drain path with the window ID and frame number in the error. A panic in content release is a cleanup failure: `Run` returns it, with its stack, alongside any earlier failure.
+A view or canvas panic, a rendering error (for example an image over the size limit), a text-system error, a presentation failure or a failed capture release enters the runtime's fatal cancel-and-drain path with the window ID and frame number in the error. A panic in content release is a cleanup failure: `Run` returns it, with its stack, alongside any earlier failure.
 
 ## Rendering
 
-Each window renders into one reusable, opaque, premultiplied BGRA frame on the CPU: clipped fills, antialiased lines and rounded rectangles, glyph coverage masks and premultiplied color glyphs. Logical geometry multiplies by the surface scale into physical pixels. Image dimensions use checked arithmetic and a 256 MiB limit per image; exceeding it is a reported rendering failure, and a failed resize keeps the previous frame. Storage is reused unless it is more than four times the new size.
+Each window renders into one reusable, opaque, premultiplied BGRA frame on the CPU: clipped fills, antialiased lines and rounded rectangles, glyph coverage masks and premultiplied color glyphs, which a translucent text color fades. Logical geometry multiplies by the surface scale into physical pixels. Image dimensions use checked arithmetic and a 256 MiB limit per image; exceeding it is a reported rendering failure, and a failed resize keeps the previous frame. Storage is reused unless it is more than four times the new size.
 
 Presentation hands the complete frame to the backend, which copies it synchronously into storage the backend owns; native code never retains the Go slice. That copy keeps ownership simple for the first renderer and has not been measured as a bottleneck.
 
