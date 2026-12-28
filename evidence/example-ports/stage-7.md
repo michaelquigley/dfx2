@@ -429,7 +429,7 @@ Report what differed, if anything, and whether a touchpad was tried; no logs are
 
 ## Stage 7.4: custom drawing
 
-Stage 7.4 adds [`Frame.Canvas`](../../docs/current/ui.md#canvas), a passive drawing surface in an ordinary layout item, with `Color`, `RGB` and `RGBA`. In the [workspace example](../../examples/dfx2_example_workspace/README.md), Viewer's four debug boxes became dfx's red, green, blue and yellow squares on one canvas, with the caption below, in a `ScrollXY` area whose position Viewer keeps and Ctrl+R resets. The [work order](../../docs/future/example-ports-canvas-work-order.md) was implemented on `fd7d427` after Michael's go-ahead on 2026-12-18. Michael completed his [Linux hands-on pass](#hands-on-74) after both [review fixes](#review-status-74). **Ready for Windows validation.** The Windows hands-on pass and stage acceptance remain pending.
+Stage 7.4 adds [`Frame.Canvas`](../../docs/current/ui.md#canvas), a passive drawing surface in an ordinary layout item, with `Color`, `RGB` and `RGBA`. In the [workspace example](../../examples/dfx2_example_workspace/README.md), Viewer's four debug boxes became dfx's red, green, blue and yellow squares on one canvas, with the caption below, in a `ScrollXY` area whose position Viewer keeps and Ctrl+R resets. The [work order](../../docs/future/example-ports-canvas-work-order.md) was implemented on `fd7d427` after Michael's go-ahead on 2026-12-18. Michael completed his [Linux hands-on pass](#hands-on-74) after both [review fixes](#review-status-74). The native [Windows results](#windows-results-74) match the model and Linux with no product finding and no driver change; Michael completed his [Windows hands-on pass](#hands-on-74) the same day. Stage acceptance remains pending.
 
 Host: as for stages 7.1 to 7.3, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `fd7d427`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -493,7 +493,7 @@ Terminus `22920e9d9ab0` (project rubric, 11 qualities, all 112 starting-point fi
 
 **Linux, 2026-12-28.** Michael reported that the corrected candidate looked good after clarifying which scroll position survives a view switch. Viewer keeps the drawing's position. Editor keeps the text and resets its internal scroll position, as described under [Text fields](../../docs/current/ui.md#text-fields).
 
-**Windows pending.** Use the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, with 9 for the drag.
+**Windows, 2026-12-28.** Michael reported that the hands-on checks looked reasonable, after the [Windows results](#windows-results-74) and the [Windows checklist](#windows-hands-on-checklist-74) below. He did not list the individual checks, and did not say whether a touchpad or a display scale other than 100% was tried; both stay uncovered for this stage.
 
 ### Windows handoff, 7.4
 
@@ -502,3 +502,40 @@ Terminus `22920e9d9ab0` (project rubric, 11 qualities, all 112 starting-point fi
 3. No other example needs a rerun: the shared rendering changes leave every opaque pixel as it was, and the line fix touches only lines that reach outside their clip.
 4. Walk the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, and 9 for the drag, with a physical mouse and wheel; say whether a touchpad or a display scale other than 100% was tried.
 5. Return the results here with the revision, hashes and host details, and say what was not covered.
+
+### Windows results, 7.4
+
+Run on the Windows host on 2026-12-28 at **`14a8c20d6b7ad08dbd90ab19175e35cfd8d771af`** (the candidate), clean tree, `CGO_ENABLED=0` throughout, no production code and no driver source changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#18` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms and three wheel lines. Input is **synthetic `SendInput` in the interactive session** from the stage 7.1 driver [`windows/workspace/`](windows/workspace/) with the committed `canvas.go`, following the canvas run of [`linux/workspace_drive.py`](linux/workspace_drive.py) with the same check names; no physical mouse, wheel or keyboard. The squares are read from their exact fill colors over the whole client area, as on Linux. Evidence: [`windows/stage-7.4-canvas/`](windows/stage-7.4-canvas/), with SHA-256 in `binaries.sha256`.
+
+**Executables.** From the clean tree, stamped `vcs.revision=14a8c20…` and `vcs.modified=false`: `dfx2_example_workspace` `78469428…` and its driver `f2603896…`.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 21 packages, `go vet ./...` and `gofmt -l` are clean, and `go build ./...` builds every package. `make` is not installed on this host; its targets are those commands.
+
+| Run | Checks | Notes |
+| --- | --- | --- |
+| Workspace (`workspace.result.json`) | **62 of 62** | stage 7.1's checks, the zoom read from the squares' fills |
+| Editing (`editing.result.json`) | **18 of 18** | stage 7.2's checks |
+| Slider (`slider.result.json`) | **34 of 34** | stage 7.3's checks, each side now with all four squares solid, in order, level, square and 10 apart |
+| Canvas (`canvas.result.json`) | **19 of 19** | new; it passed a scratch trial first and then this run, with no driver change |
+| Close (`close.result.json`) | **1 of 1** | |
+
+**The canvas run.** At 50%, 100%, 150% and 300% the squares measured 25, 50, 75 and 150 a side with the drawing 130, 230, 330 and 630 wide from the left edge, every square solid in its exact color, level and 10 apart ([300%](windows/stage-7.4-canvas/canvas-04-canvas-300.png), with `Viewing at 300.00%` below). The client resized to 480 by 560 at 300% cuts the drawing after blue, with a horizontal scrollbar under it and red still at the left edge ([shot](windows/stage-7.4-canvas/canvas-05-canvas-narrow.png)); two Shift notches over the drawing scrolled it 140 toward yellow with Preset, Zoom and Zoom's thumb unmoved and the side 150 ([shot](windows/stage-7.4-canvas/canvas-06-canvas-scrolled.png): red cut to 10 px at the edge, the caption gone to the left but its last glyph). Ctrl+1 and Ctrl+2 brought back the same green edge; Ctrl+R gave 100% at the origin with all four squares 230 wide; End and Enter in Preset gave 300% in the narrow window with red at the left edge and green at 160 again. Each shortcut was one switch, the settled window used 0.0 ms of CPU over 3 s after resizing back to 800 by 600, and Ctrl+Q exited 0 with nothing on stderr.
+
+**Fractional sides on screen.** With the edges rounded independently, the workspace run's 125% drew squares 63, 62, 63 and 62 wide and 63 high, and 175% drew 88, 87, 88 and 87 by 88: the [known limit](#known-limits-74), within the driver's pixel. The slider run's four Right presses gave 1.1× with Preset blank and 55-unit squares, as on Linux.
+
+**Driver notes.** No change. The handoff expected corrections for reading fills over the whole client area; none were needed, because the only pixels of the squares' exact colors are the squares, including beside an open Preset list, where the hidden squares are simply absent and the list check reads the side from yellow.
+
+**Not covered here.** A physical mouse, wheel and keyboard, and a touchpad's continuous scrolling. Display scales other than 100%: the Remote Desktop session runs at 96 DPI and a change needs a sign-out, as before; the `ui` tests cover 1.25 and 2. Dragging the horizontal scrollbar natively, only the Shift wheel is scripted. Whether a Zoom drag's drawing follows smoothly, which the slider run samples at three points, and how the squares compare with dfx's Viewer, both for the eye. Other examples were not rerun, as the [handoff](#windows-handoff-74) says.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, including the overflow, the sideways scroll under fixed controls, the kept place across a view switch, and the reset to the origin.
+
+### Windows hands-on checklist, 7.4
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `78469428…`) and a physical mouse and wheel, the [README's hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, with 9 for the drag. The scripted run above establishes the sizes, the gaps, the overflow, the scroll offset, the kept place and the resets; what it cannot is below.
+
+1. **Step 14, the squares and the caption.** Scripted: sides, gaps, colors and the caption's text at four zooms. For you: compare them with dfx's Viewer by eye, and drag Zoom through its whole range to judge whether the drawing follows smoothly with the squares square and the gaps even.
+2. **Step 15, the narrow window.** Scripted: the overflow at 300%, the Shift wheel, the controls staying put, and the place kept across a view switch. For you: drag the horizontal scrollbar itself, and try a touchpad's sideways scroll if you have one, saying whether you did.
+3. **Step 16, Ctrl+R.** Fully scripted: 100% at the start, Editor and Settings keeping their values. Confirm by hand only if you like.
+4. **Step 9, the drag.** Scripted at 7.3. For you: the number staying legible as the thumb crosses it, and the feel of the drag with the drawing following.
+
+Report what differed, if anything, and whether a touchpad or a display scale other than 100% was tried; no logs are needed.

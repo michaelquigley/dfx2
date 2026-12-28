@@ -1,0 +1,373 @@
+{
+ "case": "workspace",
+ "checks": [
+  {
+   "check": "the client is 800 by 600",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {128 544}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "Ctrl+1 reselects Editor without a word",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Viewer starts at 100%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {96 126} {136 166}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,176..78,226 solid true; 88,176..138,226 solid true; 148,176..198,226 solid true; 208,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "Settings starts with Dark mode on and the volume at 50",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {128 158} {168 198} {208 238}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "with no click, the shortcuts go round",
+   "ok": true,
+   "detail": "stdout [switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'editor'], want [switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'editor']"
+  },
+  {
+   "check": "Editor starts with its statistics on",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {128 544}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "and they can be turned off",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {128 572}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "the zoom list shows eight rows and a bar",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "its rows are 22 high",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "it opens on the current choice",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "150% sizes the squares",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0.401] grabbed false; list none mark none highlight none hover none thumb false; side 75 squares 28,176..103,251 solid true; 113,176..188,251 solid true; 198,176..273,251 solid true; 283,176..358,251 solid true; checked false"
+  },
+  {
+   "check": "Dark mode is off and the volume is up to 60",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {130 156} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "by selector, Editor kept them off",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 572}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "Viewer kept its zoom",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {96 126} {136 166}] thumbs [-1 -1 0.401] grabbed false; list none mark none highlight none hover none thumb false; side 75 squares 28,176..103,251 solid true; 113,176..188,251 solid true; 198,176..273,251 solid true; 283,176..358,251 solid true; checked false"
+  },
+  {
+   "check": "Settings kept both values",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 158} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "each choice in the selector is one switch",
+   "ok": true,
+   "detail": "stdout [switched from 'settings' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings'], want [switched from 'settings' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings']"
+  },
+  {
+   "check": "choosing the view that shows is none",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Ctrl+2 then Ctrl+R, with no click, resets Viewer",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {96 126} {136 166}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,176..78,226 solid true; 88,176..138,226 solid true; 148,176..198,226 solid true; 208,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "and not Editor",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 572}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "nor Settings",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 158} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "the wheel scrolls the list and keeps it open",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark none highlight none hover 149..171 thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "the last row is 300%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,176..178,326 solid true; 188,176..338,326 solid true; 348,176..498,326 solid true; 508,176..658,326 solid true; checked false"
+  },
+  {
+   "check": "a held Enter opens the list once, at the last row",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 285..299 highlight 281..303 hover 281..303 thumb true; side 150 squares 28,304..178,326 solid true; 188,176..338,326 solid false; 348,176..498,326 solid true; 508,176..658,326 solid true; checked false"
+  },
+  {
+   "check": "Up moves the highlight two rows",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 285..299 highlight 237..259 hover 281..303 thumb true; side 150 squares 28,304..178,326 solid true; 188,176..338,326 solid false; 348,176..498,326 solid true; 508,176..658,326 solid true; checked false"
+  },
+  {
+   "check": "Escape keeps 300%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,176..178,326 solid true; 188,176..338,326 solid true; 348,176..498,326 solid true; 508,176..658,326 solid true; checked false"
+  },
+  {
+   "check": "Space opens it, and Home and Enter choose 50%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0] grabbed false; list none mark none highlight none hover none thumb false; side 25 squares 28,176..53,201 solid true; 63,176..88,201 solid true; 98,176..123,201 solid true; 133,176..158,201 solid true; checked false"
+  },
+  {
+   "check": "Tab closes it without a choice",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {96 126} {138 164}] thumbs [-1 -1 0] grabbed false; list none mark none highlight none hover none thumb false; side 25 squares 28,176..53,201 solid true; 63,176..88,201 solid true; 98,176..123,201 solid true; 133,176..158,201 solid true; checked false"
+  },
+  {
+   "check": "none of that switches views",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the list opens on 100%",
+   "ok": true,
+   "detail": "mark 2 highlight 2 hover -1, want 2 2 -1; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 171..193 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "100% selected, 125% highlighted and 150% hovered all show",
+   "ok": true,
+   "detail": "mark 2 highlight 3 hover 4, want 2 3 4; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 193..215 hover 215..237 thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "and the squares keep 100%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 193..215 hover 215..237 thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "Enter chooses 125%, not the hovered 150%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0.302] grabbed false; list none mark none highlight none hover none thumb false; side 63 squares 28,176..91,239 solid true; 101,176..163,239 solid true; 173,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "reopened, 125% is selected",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover 5, want 3 3 5; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover 237..259 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "hover on the highlight shows both",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover 3, want 3 3 3; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover 193..215 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "the scrollbar lights no row",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover -1, want 3 3 -1; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover none thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "back on a row",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover 5, want 3 3 5; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover 237..259 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "leaving the window clears it",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover -1, want 3 3 -1; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover none thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "entering straight onto a row lights it",
+   "ok": true,
+   "detail": "mark 3 highlight 3 hover 6, want 3 3 6; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 193..215 hover 259..281 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "after a notch the row now under the pointer is lit",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 131..145 highlight 127..149 hover 259..281 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "after a notch the row now under the pointer is lit",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 131..145 highlight 127..149 hover 259..281 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "Home scrolls back under the pointer",
+   "ok": true,
+   "detail": "mark 3 highlight 0 hover 6, want 3 0 6; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 197..211 highlight 127..149 hover 259..281 thumb true; side 63 squares none; none; 228,176..236,239 solid true; 246,176..308,239 solid true; checked false"
+  },
+  {
+   "check": "a click chooses the hovered row, 175%",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0.5] grabbed false; list none mark none highlight none hover none thumb false; side 88 squares 28,176..116,264 solid true; 126,176..213,264 solid true; 223,176..311,264 solid true; 321,176..408,264 solid true; checked false"
+  },
+  {
+   "check": "hovering and choosing switch no view",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "reopened on 175%, a row is lit",
+   "ok": true,
+   "detail": "mark 5 highlight 5 hover 3, want 5 5 3; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 241..255 highlight 237..259 hover 193..215 thumb true; side 88 squares none; none; 228,176..311,264 solid true; 321,176..408,264 solid true; checked false"
+  },
+  {
+   "check": "the thumb follows a drag out of the window, with no row lit while held or after the release outside",
+   "ok": true,
+   "detail": "thumb {127 255} -\u003e [{147 275}]; held: client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 213..227 highlight 209..231 hover none thumb false; side 88 squares none; none; 228,176..311,264 solid true; 321,176..408,264 solid true; checked false; released: client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 213..227 highlight 209..231 hover none thumb true; side 88 squares none; none; 228,176..311,264 solid true; 321,176..408,264 solid true; checked false"
+  },
+  {
+   "check": "coming back onto a row lights it",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 213..227 highlight 209..231 hover 165..187 thumb true; side 88 squares none; none; 228,176..311,264 solid true; 321,176..408,264 solid true; checked false"
+  },
+  {
+   "check": "Escape closes it with 175% kept",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0.5] grabbed false; list none mark none highlight none hover none thumb false; side 88 squares 28,176..116,264 solid true; 126,176..213,264 solid true; 223,176..311,264 solid true; 321,176..408,264 solid true; checked false"
+  },
+  {
+   "check": "the list is open on 100% with 125% highlighted",
+   "ok": true,
+   "detail": "mark 2 highlight 3 hover -1, want 2 3 -1; client 800x600; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..304 mark 175..189 highlight 193..215 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "activating another window closes the list",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {98 124} {136 166}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,176..78,226 solid true; 88,176..138,226 solid true; 148,176..198,226 solid true; 208,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "and switches no view",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the other window closes cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  },
+  {
+   "check": "the first window is active again",
+   "ok": true,
+   "detail": "foreground 0x7da00446, window 0x7da00446"
+  },
+  {
+   "check": "Ctrl+2 behind the open selector does nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Settings and the list stay",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 158} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list 58..126 mark 107..121 highlight 103..125 hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "the list is open",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 158} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list 58..126 mark 107..121 highlight 103..125 hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "a click on Reset only closes the list",
+   "ok": true,
+   "detail": "client 800x600; fields [{30 56} {128 158} {168 198} {208 238}] thumbs [-1 0.599 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "the next one resets",
+   "ok": true,
+   "detail": "client 800x600; fields [{28 58} {128 158} {170 196} {208 238}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "still no switch",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "in a small window the list fits and scrolls",
+   "ok": true,
+   "detail": "client 420x260; fields [{28 58} {98 124}] thumbs [-1 -1] grabbed false; list 126..260 mark 175..189 highlight 171..193 hover none thumb true; side 50 squares none; none; none; 228,176..258,226 solid true; checked false"
+  },
+  {
+   "check": "motion within a row draws nothing, and costs nothing with the list closed",
+   "ok": true,
+   "detail": "cycles: 108549726 within a row, 111402516 with the list closed, 616215371 across rows (120 moves each)"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "Ctrl+Q exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "second": {
+  "client": "800x600",
+  "dpi": 96,
+  "exit_code": 0,
+  "foreground": true,
+  "stderr": null,
+  "window": "0x5c2005e \"Workspace\""
+ },
+ "started_at": "2026-12-28T15:20:22-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "start",
+   "at": "15:20:24.117"
+  },
+  {
+   "name": "a value in each view",
+   "at": "15:20:26.959"
+  },
+  {
+   "name": "Ctrl+R resets the view that shows, with no click",
+   "at": "15:20:40.555"
+  },
+  {
+   "name": "the far end of a long list",
+   "at": "15:20:42.526"
+  },
+  {
+   "name": "the selection, the keyboard's row and the pointer's row, from 100%",
+   "at": "15:20:50.090"
+  },
+  {
+   "name": "Windows: a captured drag of the list's scrollbar that ends outside the window",
+   "at": "15:21:00.338"
+  },
+  {
+   "name": "Windows: activating another window closes the list without a change",
+   "at": "15:21:03.906"
+  },
+  {
+   "name": "an open list keeps the window's input",
+   "at": "15:21:08.962"
+  },
+  {
+   "name": "a small window, and the cost of pointer motion",
+   "at": "15:21:13.444"
+  }
+ ],
+ "untested": null,
+ "window": "0x7da00446 \"Workspace\""
+}
