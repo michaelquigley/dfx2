@@ -1,8 +1,8 @@
 # Further representative dfx example ports
 
-**The [stage 7.5 menu work order](example-ports-menus-work-order.md) passed Mercurius review.** Michael approved the [seven menu decisions](#stage-75-menus). Implementation awaits his go-ahead. Michael accepted [stage 7.4 custom drawing](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing) on 2026-12-28 with its recorded limits and review dispositions. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) and [stage 7.3 horizontal sliders and continuous zoom](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) on 2026-12-18 with their recorded limits and review dispositions. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**Michael accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.** [Stage 8, the node canvas](#stage-8-node-canvas), is the last planned example before Sessionmixer. Start with the dfx example and settle the interaction model and API with Michael before drafting the first work order.
 
-Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
+Michael approved the second pass on 2026-12-01. He accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 and [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
 The source survey uses `../dfx` at `92848de`. Port the defining interactions into dfx2's immediate-mode Go API, keeping application values and commands in application code. The examples should exercise reusable controls, not simulate missing interactions with a row of unrelated buttons. Neither source compatibility nor dfx's Component/State hierarchy is a goal. The root framework remains cgo-free.
 
@@ -819,6 +819,8 @@ The implemented [scroll area](../current/ui.md#scroll-areas) and [tree](../curre
 
 ## Stage 7: workspace
 
+Michael accepted all five increments with the limits and dispositions in the [stage record](../../evidence/example-ports/stage-7.md). The decisions below describe each increment at the time it was planned. The [example README](../../examples/dfx2_example_workspace/README.md) covers the complete workspace.
+
 The dfx workspace shows one named view at a time. Preserve stable IDs separate from labels, switching by selector and shortcut, and application values surviving a view's absence. Only the active view receives local actions.
 
 ### First increment: named view switching
@@ -1340,7 +1342,7 @@ Use the usual portable checks and Windows cross-builds. Review the integrated re
 
 ### Stage 7.5: menus
 
-Finish the workspace port with File, Workspace and Help. When a menu choice and a shortcut resolve to the same action, they share its handler and enablement rule.
+Michael accepted [stage 7.5](../../evidence/example-ports/stage-7.md#stage-75-menus) on 2026-12-29. The [completed work order](example-ports-menus-work-order.md) and the decisions below preserve the design of File, Workspace and Help. See [Menus](../current/ui.md#menus) for current behavior. When a menu choice and a shortcut resolve to the same action, they share its handler and enablement rule.
 
 #### Menu references
 

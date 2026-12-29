@@ -1,6 +1,6 @@
 # Example ports stage 7.5 — workspace menus
 
-Michael approved the [seven design decisions](example-ports-extended.md#stage-75-menus). Mercurius returned `ready_to_build` in round 4 of session `s_KkSSPa2HrFZ9` on 2026-12-29. The hands-on checklist includes the round's optional input method check. Implementation awaits Michael's go-ahead.
+Completed. Michael accepted [stage 7.5](../../evidence/example-ports/stage-7.md#stage-75-menus) and the workspace port on 2026-12-29 with the [recorded limits](../../evidence/example-ports/stage-7.md#known-limits-75) and [review disposition](../../evidence/example-ports/stage-7.md#review-status-75). This order preserves the [seven design decisions](example-ports-extended.md#stage-75-menus) and the Mercurius verdict of `ready_to_build` (round 4, session `s_KkSSPa2HrFZ9`). The hands-on checklist includes the round's optional input method check. See [Menus](../current/ui.md#menus) for the implemented behavior.
 
 ## Outcome and scope
 
