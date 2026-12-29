@@ -539,3 +539,88 @@ With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `78469428…
 4. **Step 9, the drag.** Scripted at 7.3. For you: the number staying legible as the thumb crosses it, and the feel of the drag with the drawing following.
 
 Report what differed, if anything, and whether a touchpad or a display scale other than 100% was tried; no logs are needed.
+
+## Stage 7.5: menus
+
+Stage 7.5 adds [`Window.SetMenuBar`](../../docs/current/ui.md#menus) with `MenuBar`, `Menu` and `MenuItem`: one framework-drawn menu bar per window, with submenus, separators, checkmarks, disabled rows and keyboard navigation from F10. The [workspace example](../../examples/dfx2_example_workspace/README.md) gains File, Workspace and Help beside its selector and shortcuts. The [work order](../../docs/future/example-ports-menus-work-order.md) was implemented on `564e8c0` after Michael's go-ahead on 2026-12-29. **It is not accepted.** The Linux runs below are done, on the candidate with its [review fix](#review-status-75), and so is Michael's [Linux hands-on pass](#hands-on-75). The native Windows run and hands-on pass are not.
+
+Host: as for the earlier stages, Linux 7.0.0-48-generic amd64 and the nested headless GNOME Shell, now with Mutter 50.1-0ubuntu2.6 and Xwayland 24.1.10-1ubuntu0.1, both upgraded on 2026-12-21, after stage 7.4's Linux runs. The runs used the uncommitted working tree on `564e8c0`. Builds, tests and vet use `CGO_ENABLED=0`. Only the race check enables cgo.
+
+### Where the menu code is
+
+- **`ui/menu.go`:** the public types, the menu's state, pointer and key handling, action lookup by ID, layout and drawing.
+- **`ui/ui.go`, `ui/action.go`:** `SetMenuBar`, and lookup in a registry by ID.
+- **`ui/content.go`, `ui/input.go`:** the view's rectangle below the bar, and the active menu taking input first.
+- **`ui/combo.go`, `ui/scroll.go`:** a menu list shares the combo list's scroll area.
+- **`ui/textfield.go`:** a field gets no composition target while a menu is active, and no text from the hold that chose a command.
+- **`internal/platform`, both backends:** `Input.Refreshed`, described next.
+
+### Choices within the order, 7.5
+
+- **Backends mark motion they found by looking.** When rows scroll or appear, a backend looks the pointer up and reports it if it is over another row. Without a mark, the core could not tell that from the user moving, and scrolling by keys a part of a row could hand the highlight to a still pointer. The new internal `Input.Refreshed` is that mark. The menu ignores such a report only while a key placed the highlight.
+- **A row that a submenu opened under a held press is not chosen until the drag has entered another row.** The rule goes by row rather than by distance, so a slightly moving hand does not choose.
+- **Every event that changes the menu ends that frame's input,** so the next event meets the lists on screen.
+- **Replacing a heading's own rows closes the menus.** Replacing a submenu's rows closes that submenu and returns to its row.
+- **Up and Down in a parent list close its open submenu.** Left and Right wrap around the bar. Space on a heading does nothing, following the approved table. Enter with nothing highlighted does nothing.
+- **Headings respond to hover only while the bar is active.** With no list open yet, hovering moves the highlight and opens nothing.
+- **Conflicting items panic when their list opens,** including `Enabled` beside `Action`, which would otherwise be ignored without a word.
+- **Separators are 9 units high,** and the bar 24.
+- **Wheel scrolling keeps the highlight on its row** until the pointer enters another.
+
+### Automated checks, 7.5
+
+**Gates:** `make test`, gofmt and `go test -race -count=1 ./ui` pass. **Windows, cross-built only:** `go vet ./...` and builds of every example, the fields window and the drivers for `windows/amd64` pass, and the modeled Win32 tests pass on Linux. That is not native validation.
+
+- **`ui/menu_test.go`:** the bar's room and overlay at 100% and 125%; `SetMenuBar` over the real core and the fake backend, with the shortcut opt-in, a handler that closes the window and a closed window; every kind of conflicting item; a long list, a left-opening submenu and a clipped heading at 100% and 150%; a submenu that opens under the drag, and a scrolled-away row that Enter first reveals; action IDs in two views, through a disabled local match, with no match and with a nearer binding of the same keys; one run after an earlier edit; replaced rows during a press, and just before one, with and without motion ahead of it, on a submenu that covers its parent; heading drags, ordinary rows and a sibling submenu, outside presses, cancellation, focus loss and overflow; the keyboard table; F10 with no registry, and bound without a bar; a still pointer after scrolling by keys; held Enter and Space over an editor with both hosts' Space text order; a combo and a menu taking turns; and the hover zones.
+- **Backends, modeled:** the existing hover tests on both backends now also check that `Refreshed` marks looked-up motion and nothing else.
+
+### Native Linux runs, 7.5
+
+[`linux/workspace_drive.py`](linux/workspace_drive.py) now includes the menu bar in its crop, checks that it is there, and counts every position from its top. The earlier five runs keep their checks. A new `menus` run follows the work order's list, and finds menu lists by their borders away from the fields' left edge, so a combo's list is never taken for one. [Binary hashes](linux/stage-7.5/binaries.sha256).
+
+| Run | Wayland | XWayland |
+| --- | --- | --- |
+| [Workspace](linux/workspace_drive.py), all six runs | [171/171](linux/stage-7.5/workspace-wayland/summary.json) | [170/171](linux/stage-7.5/workspace-x11/summary.json), one failure that `564e8c0` shares |
+| Its new `menus` run alone | 46/46 | 46/46 |
+| Actions regression | [29/29](linux/stage-7.5/regressions/actions-wayland.json) | [29/29](linux/stage-7.5/regressions/actions-x11.json) |
+| Dash regression | [77/77](linux/stage-7.5/regressions/dash-wayland.json) | [77/77](linux/stage-7.5/regressions/dash-x11.json) |
+| File tree regression | [63/63](linux/stage-7.5/regressions/filetree-wayland.json) | [63/63](linux/stage-7.5/regressions/filetree-x11.json) |
+| Two fields regression | [19/19](linux/stage-7.5/regressions/fields-wayland.json) | [19/19](linux/stage-7.5/regressions/fields-x11.json) |
+| Fader gallery regression | [25/25](linux/stage-7.5/regressions/gallery-wayland.json) | [25/25](linux/stage-7.5/regressions/gallery-x11.json) |
+| Mixer controls regression | [17/17](linux/stage-7.5/regressions/mixer-controls-wayland.json) | [17/17](linux/stage-7.5/regressions/mixer-controls-x11.json) |
+
+![Zoom beside its row, with 150% checked](linux/stage-7.5/workspace-wayland/workspace-menu-zoom-150.png)
+
+- **The XWayland failure is older than this stage.** "Leaving the window clears it" moves the pointer out of the window with Preset's list open, and the gray row under it stays lit. It has failed in every XWayland run of this stage, with the same reading. A [clean build of `564e8c0`](linux/stage-7.5/regressions/workspace-x11-564e8c0.json) with that revision's own driver failed the same check with the same reading, 52/53 in its `workspace` run. Stage 7.4 passed it on this host on 2026-12-19, before the Mutter and Xwayland upgrades. The upgrades are the suspected cause, which nothing has confirmed. Michael asked not to investigate it in this stage, and it is filed as a [roadmap defect](../../docs/future/roadmap/clear-an-open-lists-hover-when-the-pointer-leaves-under-xwayland.md). The menus do not depend on it, because a menu's highlight stays when the pointer leaves.
+- **An earlier Wayland run failed one timing check.** "Motion within a row draws nothing, and costs nothing with the list closed" compares processor ticks of 10 ms. It read 8 within a row, 4 with the list closed and 24 across rows, and wants the first two under a third of the last. The recorded run read 9, 9 and 58. Counts this small vary between runs, which probably explains it. The same first run also stopped on an indexing error in the new driver code, since fixed. It was not kept.
+- **The workspace runs above are of the build with the [review fix](#review-status-75).** The runs before it, and with its first version, gave the same counts, with the same XWayland failure. The regressions ran on the earlier build and were left standing by Michael's choice: the fix is reached only while a menu is active, and none of those examples has one.
+- **Not rerun:** the counter, composition and meter examples and the mixer's wheel run. None of them has a bar, and the wheel and fader paths did not change. The gallery run covers the wheel natively.
+
+### Known limits, 7.5
+
+- **Submenu travel has no delay and no allowance for moving diagonally past a sibling submenu.** The example has only one submenu, so the hands-on pass judged travel across ordinary rows only.
+- **The menu's rows are not noticed when edited in place,** as the [documentation](../../docs/current/ui.md#menus) says. Applications assign a fresh slice.
+- **On Win32 a menu bar turns on the Alt claims** that come with shortcut delivery, even without a registry.
+- **XWayland's lit row after the pointer leaves,** above, applies to combos.
+- **Scripted coverage.** The runs were at 100% display scale with synthetic input. Closing a menu by switching windows is tested in the model, and scripted for Windows only. A composition under way when a heading is clicked is a hands-on check. The [stage 7.2 limits](#known-limits-72) on input methods, layouts and physical devices stand.
+
+### Review status, 7.5
+
+Terminus `69c49ea4cde0` (project rubric, 11 qualities, all 165 starting-point files covered) was **not clean**: one blocking finding, reproduced in a probe test. **Michael took the fix on 2026-12-29 and asked for no further Terminus round.** The portable checks and both Linux workspace runs were repeated on the corrected build.
+
+- **`menu-replacement-retargets-click` (blocking, confirmed, fixed).** In a window narrow enough for a submenu to cover its parent, the application replaces the submenu's rows and a press on the submenu still on screen is handled before the next frame. `checkMenu` closed the submenu and kept the parent, so the press landed on the parent row underneath, and its release ran that command. In the probe a click on the submenu's fourth row ran `Quit` from the parent. The existing test replaced the rows after the press. **Fixed** in `content.advance` and `content.apply`: once a frame's input has dropped a list, the rest of that frame's motion and presses are consumed without arming a choice, and the parent stays open. The first version looked only at the event that dropped the list. In review, Michael's planning session reproduced the bug again with motion just before the press: the motion dropped the submenu and the press then met the parent. The number of open lists is now taken once, before the frame's input. `TestAPressOnAReplacedSubmenuStopsThere` covers both orders. Both fail without the guard, and both check that a second, deliberate click runs `Quit`. A press is consumed wherever it lands, so one outside the menus in that same instant leaves the parent open too.
+
+### Hands-on, 7.5
+
+**Linux, 2026-12-29.** Michael tried the corrected candidate and reported that it looked reasonable and seemed like a normal menu in normal operation. Asked about two checks in particular, he said both were fine: moving diagonally from Zoom across Reset into a lower preset, and switching windows with a menu open. He did not list the other steps. An input method's unfinished composition when a heading is clicked, and a touchpad over a menu list, were not easy for him to test and stay uncovered.
+
+**Windows.** Pending: the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 17 to 22.
+
+### Windows handoff, 7.5
+
+1. Start from Michael's candidate commit with a clean tree. Run `go test ./... -count=1`, `go vet ./...` and `go build ./...` with cgo disabled, and build the example and the driver (`evidence/example-ports/windows/workspace`).
+2. Into a new directory such as `windows/stage-7.5-menus/`, run the driver once for each of the `workspace`, `editing`, `slider`, `canvas`, `menus` and `close` cases, with `-exe` naming the example, `-out` the directory and `-case` the case.
+3. `menus` has never run, so expect to correct the driver. Its code that reads headings, lists and rows from pixels was tried on the Linux screenshots, and its input was not. It follows the Linux run and adds one Windows case: activating another window closes an open menu and runs nothing. Its short window is a 480 by 210 client, which must be lower than Zoom's 244-unit list.
+4. The bar turns on the backend's F10 and Alt claims, and Windows gives Space's text after its key, so watch the held Space and F10 checks. The cursor and hover code changed too: rerun the actions driver, whose Alt and F10 cases have no bar, and the dash driver, whose cursors share that code.
+5. Walk the README's steps 17 to 22 with a physical mouse and keyboard. Say whether an input method, a touchpad or a display scale other than 100% was tried.
+6. Return the results here with the revision, hashes and host details, and say what was not covered.

@@ -15,7 +15,8 @@
 // Cases: "workspace" (the audition, ending with Ctrl+Q), "editing" (stage 7.2,
 // text in Settings and Editor), "slider" (stage 7.3, Viewer's Preset and Zoom
 // and Settings' Volume, in slider.go), "canvas" (stage 7.4, Viewer's drawn
-// squares at each zoom and scrolled in a narrow window, in canvas.go), "fields" (stage 7.2, with -exe naming a build
+// squares at each zoom and scrolled in a narrow window, in canvas.go), "menus"
+// (stage 7.5, the menu bar, in menus.go), "fields" (stage 7.2, with -exe naming a build
 // of ../../fields), "paste" (stage 7.2, a clipboard owner that answers late,
 // which is this program run again with -owner) and "close" (WM_CLOSE on a
 // fresh window). The text cases replace the clipboard's contents.
@@ -820,7 +821,7 @@ func (r *run) look(name string) *look {
 	}
 	filled := 0
 	for x := left + 5; x < left+17; x++ {
-		for y := 60; y < min(130, l.ch); y++ {
+		for y := barHeight + 60; y < min(barHeight+130, l.ch); y++ {
 			if img.RGBAAt(x, y) == accentColor {
 				filled++
 			}
@@ -1204,7 +1205,7 @@ func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same name)")
 	name := flag.String("name", "", "file prefix in the output directory (default: the case)")
-	which := flag.String("case", "workspace", "workspace, editing, slider, canvas, fields, paste or close")
+	which := flag.String("case", "workspace", "workspace, editing, slider, canvas, menus, fields, paste or close")
 	ownerDelay := flag.Duration("owner", 0, "instead, be a clipboard owner that supplies -text this long after it is asked (the paste case's helper)")
 	ownerText := flag.String("text", "", "the owner's text; \\n is a line break")
 	flag.Parse()
@@ -1250,6 +1251,8 @@ func main() {
 		r.caseSlider()
 	case "canvas":
 		r.caseCanvas()
+	case "menus":
+		r.caseMenus()
 	case "close":
 		r.drain(500 * time.Millisecond)
 		r.look("start")

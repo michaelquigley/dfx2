@@ -157,9 +157,17 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 		c.presses = [2]rowPress{}                                         // and maybe presses between these two
 		c.target++                                                        // and maybe one that ended a composition
 		c.cancelPaste()
+		c.spaceText = false
+		if c.menu != nil {
+			c.menu.armed = false
+		}
+	}
+	lists := 0 // the open menu lists on screen
+	if c.menu != nil {
+		lists = len(c.menu.open)
 	}
 	for i, in := range events {
-		if !c.apply(in) {
+		if !c.apply(in, lists) {
 			return i
 		}
 		if c.invoked {
@@ -169,7 +177,7 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 	return len(events)
 }
 
-func (c *content) apply(in platform.Input) bool {
+func (c *content) apply(in platform.Input, lists int) bool {
 	switch in.Kind {
 	case platform.PointerDown, platform.PointerUp, platform.PointerMove, platform.DoubleClick, platform.Wheel:
 		c.pointer = [2]float64{in.X, in.Y}
@@ -182,6 +190,21 @@ func (c *content) apply(in platform.Input) bool {
 			return c.dropInput(in)
 		}
 		c.closeDrop() // with the view it belongs to; this event goes on as usual
+	}
+	if c.menu != nil {
+		if c.checkMenu() {
+			if len(c.menu.open) < lists && (in.Kind == platform.PointerMove || in.Kind == platform.PointerDown) {
+				return true // a list still on screen may cover what is there now
+			}
+			return c.menuInput(in)
+		}
+		switch in.Kind { // meant for the rows that have gone, not for what they covered
+		case platform.KeyDown:
+			c.spendMenuKey(in.Key)
+			return true
+		case platform.PointerDown, platform.DoubleClick, platform.Wheel, platform.TextCommitted:
+			return true
+		}
 	}
 	switch in.Kind {
 	case platform.PointerDown:
@@ -232,7 +255,7 @@ func (c *content) apply(in platform.Input) bool {
 // lostFocus ends what depends on native focus. Key releases now go elsewhere, so
 // the Space hold is tracked only during continuous window focus.
 func (c *content) lostFocus() {
-	c.active, c.spaceDown, c.hold = false, false, nil
+	c.active, c.spaceDown, c.spaceText, c.hold = false, false, false, nil
 	c.cancelPaste()
 	c.cancelGesture()
 }
@@ -355,6 +378,7 @@ func (ctl *control) onGrid(v float64) float64 {
 // earlier edit or activation awaits the view, which may be about to change the
 // selection or the nodes. No other press edits or is ever deferred. A press on a
 // combo's field opens its list, and one on a text field puts the caret there.
+// A press on a menu bar's heading opens its menu.
 // A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
@@ -378,6 +402,9 @@ func (c *content) press(in platform.Input) bool {
 	if row.id != "" && c.awaitingView() {
 		c.deferredPress = &row
 		return false
+	}
+	if c.deferredPress == nil && c.pressHeading(in) {
+		return true
 	}
 	c.deferredPress = nil
 	c.presses[0], c.presses[1] = c.presses[1], row
@@ -562,6 +589,10 @@ func (c *content) keyDown(in platform.Input) bool {
 	if ctl, shown := c.editing(); ctl != nil && in.Key != platform.KeyTab {
 		return c.fieldKey(in, ctl, shown)
 	}
+	if c.hasMenus() && in.Chord == keyMenu {
+		c.enterBar(in)
+		return true
+	}
 	switch in.Key {
 	case 0:
 		return c.shortcut(in)
@@ -637,7 +668,7 @@ func (c *content) keyUp(in platform.Input) bool {
 	if in.Key != platform.KeySpace {
 		return true
 	}
-	c.spaceDown = false
+	c.spaceDown, c.spaceText = false, false
 	if c.spaceHeld == "" {
 		return true
 	}

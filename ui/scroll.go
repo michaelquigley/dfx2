@@ -395,8 +395,15 @@ func (c *content) barCommands(sv *solver, h *scrollHit) []command {
 }
 
 // scrollArea finds an area of the last completed layout by identity, the open
-// list's among them.
+// lists' first.
 func (c *content) scrollArea(path string) *scrollHit {
+	if c.menu != nil {
+		for _, l := range c.menu.open {
+			if l.area.path == path {
+				return &l.area
+			}
+		}
+	}
 	if c.drop != nil && c.drop.path == path {
 		return &c.drop.area
 	}

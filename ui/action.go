@@ -102,6 +102,19 @@ func (r *ActionRegistry) lookup(chord platform.Chord) *binding {
 	return nil
 }
 
+// named returns the action registered under id, if any, enabled or not.
+func (r *ActionRegistry) named(id string) *binding {
+	if r == nil {
+		return nil
+	}
+	for i := range r.actions {
+		if r.actions[i].ID == id {
+			return &r.actions[i]
+		}
+	}
+	return nil
+}
+
 func (a *binding) enabled() bool { return a.Enabled == nil || a.Enabled() }
 
 var namedKeys = map[string]platform.Key{

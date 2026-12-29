@@ -1,0 +1,283 @@
+{
+  "gdk_backend": "x11",
+  "checks": [
+    {
+      "check": "no local focus: Ctrl+R is the window's",
+      "ok": true,
+      "stdout": [
+        "window: reset both"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "no local focus: a local-only chord does nothing",
+      "ok": true,
+      "stdout": [],
+      "run": "actions"
+    },
+    {
+      "check": "region A background routes Ctrl+=",
+      "ok": true,
+      "stdout": [
+        "Region A: count 1"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "A's outline shows background focus",
+      "ok": true,
+      "run": "actions"
+    },
+    {
+      "check": "region B routes the same chords to its own counter",
+      "ok": true,
+      "stdout": [
+        "Region B: count 1",
+        "Region B: count 0",
+        "Region B: count -1"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "B's outline moves with focus",
+      "ok": true,
+      "run": "actions"
+    },
+    {
+      "check": "held Ctrl+= repeats",
+      "ok": true,
+      "presses": 38,
+      "stdout": [
+        "Region B: count 0",
+        "Region B: count 1",
+        "Region B: count 2",
+        "Region B: count 3",
+        "Region B: count 4",
+        "Region B: count 5",
+        "Region B: count 6",
+        "Region B: count 7",
+        "Region B: count 8",
+        "Region B: count 9",
+        "Region B: count 10",
+        "Region B: count 11",
+        "Region B: count 12",
+        "Region B: count 13",
+        "Region B: count 14",
+        "Region B: count 15",
+        "Region B: count 16",
+        "Region B: count 17",
+        "Region B: count 18",
+        "Region B: count 19",
+        "Region B: count 20",
+        "Region B: count 21",
+        "Region B: count 22",
+        "Region B: count 23",
+        "Region B: count 24",
+        "Region B: count 25",
+        "Region B: count 26",
+        "Region B: count 27",
+        "Region B: count 28",
+        "Region B: count 29",
+        "Region B: count 30",
+        "Region B: count 31",
+        "Region B: count 32",
+        "Region B: count 33",
+        "Region B: count 34",
+        "Region B: count 35",
+        "Region B: count 36",
+        "Region B: count 37"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "held Ctrl+E toggles once",
+      "ok": true,
+      "stdout": [
+        "Region B: extra button shown"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "disabled local Ctrl+R falls through to the window",
+      "ok": true,
+      "stdout": [
+        "window: reset both"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "enabled local Ctrl+R overrides the window's, with child focus",
+      "ok": true,
+      "stdout": [
+        "Region B: count 1",
+        "Region B: reset"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "Tab enters A; Space activates its first button (-); Ctrl+= follows",
+      "ok": true,
+      "stdout": [
+        "Region A: count -1",
+        "Region A: count 0"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "Alt+H runs B's local action",
+      "ok": true,
+      "stdout": [
+        "Region B: hidden"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "hidden B leaves one region",
+      "ok": true,
+      "run": "actions"
+    },
+    {
+      "check": "the wheel still edits a fader after the Alt shortcut",
+      "ok": true,
+      "run": "actions"
+    },
+    {
+      "check": "Tab still traverses after the Alt shortcut",
+      "ok": true,
+      "stdout": [
+        "Region A: count -1"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "window Alt+S restores B",
+      "ok": true,
+      "stdout": [
+        "window: shown both"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "Hide button removes B without further input",
+      "ok": true,
+      "stdout": [
+        "Region B: hidden"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "Show button restores B without further input",
+      "ok": true,
+      "stdout": [
+        "Region B: shown"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "a fader-track press activates region A",
+      "ok": true,
+      "stdout": [
+        "Region A: count 0"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "a fader-track press edits nothing",
+      "ok": true,
+      "run": "actions"
+    },
+    {
+      "check": "German Ctrl+Shift+0 matches Ctrl+=",
+      "ok": true,
+      "stdout": [
+        "Region A: count 1"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "US Ctrl+Shift on the =/+ key does not match Ctrl+=",
+      "ok": true,
+      "stdout": [
+        "Region A: count 2"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "regions follow the window's width",
+      "ok": true,
+      "narrow": [
+        [
+          17,
+          122,
+          253,
+          332
+        ],
+        [
+          266,
+          121,
+          504,
+          333
+        ]
+      ],
+      "wide": [
+        [
+          17,
+          103,
+          493,
+          313
+        ],
+        [
+          506,
+          102,
+          984,
+          314
+        ]
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "actions"
+    },
+    {
+      "check": "window Ctrl+Q quits",
+      "ok": true,
+      "stdout": [
+        "window: quit"
+      ],
+      "run": "actions"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "actions"
+    },
+    {
+      "check": "each region hides itself, once per press",
+      "ok": true,
+      "stdout": [
+        "Region A: hidden",
+        "Region B: hidden"
+      ],
+      "run": "region-only"
+    },
+    {
+      "check": "with every registry detached, shortcuts do nothing",
+      "ok": true,
+      "stdout": [],
+      "run": "region-only"
+    },
+    {
+      "check": "Alt+F4 exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "region-only"
+    }
+  ],
+  "passed": true
+}

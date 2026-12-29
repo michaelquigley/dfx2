@@ -167,13 +167,13 @@ func (c *content) within(r, ancestor int) bool {
 	return false
 }
 
-// actionKeys reports whether any registry is attached: the window's, or a
-// region's in the last completed layout. The backend delivers shortcut keys
+// actionKeys reports whether a menu bar, which takes F10, or any registry is
+// attached: the window's, or a region's in the last completed layout. The backend delivers shortcut keys
 // only then. A workspace counts every view's: a shortcut pressed right after a
 // switch arrives before the new view's first layout, and the backend would
 // otherwise have dropped it.
 func (c *content) actionKeys() bool {
-	if c.fallback != nil {
+	if c.fallback != nil || c.hasMenus() {
 		return true
 	}
 	for i := range c.regions {

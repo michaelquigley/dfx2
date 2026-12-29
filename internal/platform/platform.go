@@ -258,6 +258,9 @@ type Input struct {
 	// Repeat marks a KeyDown the native key repeat produced while the key
 	// stayed held, with or without a Chord, and text such a repeat produced.
 	Repeat bool
+	// Refreshed marks a PointerMove found by looking the pointer up when hover
+	// zones changed, rather than by its moving.
+	Refreshed bool
 	// Text is a TextCommitted's or a ClipboardText's, copied into Go storage.
 	// Composed text belongs to Target and nothing else; other text goes to
 	// whatever has focus when its turn comes.

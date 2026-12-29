@@ -1,6 +1,6 @@
 # Workspace
 
-An editor, a viewer and a settings view in one window, shown one at a time. This ports the view switching of dfx's `dfx_example_workspace`. You choose a view by name or by shortcut. Each one keeps its values while another shows, because the values belong to the application.
+An editor, a viewer and a settings view in one window, shown one at a time. This ports the view switching of dfx's `dfx_example_workspace`. You choose a view by name, by shortcut or from the menu. Each one keeps its values while another shows, because the values belong to the application.
 
 From the repository root, `make` installs `dfx2_example_workspace` with cgo disabled. It can also run directly:
 
@@ -17,8 +17,21 @@ Linux/amd64 needs the system GTK 3 and Cairo runtime and a desktop display. Wind
 | `Ctrl+1`, `Ctrl+2`, `Ctrl+3` | Show Editor, Viewer or Settings |
 | `Ctrl+R` | Reset the view that shows, and no other |
 | `Ctrl+Q` | Quit |
+| `F10` | Enter or leave the menu bar |
 
 `Ctrl+R` needs no click first. All of these wait while you edit text: press Escape first, or Enter in Username. Each change of view prints a line with both IDs to stdout.
+
+## Menus
+
+| Menu | Rows |
+| --- | --- |
+| File | Exit, the same action as `Ctrl+Q` |
+| Workspace | Editor, Viewer and Settings, with the current one checked; the current view's own row; and Reset, the same action as `Ctrl+R` |
+| Help | About, which prints the current view's ID and name to stdout |
+
+The current view's own row is Show statistics in Editor, a Zoom submenu with Preset's eleven choices in Viewer, and Dark mode in Settings. Each shows and changes the same value as the control, however the view was chosen. Zoom checks a preset only when the zoom is exactly that.
+
+Click a heading and then a row, or press the heading, drag to a row and release. With the keyboard, F10 enters at File, the arrows, Home and End move, Enter or Space chooses and Escape backs out one level. An open menu takes all of the window's input, and a click outside only closes it. Reset leaves the editor's text alone here too. The [menu documentation](../../docs/current/ui.md#menus) has the full rules.
 
 ## Views
 
@@ -86,7 +99,7 @@ A bar at the left edge marks the current choice. The open list takes all of the 
 - **The squares scroll under Preset and Zoom,** as in dfx, which draws them in a child window. Here the caption gives the zoom as a percentage with two decimals rather than dfx's `1.0x`, so the value between presets is visible.
 - **Zoom keeps a preset list** beside dfx's continuous slider, so the example still has a list long enough to scroll.
 - **There is no Ctrl+click to type a slider's value,** and no vertical slider yet.
-- **No menu bar yet.** The shortcuts and the selector do the switching.
+- **The Workspace menu also has the view's own row and Reset,** where dfx's has only the three views. The rows run the registered actions, so each command and its shortcut are written once.
 - **`Ctrl+1` to `Ctrl+3` always work.** dfx registers them on whichever view is current at setup, so they stop after the first switch.
 
 ## Hands-on
@@ -107,3 +120,9 @@ A bar at the left edge marks the current choice. The open list takes all of the 
 14. Compare the squares, their spacing and the caption under them with dfx's Viewer. Drag Zoom through its whole range: the drawing follows smoothly, the squares stay square and the gaps stay even.
 15. In Viewer at 300%, narrow the window until the drawing no longer fits. Scroll it sideways with the scrollbar and with Shift and the wheel: Preset and Zoom stay put. Switch to another view and back: the drawing is where you left it.
 16. Press `Ctrl+R` in Viewer: 100%, with the drawing back at its start. Editor and Settings keep their values.
+17. In the menus, choose rows by clicking and by dragging from the heading. Sweep across the headings with a list open. In Viewer, travel diagonally from Zoom across Reset into one of the lower presets. Is the submenu easy to reach and keep open?
+18. Shorten and narrow the window. Open Zoom and use its scrollbar, the wheel and the keyboard. Check where the lists go, that they read well, the checkmarks, and that nothing is checked with the slider between presets.
+19. Change each view's option from its control and from the menu: both always agree. Switch views by menu, selector and shortcut. Choose Reset in each view.
+20. Enter with `F10`, go through the menus by keyboard and back out with Escape. Switch to another window with a menu open: it closes and nothing runs.
+21. Click in the editor, then click Workspace and go down to Show statistics. Hold Space long enough to repeat, release it and type. The statistics change once, the hold adds no spaces and typing works.
+22. In Settings, type another Username without pressing Enter. Click Workspace and choose Dark mode with Enter. Dark mode changes, the draft stays and "Signed in as" keeps the old name. If you have an input method, repeat with an unfinished composition: clicking Workspace cancels it, Enter changes Dark mode once and typing goes on in Username.

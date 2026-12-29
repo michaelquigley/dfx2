@@ -154,6 +154,8 @@ func hoverRows(top int) (zones []platform.CursorZone) {
 	return zones
 }
 
+func refreshed(in platform.Input) bool { return in.Refreshed }
+
 // moves takes the positions reported since the last call, which must all be motion.
 func (f *systemModel) moves(t *testing.T) (at [][2]float64) {
 	t.Helper()
@@ -175,6 +177,9 @@ func TestHoverReachesTheCoreOnlyWhenItsZoneChanges(t *testing.T) {
 	step := func(what string, msg, wp uintptr, x, y int, want ...[2]float64) {
 		t.Helper()
 		windowMessage(&f.api, w.hwnd, msg, wp, lparam(x, y))
+		if slices.ContainsFunc(f.inputs(), refreshed) {
+			t.Fatalf("%s: motion marked as looked up", what)
+		}
 		if at := f.moves(t); !slices.Equal(at, want) {
 			t.Fatalf("%s: motion %v, want %v", what, at, want)
 		}
@@ -226,6 +231,9 @@ func TestRowsThatMoveUnderAStationaryPointerReportItOnce(t *testing.T) {
 		t.Helper()
 		f.events = nil
 		f.b.SetCursorZones(7, zones)
+		if in := f.inputs(); len(in) > 0 && in[0].X != platform.PointerAway && !in[0].Refreshed {
+			t.Fatalf("%s: a pointer that did not move is reported as moving", what)
+		}
 		if at := f.moves(t); !slices.Equal(at, want) {
 			t.Fatalf("%s: motion %v, want %v", what, at, want)
 		}

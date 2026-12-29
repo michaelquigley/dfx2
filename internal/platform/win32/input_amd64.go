@@ -34,7 +34,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		if w.captured {
 			b.pointerEvent(w, platform.PointerMove, 0, clientPoint(lp))
 		} else {
-			b.hover(w, clientPoint(lp))
+			b.hover(w, clientPoint(lp), false)
 		}
 		return true
 	case wmMouseLeave:

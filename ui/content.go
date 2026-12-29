@@ -92,10 +92,14 @@ type content struct {
 	// recorded order (parents first), the region whose background has focus,
 	// whether this frame ran a handler, and the window's lifetime, checked
 	// after one.
+	menuBar     *MenuBar
+	menu        *menuState   // the menus while they own input; never with drop
+	headings    []headingHit // the bar's, in the last completed layout
+	spaceText   bool         // Space went to a menu: text from its hold is dropped until it is released
 	fallback    *ActionRegistry
 	regions     []regionHit
 	regionFocus string
-	invoked     bool // a handler ran, a tree changed, or a combo opened or committed: the view goes next
+	invoked     bool // a handler ran, a tree changed, a combo opened or committed, or a menu changed: the view goes next
 	window      context.Context
 }
 
@@ -115,6 +119,7 @@ type scene struct {
 	items    []item
 	rects    []image.Rectangle // physical pixels, parallel to items
 	hits     []hit
+	headings []headingHit
 	regions  []regionHit
 	gutters  []gutterHit
 	scrolls  []scrollHit
@@ -216,7 +221,11 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
 	c.hits, c.regions, c.gutters, c.scrolls, c.trees, c.fields, c.hitScale = s.hits, s.regions, s.gutters, s.scrolls, s.trees, s.fields, req.Surface.Scale
+	c.headings = s.headings
 	c.checkScrolls()
+	if c.menu != nil {
+		c.settleMenu()
+	}
 	if _, shown := c.keyboardControl(c.spaceHeld); c.spaceHeld != "" && !shown {
 		// Clipping or scrolling cancels the armed gesture, but keep spaceDown so a repeat
 		// cannot rearm it if a later layout makes the control visible again.
@@ -225,6 +234,8 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	zones := append(cursorZones(c.gutters), c.textZones()...)
 	if c.drop != nil {
 		zones = c.drop.zones()
+	} else if c.menu != nil {
+		zones = c.menuZones()
 	}
 	result := appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate || c.scrolling, Consumed: consumed,
 		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones, TextInput: c.textInput(s), Reread: c.reread}
@@ -280,6 +291,7 @@ func (c *content) Release() {
 	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
 	c.scrolls, c.trees, c.bar, c.hold, c.drop = nil, nil, nil, nil, nil
 	c.fields, c.paste = nil, nil
+	c.menuBar, c.menu, c.headings = nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
 
@@ -287,20 +299,24 @@ func (c *content) Release() {
 // and hit rectangles. Nothing re-enters the view.
 func (c *content) layout(f *Frame, width, height int, scale float64) (*scene, error) {
 	sv := &solver{c: c, f: f, scale: scale}
-	err := sv.solve(f.root, offer{room: [2]int{width, height}, exact: [2]bool{true, true}})
+	bar := sv.menuHeight(height)
+	err := sv.solve(f.root, offer{room: [2]int{width, height - bar}, exact: [2]bool{true, true}})
 	if err != nil {
 		return nil, err
 	}
 	sv.reveals()
 	s := &scene{items: f.items, animate: f.animate, rects: make([]image.Rectangle, len(f.items))}
 	s.commands = append(s.commands, command{op: opClear, color: background})
-	surface := image.Rect(0, 0, width, height)
+	surface := image.Rect(0, bar, width, height) // the view's part
 	for _, child := range f.root.children {
-		c.emit(s, sv, child, placing{clip: surface, reach: surface, region: -1, area: -1})
+		c.emit(s, sv, child, placing{origin: surface.Min, clip: surface, reach: surface, region: -1, area: -1})
 	}
 	s.commands = append(s.commands, sv.regionCommands(s)...)
 	if sv.err == nil {
 		sv.err = c.emitDrop(s, sv, surface)
+	}
+	if sv.err == nil {
+		sv.err = c.emitMenus(s, sv, surface)
 	}
 	return s, sv.err
 }

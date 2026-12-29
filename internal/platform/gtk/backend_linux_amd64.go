@@ -515,7 +515,7 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		if state&gdkButton1Mask == 0 {
 			if !w.cursorHeld {
 				b.setCursor(w, w.cursorAt(in.X, in.Y))
-				b.hover(id, w, in.X, in.Y)
+				b.hover(id, w, in.X, in.Y, false)
 			}
 			return 0
 		}
@@ -526,7 +526,7 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 			if kind == gdkEnterNotify {
 				n.eventCoords(event, &in.X, &in.Y)
 			}
-			b.hover(id, w, in.X, in.Y)
+			b.hover(id, w, in.X, in.Y, false)
 		}
 		return 0
 	case gdkButtonPress, gdkButtonRelease:

@@ -3,7 +3,8 @@
 input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
 provides (--exec). Stage 7.3 replaced the Volume fader with a slider and added
 the slider run. Stage 7.4 measures Viewer's drawn squares instead of the debug
-outlines they replaced, and adds the canvas run.
+outlines they replaced, and adds the canvas run. Stage 7.5 adds the menu bar, which
+the crop now includes, so every y counts from its top, and the menus run.
 
 The example has no hooks. Its switch lines on stdout say which IDs changed; the
 compositor's pixels say what each view shows. Text is compared through the
@@ -29,7 +30,7 @@ fields = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fields)
 base = fields.base
 base.TITLE = TITLE = "Workspace"
-base.EV.update(one=2, two=3, three=4, up=103, down=108, pgup=104, pgdn=109)
+base.EV.update(f10=68, one=2, two=3, three=4, up=103, down=108, pgup=104, pgdn=109)
 Failure, Shell, PRESSED, RELEASED = base.Failure, base.Shell, base.PRESSED, base.RELEASED
 BACKGROUND, ACCENT = base.drive.BACKGROUND, base.ACCENT
 FACE = (62, 63, 67)        # ui's buttonFace: a field or a button
@@ -41,6 +42,9 @@ SQUARES = ((204, 51, 51), (51, 204, 51), (51, 51, 204), (204, 204, 51))  # Viewe
 THUMB = (81, 81, 84)       # ui's scrollColor
 SLIDER = (71, 118, 166)    # ui's sliderFace, a slider's thumb
 GRABBED = (76, 148, 220)   # ui's sliderGrabbed, the thumb during a drag
+MENU = (40, 41, 46)        # ui's menuFace, the bar
+DROP = (50, 51, 55)        # ui's dropFace, an open list
+BAR, RULE, MARK, ARROW = 24, 9, 24, 20  # the bar's height; in a menu, a separator's row and the outer columns
 LEFT, ROW = 28, 22         # the root's and the workspace's padding; a list's row
 START, TRAVEL = 9, 182     # a 200-wide slider's thumb center: 9 into the field at the minimum, then 182 of travel
 SWITCH = "switched from '{}' to '{}'".format
@@ -59,7 +63,9 @@ class Workspace(fields.Keys):
         px = img.load()
         ys = [y for y in range(img.height) if px[img.width - 8, y] == BACKGROUND]  # beside the workspace
         xs = [x for x in range(img.width) if px[x, max(ys) - 4] == BACKGROUND]
-        x0, y0, x1, y1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+        x0, y0, x1, y1 = min(xs), min(ys) - BAR, max(xs) + 1, max(ys) + 1
+        if any(px[x1 - 8, y] != MENU for y in range(y0, y0 + BAR)) or px[x1 - 8, y0 - 1] == MENU:
+            raise Failure(f"no {BAR}-high menu bar above {min(ys)}")
         img = img.crop((x0, y0, x1, y1))
         px = img.load()
 
@@ -80,7 +86,7 @@ class Workspace(fields.Keys):
         # The selection's bar is at the list's left edge, inset in its row.
         marks = [r for r in runs(LEFT + 2, ACCENT, ROW // 2) if border and border[0][0] <= r[0] and r[1] <= border[0][1]]
         squares = [fill(img, color) for color in SQUARES]
-        filled = sum(px[x, y] == ACCENT for x in range(LEFT + 5, LEFT + 17) for y in range(60, min(130, img.height)))
+        filled = sum(px[x, y] == ACCENT for x in range(LEFT + 5, LEFT + 17) for y in range(BAR + 60, min(BAR + 130, img.height)))
         # A slider's thumb can cover the column the fields are found in.
         fields = runs(LEFT + 4, {FACE, SLIDER, GRABBED}, 18)
 
@@ -106,6 +112,82 @@ class Workspace(fields.Keys):
             side=next((sq[3] - sq[1] for sq in reversed(squares) if sq), None),
             checked=filled > 90)
         return self.seen
+
+    def menus(self, shot=None):
+        """The open menu lists as (x0, y0, x1, y1), the bar's first, from their
+        borders' bottom edges. A combo's list is outlined alike, but its left edge
+        is the fields', where no menu opens; look's list, at that edge, is a combo's."""
+        img = self.look(shot)["img"]
+        px, found = img.load(), []
+
+        def up(x, y):
+            top = y
+            while top > 0 and px[x, top - 1] == BORDER:
+                top -= 1
+            return top
+
+        for y in range(BAR + ROW, img.height):
+            start = None
+            for x in range(img.width + 1):
+                same = x < img.width and px[x, y] == BORDER
+                if same and start is None:
+                    start = x
+                elif not same and start is not None:
+                    if x - start >= 40 and start != LEFT:
+                        # Lists side by side share an edge, which can run on past one of them.
+                        top = max(up(start, y), up(x - 1, y))
+                        if y - top >= ROW:
+                            found.append((start, top, x, y + 1))
+                    start = None
+        return sorted(found, key=lambda r: (r[1] != BAR, r[0]))
+
+    def headings(self):
+        """The headings' centers, from the gaps between their labels in the bar."""
+        img = self.look()["img"]
+        px = img.load()
+        inked = [x for x in range(img.width) if any(px[x, y] != px[x, 1] for y in range(4, BAR - 4))]
+        words, start = [], inked[0]
+        for a, b in zip(inked, inked[1:] + [img.width + 99]):
+            if b - a > 12:
+                words.append((start + a) // 2)
+                start = b
+        return words
+
+    def heading(self, i, act=None):
+        if not hasattr(self, "bar"):
+            self.bar = self.headings()
+        (act or self.press)(self.bar[i], BAR // 2)
+
+    def cell(self, box, i):
+        """A menu row's top and bottom. Only the Workspace menu has a separator, its fourth row."""
+        rows = [ROW, ROW, ROW, RULE] + [ROW] * 16 if box[3] - box[1] == 5 * ROW + RULE + 2 else [ROW] * 20
+        top = box[1] + 1 + sum(rows[:i])
+        return top, top + rows[i]
+
+    def item(self, box, i, act=None):
+        top, bottom = self.cell(box, i)
+        (act or self.press)((box[0] + box[2]) // 2, (top + bottom) // 2)
+
+    def menu(self, box):
+        """What a menu's rows show in the last look: which are checked, lit as the
+        target, or open a submenu, and each one's label as pixels."""
+        px, img = self.seen["img"].load(), self.seen["img"]
+        got = dict(checked=[], target=[], arrow=[], label=[])
+        for i in range(20):
+            top, bottom = self.cell(box, i)
+            if bottom > box[3] - 1:
+                break
+            face = px[box[0] + 2, top + 2]
+            def inked(x0, x1):
+                return bottom - top == ROW and any(sum(px[x, y]) > 500 for x in range(x0, x1) for y in range(top + 3, bottom - 3))
+            if inked(box[0] + 2, box[0] + MARK):
+                got["checked"].append(i)
+            if face == HIGHLIGHT:
+                got["target"].append(i)
+            if inked(box[2] - ARROW, box[2] - 3):
+                got["arrow"].append(i)
+            got["label"].append(img.crop((box[0] + MARK, top, box[0] + 130, bottom)).convert("L").point(lambda v: 255 * (v > 140)).tobytes())
+        return got
 
     def drawing(self):
         """What is wrong with the last look's four squares, or None: each solid in
@@ -582,6 +664,215 @@ def canvas(g):
     g.finish("Ctrl+Q")
 
 
+def menus(g):
+    """Stage 7.5: the menu bar's commands, beside the selector and the shortcuts."""
+    e, v, s = "editor", "viewer", "settings"
+    FILE, WORK, HELP = 0, 1, 2
+    OWN, RESET = 4, 5  # the Workspace menu's rows that follow the view
+
+    def opened(i, shot=None):
+        g.heading(i)
+        found = g.menus(shot)
+        if len(found) != 1 or found[0][1] != BAR:
+            raise Failure(f"heading {i} opened {found}")
+        return found[0]
+
+    def shows(name, shot=None, **want):
+        """The Workspace menu's checked and submenu rows, and its own row's label, then back out."""
+        box = opened(WORK, shot)
+        got = g.menu(box)
+        g.check(name, {k: got[k] for k in want} == want, saw={k: got[k] for k in want}, want=want)
+        g.chord("esc")
+        g.chord("esc")
+        return got["label"][OWN]
+
+    def selector():
+        top, bottom = g.look()["fields"][0]
+        return g.seen["img"].crop((LEFT, top, LEFT + 200, bottom)).tobytes()
+
+    def zoom(row=None, shot=None):
+        """Open Workspace, point at Zoom, and choose a row."""
+        g.item(opened(WORK), OWN, g.at)
+        found = g.menus(shot)
+        if len(found) != 2:
+            raise Failure(f"Zoom opened {found}")
+        if row is not None:
+            g.item(found[1], row)
+        return found[1]
+
+    def zoomed(name, factor, side, chosen):
+        g.look()
+        top, bottom = g.seen["fields"][1]
+        px = g.seen["img"].load()
+        got = dict(zoom=round(0.5 + 2.5 * g.seen["thumbs"][2], 3), side=g.seen["side"], drawing=g.drawing(),
+                   preset=any(px[x, y] != FACE for x in range(LEFT + 8, LEFT + 176) for y in range(top + 5, bottom - 5)))
+        g.check(name, abs(got["zoom"] - factor) <= 0.015 and got["side"] == side and got["preset"] == chosen and got["drawing"] is None,
+                saw=got, want=dict(zoom=factor, side=side, preset=chosen, drawing=None))
+
+    def holds(name, want):
+        g.offer("stale")
+        g.burst(("ctrl", "a"), ("ctrl", "c"))
+        got = g.offered()
+        g.check(name, got == want, text=got, want=want)
+
+    # The three routes agree: menu, shortcut and selector.
+    g.check("the bar has three headings", len(g.headings()) == 3, headings=g.headings())
+    editors = shows("Editor's menu checks Editor and Show statistics", "menu-editor", checked=[0, OWN], arrow=[], target=[])
+    g.drain()
+    g.item(opened(WORK), 1)
+    g.sees("Workspace, Viewer shows Viewer", "menu-viewer", side=50, list=None)
+    g.said("with one switch", SWITCH(e, v))
+    by_menu = selector()
+    viewers = shows("Viewer's menu checks Viewer, and Zoom opens", "menu-viewer-open", checked=[1], arrow=[OWN], target=[])
+    g.chord("ctrl", "one")
+    g.check("Ctrl+1 brings back Editor's own item", shows("and its checkmarks", checked=[0, OWN], arrow=[]) == editors)
+    g.chord("ctrl", "two")
+    g.check("the selector shows Viewer alike by menu and by shortcut", selector() == by_menu)
+    g.select(2)
+    settings = shows("the selector's Settings has Dark mode checked", "menu-settings", checked=[2, OWN], arrow=[])
+    g.check("each view has an item of its own", len({editors, viewers, settings}) == 3)
+    g.item(opened(WORK), OWN)
+    g.sees("Dark mode's item clears the checkbox", checked=False)
+    shows("and its own checkmark", checked=[2], arrow=[])
+    g.said("three switches in all", SWITCH(v, e), SWITCH(e, v), SWITCH(v, s))
+    g.chord("ctrl", "two")
+    g.drain()
+
+    # Zoom, the preset, the slider and the squares are one factor.
+    zoom(4, "menu-zoom")
+    zoomed("Zoom, 150% gives 1.5x, 150% and 75-unit squares", 1.5, 75, True)
+    box = zoom(shot="menu-zoom-150")
+    g.check("the submenu is beside its row and checks 150% alone", g.menu(box)["checked"] == [4], saw=g.menu(box)["checked"])
+    g.heading(WORK)
+    g.check("pressing the open heading closes both", g.menus() == [], saw=g.menus())
+    g.press(*thumb_middle(g, 2))
+    g.chord("right")
+    zoomed("one Right from there is between presets", 1.525, 76, False)
+    box = zoom()
+    g.check("and checks none", g.menu(box)["checked"] == [], saw=g.menu(box)["checked"])
+    g.item(box, 10)
+
+    # Reset is the current view's, by ID.
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 500, 600);")
+    time.sleep(1)
+    g.at(LEFT + 100, g.look()["squares"][0][1] + 20)
+    g.notch(False, "shift")
+    red = g.look("menu-scrolled")["squares"][0]
+    g.check("at 300% in a narrow window the drawing scrolls", g.seen["side"] == 150 and red[2] - red[0] < 150, red=red)
+    g.item(opened(WORK), RESET)
+    red = g.look("menu-reset")["squares"][0]
+    g.check("Reset restores Viewer's zoom and scroll position", red[0] == LEFT and g.seen["side"] == 50 and g.drawing() is None,
+            red=red, drawing=g.drawing())
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 800, 640);")
+    time.sleep(1)
+    g.said("and switches nothing")
+
+    # Text under a menu. Statistics go off once however long Space is held.
+    g.chord("ctrl", "one")
+    g.burst("tab", "tab", "tab", ("ctrl", "a"), *"kept")
+    g.chord("home")
+    g.item(opened(WORK), RESET)
+    holds("Editor's Reset keeps its text and the field its focus", "kept")
+    g.look()
+    g.heading(WORK)
+    for _ in range(4):
+        g.chord("down")
+    found = g.menus("menu-over-editor")
+    g.check("Down reaches Show statistics past the separator", g.menu(found[0])["target"] == [OWN], saw=g.menu(found[0])["target"])
+    g.chord("space", hold=1.2)
+    g.sees("a held Space turns statistics off, once", checked=False)
+    holds("and types nothing", "kept")
+    g.burst("end", "space", "x")
+    holds("the next Space types", "kept x")
+    g.heading(WORK)
+    for _ in range(4):
+        g.chord("down")
+    g.chord("enter", hold=1.2)
+    g.sees("a held Enter turns them on, once", checked=True)
+    holds("and breaks no line", "kept x")
+    g.chord("esc")
+    g.drain()
+
+    # A drag from the heading, and a press outside.
+    g.heading(WORK, g.at)
+    g.shell.button(PRESSED)
+    time.sleep(0.3)
+    box = g.menus()[0]
+    for i in (0, 1, 2):
+        g.item(box, i, g.at)
+    time.sleep(0.3)
+    g.check("a drag from the heading lights the row it is on", g.menu(g.menus("menu-drag")[0])["target"] == [2])
+    g.shell.button(RELEASED)
+    g.said("and releases on Settings", SWITCH(e, s))
+    before = g.look()
+    g.heading(WORK)
+    g.press(LEFT + 11, before["fields"][0][1] + 50)
+    g.sees("a press on Dark mode only closes the menu", "menu-outside", checked=before["checked"], list=None)
+    g.check("which is closed", g.menus() == [])
+
+    # Preset's list keeps F10. Then the keyboard's way in and out.
+    g.chord("ctrl", "two")
+    g.drain()
+    g.field(1)
+    g.chord("f10")
+    g.check("F10 leaves Preset's list open", g.look()["list"] is not None and g.menus() == [], list=g.seen["list"])
+    g.chord("esc")
+    g.chord("f10")
+    px = g.look("menu-f10")["img"].load()
+    g.check("a fresh F10 enters at File", px[g.bar[FILE], 1] == HIGHLIGHT and px[g.bar[WORK], 1] == MENU and g.menus() == [])
+    g.chord("right")
+    g.chord("enter")
+    found = g.menus()
+    g.check("Right and Enter open Workspace at its first row", len(found) == 1 and g.menu(found[0])["target"] == [0], lists=found)
+    g.chord("up")
+    g.chord("up")
+    g.chord("right")
+    g.check("Up wraps past Reset to Zoom, and Right opens it at 50%", len(g.menus("menu-keys")) == 2
+            and g.menu(g.menus()[1])["target"] == [0], lists=g.menus())
+    g.chord("ctrl", "one")
+    for left in (1, 0):
+        g.chord("esc")
+        g.check(f"Escape leaves {left} open", len(g.menus()) == left, lists=g.menus())
+    g.chord("esc")
+    g.chord("ctrl", "one")
+    g.said("Ctrl+1 waited for the third Escape", SWITCH(v, e))
+    g.chord("ctrl", "two")
+    g.drain()
+
+    # Zoom in a short window: near the bottom, scrolled by its bar.
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 500, 250);")
+    time.sleep(1)
+    box = zoom(shot="menu-short")
+    height = g.seen["size"][1]
+    g.check("in a short window Zoom has the whole height under the bar", box[1] == BAR and box[3] == height, box=box, height=height)
+    x = box[2] - 7
+    g.at(x, box[1] + 10)
+    g.shell.button(PRESSED)
+    for y in range(box[1] + 30, height + 60, 20):
+        g.at(x, y)
+    time.sleep(0.3)
+    g.shell.button(RELEASED)
+    found = g.menus("menu-short-end")
+    g.check("dragging its scrollbar chooses nothing", len(found) == 2, lists=found)
+    g.press((box[0] + box[2]) // 2, box[3] - 12)
+    g.shell.on_window(TITLE, "w.move_resize_frame(true, 40, 80, 800, 640);")
+    time.sleep(1)
+    zoomed("and its last row is 300%", 3, 150, True)
+
+    # Losing focus, stdout, idling and the way out.
+    g.item(opened(HELP), 0)
+    g.said("About names the view", "current workspace: 'viewer' (Viewer)")
+    box = opened(WORK)
+    g.item(box, 0, g.at)
+    time.sleep(0.5)
+    g.idle("an open menu under a still pointer is idle")
+    g.chord("esc")
+    g.chord("esc")
+    g.idle("a settled window is idle")
+    g.item(opened(FILE, "menu-file"), 0)
+    g.finish("File, Exit")
+
+
 def under(g, i):
     """Whether the lit row holds the point that row(i) pointed at, whatever the scroll."""
     hover, y = g.look()["hover"], g.seen["list"][0] + 1 + i * ROW + ROW // 2
@@ -726,7 +1017,7 @@ def main():
     Workspace.backend = args.gdk_backend
     shell = Shell()
     summary = dict(gdk_backend=args.gdk_backend, checks=[])
-    for name, body in (("workspace", audition), ("editing", editing), ("slider", sliders), ("canvas", canvas), ("close", closing)):
+    for name, body in (("workspace", audition), ("editing", editing), ("slider", sliders), ("canvas", canvas), ("menus", menus), ("close", closing)):
         g = None
         try:
             g = Workspace(shell, args.binary, out, env, (), name)

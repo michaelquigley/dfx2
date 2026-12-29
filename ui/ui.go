@@ -73,6 +73,31 @@ func (w *Window) SetActions(actions *ActionRegistry) error {
 	return w.Invalidate()
 }
 
+// SetMenuBar shows bar across the top of the window's drawing area, above the
+// view, which gets the rest; it replaces any bar before it, and nil removes it.
+// Either closes an open menu. A bar without menus takes no space. The window
+// keeps the pointer and reads the application's menus as they stand when it
+// draws; see MenuBar.
+//
+// A click or F10 opens the menus, which then take all of the window's input, as
+// an open combo does. Choosing a command closes them and runs its handler once on
+// the UI thread, before the view evaluates. The focused control and the route
+// that action IDs are looked up on stay as they were.
+//
+// Attach the bar during setup, after Open. SetMenuBar requests a frame. It is a
+// UI-thread operation and returns dfx2.ErrClosed once the window is closing.
+func (w *Window) SetMenuBar(bar *MenuBar) error {
+	if err := appcore.CheckContentCall(w.w); err != nil {
+		return err
+	}
+	w.c.closeMenu()
+	w.c.menuBar = bar
+	if err := appcore.SetActionKeys(w.w, w.c.actionKeys()); err != nil {
+		return err
+	}
+	return w.Invalidate()
+}
+
 // ErrUnsupportedContent reports a platform backend that cannot present UI
 // content yet.
 var ErrUnsupportedContent = platform.ErrUnsupportedContent

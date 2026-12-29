@@ -22,6 +22,8 @@ Stage 7.3 adds the horizontal [slider](#controls-and-input). In the workspace ex
 
 Stage 7.4 adds the [canvas](#canvas), a passive surface for application drawing. In the workspace example, Viewer draws dfx's four colored squares on one canvas in a scroll area under Preset and Zoom. Michael accepted [stage 7.4](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing) on 2026-12-28 after the portable checks, [Linux](../../evidence/example-ports/stage-7.md#native-linux-runs-74) and [Windows](../../evidence/example-ports/stage-7.md#windows-results-74) runs and [both hands-on passes](../../evidence/example-ports/stage-7.md#hands-on-74), with the [recorded limits](../../evidence/example-ports/stage-7.md#known-limits-74) and [review dispositions](../../evidence/example-ports/stage-7.md#review-status-74).
 
+Stage 7.5 adds the [menu bar](#menus), drawn by the framework, and gives the workspace example File, Workspace and Help. It has portable tests and [native Linux runs](../../evidence/example-ports/stage-7.md#native-linux-runs-75) on Wayland and XWayland. The Windows build is cross-compiled only. Michael's [Linux hands-on pass](../../evidence/example-ports/stage-7.md#hands-on-75) found no problems. Native Windows checks, the Windows hands-on pass and Michael's acceptance are pending.
+
 The [runtime contract](runtime.md) still governs lifetime, threads, posting, failure and shutdown. This document covers only what UI content adds.
 
 ## Programming model
@@ -41,7 +43,7 @@ err := dfx2.Run(ctx, dfx2.Options{}, func(app *dfx2.App) error {
 })
 ```
 
-`ui.Open(app, options, draw)` creates a window on the UI thread under `App.NewWindow`'s rules: creation failures are returned and latched as application failures. `ui.Window` forwards `Close`, `Context`, `Done`, `SetTitle`, `Post` and `Go` with their documented thread rules and adds `Invalidate` and [`SetActions`](#actions). It exposes no native handles.
+`ui.Open(app, options, draw)` creates a window on the UI thread under `App.NewWindow`'s rules: creation failures are returned and latched as application failures. `ui.Window` forwards `Close`, `Context`, `Done`, `SetTitle`, `Post` and `Go` with their documented thread rules and adds `Invalidate`, [`SetActions`](#actions) and [`SetMenuBar`](#menus). It exposes no native handles.
 
 A view with controls nests containers and scopes around them:
 
@@ -85,7 +87,7 @@ The application owns its domain values and composes the view with ordinary Go fu
 
 The framework calls the view once per frame and never replays it. A view that handles an activation or edit before recording what it changes shows the result in the same frame. When an action changes something already recorded, such as a list above the button that reorders it, the application calls `Invalidate` once from the view to get a follow-up frame; the [composition example](../../examples/dfx2_example_composition/README.md) does this for its sidebar.
 
-Programmer mistakes panic: a duplicate or empty key, a value outside [0, 1] or NaN, slider bounds that are not finite with `min` below `max` or a slider value outside them, a negative or non-finite `Layout` value, a minimum above its maximum, a nil body or canvas function, use of a frame after its draw call returned, and the [canvas](#canvas) misuses its section lists. The panic becomes an application failure with its stack and the window/frame in the error, and the runtime's cancel-and-drain path follows. It never unwinds through a native callback.
+Programmer mistakes panic: a duplicate or empty key, a value outside [0, 1] or NaN, slider bounds that are not finite with `min` below `max` or a slider value outside them, a negative or non-finite `Layout` value, a minimum above its maximum, a nil body or canvas function, use of a frame after its draw call returned, and the [menu item](#menus) and [canvas](#canvas) misuses their sections list. The panic becomes an application failure with its stack and the window/frame in the error, and the runtime's cancel-and-drain path follows. It never unwinds through a native callback.
 
 The meter's displayed peak attacks immediately and falls linearly at 0.5 units per second of monotonic time; it requests animation only while the peak is above the latest level. Removing a key from the view discards its state; reintroducing the key starts fresh.
 
@@ -149,7 +151,7 @@ The [stage 4 record](../../evidence/synthetic-mixer/stage-4.md) holds the determ
 
 ## Layout
 
-The view's root is a column filling the window, with 16 logical units of padding and 10 between its children. `Layout` holds logical units: `Width` and `Height` (zero is intrinsic), `Padding`, `Gap`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight` (zero maximum is unbounded) and a `Flex` weight. Physical pixels are the units rounded at the surface's scale.
+The view's root is a column filling the window, or the space below its [menu bar](#menus), with 16 logical units of padding and 10 between its children. `Layout` holds logical units: `Width` and `Height` (zero is intrinsic), `Padding`, `Gap`, `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight` (zero maximum is unbounded) and a `Flex` weight. Physical pixels are the units rounded at the surface's scale.
 
 - **Measuring.** Each node is solved exactly once per frame, bottom-up, with the room on offer passed down. Nothing replays the view.
 - **Sizes.** Nonflex children keep what they request or measure, along both axes; nothing stretches implicitly.
@@ -200,7 +202,7 @@ The application's values stay the application's. Each window keeps only interact
 
 **The queue.** Native callbacks only copy normalized events: logical coordinates, button, key, modifiers and ordered edges. Each window queues up to 256 under the runtime's mutex. Adjacent pointer motion coalesces, never across an edge, and never into an event a frame in progress already holds. Input a frame read but did not consume returns to the queue as ordinary pending input once that frame finishes. A deferred trailing move can then coalesce with newer motion, and the next frame applies the newer position. That is safe because no deferred state is ever attached to motion: only edges keep it, such as a deferred wheel notch or a validated checkbox release, and edges never coalesce. Overflow discards pending input, cancels any gesture at the next frame, requests that frame, and logs one diagnostic through `Logf` from the supervisor. A hidden window keeps its queue until it is visible again. Closing drops queued input and refuses more.
 
-Backends report motion to the runtime only while the left button is held, and only the keys widgets use, plus shortcut keys while an action registry is attached and [text](#text-fields) while the window may have an editor. Hovering and other typing therefore request no frames, and other keys keep their native meaning. A settled window stays idle under them. The one exception is an open [combo](#combo) list: the pointer moving to another row, or on or off the rows, is reported once. Scrolling in either direction is reported wherever the pointer is, with its own position, because the target is whatever lies under it; scrolling over a window requests frames even where nothing responds. Wheel events are edges and never coalesce, with motion or with each other.
+Backends report motion to the runtime only while the left button is held, and only the keys widgets use, plus shortcut keys while an action registry is attached and [text](#text-fields) while the window may have an editor. Hovering and other typing therefore request no frames, and other keys keep their native meaning. A settled window stays idle under them. The exceptions are an open [combo](#combo) list and an active [menu](#menus): the pointer moving to another row or heading, or on or off them, is reported once. Scrolling in either direction is reported wherever the pointer is, with its own position, because the target is whatever lies under it; scrolling over a window requests frames even where nothing responds. Wheel events are edges and never coalesce, with motion or with each other.
 
 The Win32 pre-dispatch pass peeks keyboard messages before pointer messages. A click queued before a key can therefore arrive after it, potentially sending the key to the old focus. A wheel notch can likewise arrive after a later key: a notch up then Home on one fader at 0.5 can end at 0.01 instead of 0. This known defect is an accepted [input-order follow-up](../future/roadmap/preserve-win32-click-and-key-order-in-the-pre-dispatch-pass.md), not a claim that cross-kind native input order is preserved.
 
@@ -419,11 +421,11 @@ f.ActionRegion("a", ui.Layout{Flex: 1, Padding: 12}, local, func(f *ui.Frame) { 
 
 **Dispatch.** Shortcuts are processed in input order with the rest of the queue, before the view evaluates. A shortcut that follows an edit or activation the view has not yet seen waits in the queue: the frame draws first, then the shortcut is routed and its `Enabled` asked against current state. That includes a chord the current registries do not bind, since the view may attach others. A registry the view switches in response counts only if the region is recorded after the control that reported the change. A control inside the region reports too late for that frame's region, so a shortcut queued right behind its activation still routes through the old registry. At most one handler runs per frame; after it, later input waits for the next frame, so the view draws each handler's result. Handlers run on the UI thread outside the view, with no core lock held, and a panic is an application failure like a view panic. If a handler closes its window or quits, the frame skips the view. While a [text field](#text-fields) has focus no shortcut runs, the window's included, as in dfx.
 
-**Keyboard mapping.** Backends compute a chord only for windows with a registry attached; detaching the last registry, from the window or by the view dropping every region, turns it off. A recorded [workspace](#workspace) counts as attached while any of its views has a registry, shown or not. While it is on, every chord-bearing key requests a frame, bound or not. Letters keep Shift, so `Ctrl+Shift+E` is not `Ctrl+E`. A digit or punctuation key names the symbol the active layout produces, and Shift needed to produce it is absorbed: on a German layout, `Ctrl+Shift+0` types `=` and matches `Ctrl+=`. Caps Lock and Num Lock are ignored. Recognized AltGr gestures, dead keys, Super/Win-modified gestures and the numeric keypad never produce a chord; keypad keys keep their fader meaning. The [actions example](../../examples/dfx2_example_actions/README.md) lists the user-visible consequences.
+**Keyboard mapping.** Backends compute a chord only for windows with a registry or a nonempty [menu bar](#menus) attached; detaching the last of them, from the window or by the view dropping every region, turns it off. A recorded [workspace](#workspace) counts as attached while any of its views has a registry, shown or not. While it is on, every chord-bearing key requests a frame, bound or not. Letters keep Shift, so `Ctrl+Shift+E` is not `Ctrl+E`. A digit or punctuation key names the symbol the active layout produces, and Shift needed to produce it is absorbed: on a German layout, `Ctrl+Shift+0` types `=` and matches `Ctrl+=`. Caps Lock and Num Lock are ignored. Recognized AltGr gestures, dead keys, Super/Win-modified gestures and the numeric keypad never produce a chord; keypad keys keep their fader meaning. The [actions example](../../examples/dfx2_example_actions/README.md) lists the user-visible consequences.
 
 - **GTK** reads the event's hardware keycode and group and translates it with `gdk_keymap_translate_keyboard_state` with the lock bits stripped. GTK 3 exposes no group accessor, so the backend finds the group whose translation matches the event's own key value. A symbol at shift level 2 or above is AltGr's and gives no chord. Repeats are presses of a hardware keycode already held, cleared on native focus loss.
 - **Win32** builds a reverse map of the active layout's characters with `VkKeyScanExW`, skipping letters, combinations needing Ctrl or Alt, and unshifted dead keys (checked with `MapVirtualKeyExW`); it is rebuilt when the layout changes. `VkKeyScanExW` reports one key per character, so a second main-keyboard position producing the same symbol may not match. Navigation keys without the extended bit, and an extended Return, are the keypad's. A layout has AltGr when some ASCII character needs Ctrl+Alt; failing that, the backend probes `€`, then Latin-1 Supplement and Latin Extended-A (U+00A1–U+017F), stopping at the first such character, once per layout. That recognizes US-International and UK, whose AltGr produces only non-ASCII text. On a layout with AltGr, right Alt with Ctrl is treated as AltGr, even when the user meant `Ctrl+Alt`; left Ctrl+Alt stays a shortcut, and on a layout without AltGr, right Alt is Alt. Repeats come from the message's previous-state bit.
-- **Win32 system keys.** This follows the same opt-in, so a workspace with actions on any view turns it on while another view shows. While a registry is attached and the window has keyboard focus, the backend claims a fresh Alt gesture that produces a chord, bound or not, and a non-Alt F10. Alt+F4, Alt+Space, Alt+Tab, Alt+Esc and keypad gestures are never claimed, and no-focus system keys stay native. A claim is recorded by scan code, so its repeats, release and `WM_SYSCHAR` stay claimed even if the handler detaches the last registry; native focus loss ends it. Claimed keys skip `TranslateMessage` in both pump paths, so no system character reaches `DefWindowProc` to open a menu. Claimed keys are action candidates only: they never reach widgets, so `Alt+Home` does not reset a focused fader, and an unbound claimed gesture does nothing.
+- **Win32 system keys.** This follows the same opt-in, so a workspace with actions on any view turns it on while another view shows. While a registry or a menu bar is attached and the window has keyboard focus, the backend claims a fresh Alt gesture that produces a chord, bound or not, and a non-Alt F10. Alt+F4, Alt+Space, Alt+Tab, Alt+Esc and keypad gestures are never claimed, and no-focus system keys stay native. A claim is recorded by scan code, so its repeats, release and `WM_SYSCHAR` stay claimed even if the handler detaches the last registry; native focus loss ends it. Claimed keys skip `TranslateMessage` in both pump paths, so no system character reaches `DefWindowProc` to open a menu. Claimed keys are action candidates only: they never reach widgets, so `Alt+Home` does not reset a focused fader, and an unbound claimed gesture does nothing.
 
 **Limits.** The Windows driver exercised key mapping, claims, repeat and US-International AltGr. A system hotkey intercepted German `Ctrl+Shift+0` on the test host. On that layout, `Ctrl+Shift+7` triggered the diagnostic build’s `Ctrl+/` binding. Linux native runs did not establish AltGr or dead-key exclusion. No keypad shortcuts are mapped. A Win32 layout whose AltGr produces only other scripts, such as Greek or Cyrillic, is not recognized, so its AltGr gestures read as Ctrl+Alt. The Win32 duplicate-position and right-Alt ambiguities are recorded deferrals.
 
@@ -490,6 +492,74 @@ Only the current view's function runs. Its controls are scoped by the workspace'
 If the workspace switched after it was recorded, the view on screen is on its way out. Until the new one is drawn, keys pass over the old view's controls and actions and go to the regions around the workspace and the window. A combo's list open in the old view closes without an edit. The workspace's own selector is not part of the view and keeps working.
 
 **Limits.** Pointer input keeps its usual target, the last layout drawn. A press or double-click on a tree in a view that has been switched away from, before the next frame, still selects or opens there and calls its callbacks, after `OnSwitch`. The same happens to a tree the application simply stops recording. Tab pressed in that same interval still moves through the old view's layout, and any focus it gives there is lost with the view. If `OnSwitch` itself switches again after a choice in the selector, the field shows the first choice until the next frame.
+
+## Menus
+
+A window can have one menu bar across its top. The framework draws the bar and its lists inside the window, the same on both platforms. The application owns the bar, its menus and their items, and attaches the bar once:
+
+```go
+work := &ui.Menu{Label: "Workspace", Items: []ui.MenuItem{
+	{Label: "Viewer", Action: "viewer", Checked: func() bool { return ws.Current() == "viewer" }},
+	{Separator: true},
+	{Submenu: &ui.Menu{Label: "Zoom", Items: zoomItems}},
+	{Label: "Reset", Action: "reset"},
+}}
+err := w.SetMenuBar(&ui.MenuBar{Menus: []*ui.Menu{
+	work,
+	{Label: "Help", Items: []ui.MenuItem{{Label: "About", Handler: d.about}}},
+}})
+```
+
+`SetMenuBar` runs on the UI thread and returns `dfx2.ErrClosed` once the window starts closing. Replacing the bar, or detaching it with nil, closes any open menu. The bar takes 24 units above the view's padded root. An empty bar takes none, and a window without one behaves as before.
+
+**Items.** Exactly one of these fields gives an item its kind. Any other combination panics when the list opens, and so does `Enabled` beside `Action`.
+
+| Field | The row |
+| --- | --- |
+| `Action` | Runs a registered [action](#actions) by ID, looked up from the active region outward and then in the window's registry. The first enabled match supplies the handler and the shortcut shown. With no enabled match the row is disabled. |
+| `Handler` | Runs a function of the menu's own. It shows no shortcut and is enabled unless `Enabled` says otherwise. |
+| `Submenu` | Opens another menu beside the row, under that menu's `Label`. |
+| `Separator` | Draws a line. |
+
+The shortcut is a hint: choosing the row runs the action even where a nearer region binds the same keys to something else. `Checked` puts a checkmark beside a command. It reports the application's value and only the handler changes it. Both predicates run on the UI thread and should only read state.
+
+**Changing the rows.** The framework reads labels and predicates each time it draws. To add, remove or rebind rows, assign `Items` a fresh slice with its own storage, and call `Invalidate` if nothing else asks for a frame. A list whose rows were replaced while it was open closes, with everything beyond it, and a press under way, or one that arrives before the change is drawn, chooses nothing, even if the labels match. Replacing a heading's own rows leaves the menu altogether. Rows edited in place are not noticed.
+
+**Choosing.** The menu closes, then the handler runs once on the UI thread, outside the view, as a [shortcut's](#actions) does. Later input waits until the view has drawn the result. Focus and the action route stay where they were while a menu is open, so Reset resets the view that shows, and typing resumes in the field that had it.
+
+**Pointer.**
+
+| Input | Effect |
+| --- | --- |
+| A press on a heading | Opens its list, which stays open on release. A press on the open heading closes it |
+| Moving to another heading while a list is open | Switches to that list |
+| Moving onto an enabled command | Highlights it |
+| Moving onto a submenu's row | Opens it. It stays open over ordinary rows of its parent, until another submenu's row |
+| A release over an enabled command, after a press anywhere in the menus | Chooses it, by a click or by dragging from the heading |
+| A press outside | Closes the menus and does nothing to what lies there |
+| The wheel, or a list's scrollbar | Scrolls that list |
+
+A submenu that opens under a held press does not choose the row it put there: that release leaves it open, until the pointer has moved to another row. There are no hover delays and no allowance for diagonal movement past another submenu's row.
+
+**Keyboard.** F10 enters at the first heading, and again leaves from anywhere.
+
+| Key | Effect |
+| --- | --- |
+| Left, Right | Move among headings, wrapping, and switch lists if one is open. Right on a submenu's row enters it, and Left inside one returns to its row |
+| Down, Enter on a heading | Open its list at the first enabled row |
+| Up, Down, Home, End | Move among enabled rows, wrapping, and keep them in view |
+| Enter, Space | Choose the highlighted command, or enter the submenu |
+| Escape | Closes one level |
+
+Enter and Space act once per press, and the rest of that hold does nothing after the menu closes: neither its repeats nor its text reach a [text field](#text-fields). A highlighted row that was scrolled wholly out of sight is only brought back by the first press. While a menu is active nothing else gets input: other keys, shortcuts, the wheel and typing do nothing, and there are no resize or text cursors.
+
+F10 needs a fresh press and does nothing during a drag. An open [combo](#combo) list and a focused text field keep it, so press Escape first. With a bar attached, F10 always means the bar, over any action bound to it. Without one, F10 is an ordinary shortcut. It arrives with the [shortcut keys](#actions), so a bar turns those on even with no registry, including Win32's claims on Alt gestures.
+
+One row or heading at a time is the target of the pointer or the keys, whichever moved last. Scrolling a list under a still pointer after a key leaves the key's target alone, and the pointer takes over when it crosses into another row. Losing native focus closes the menus. A lost capture or an input overflow cancels a press under way.
+
+**Appearance.** Rows are 22 units and separators 9, with checkmarks on the left and shortcuts and submenu arrows on the right. A list opens below its heading, and a submenu beside its row, on the left if only that side has room. Each moves as far as it must to stay in the window, can use the whole height below the bar and scrolls beyond that. Long labels are clipped. Headings that do not fit are clipped too; Left and Right still reach them.
+
+**Limits.** There are no context menus, mnemonics, bare Alt activation, icons, custom rows or section headings. Menus must not contain themselves.
 
 ## Canvas
 
@@ -580,7 +650,7 @@ The area also takes `scroll-event` with GDK's smooth-scrolling mask. A smooth ev
 
 Under X11, IBus's module prints a one-line warning about surrounding text on stderr. Ctrl with a letter needs a layout that produces that Latin letter, as [shortcuts](#actions) do.
 
-A frame's cursor zones, a [dash](#dash)'s draggable gutters, the rows of an open [combo](#combo) list or a text field's I-beam, are resolved inside the backend. While a window has zones, `gdk_window_set_events` adds plain motion and crossings to the area's event mask; they are removed with the last one. Over gutters that motion only chooses the pointer's shape: it never enters the queue or requests a frame. Rows ask for hover, so the backend sends one `PointerMove` when the row under the unpressed pointer changes, at (-1, -1) when the pointer leaves the window. It compares the row with the one at the last position it sent, so moving within a row sends nothing. When rows arrive or scroll, `gdk_device_get_window_at_position_double` says where the pointer is now, because the last position sent can be elsewhere in its row. The cursor is also looked up from the pointer's current position when zones change, so it is right under a pointer that has not moved. A left press fixes the shape until release, a broken grab or a canceled gesture. A window that never has zones keeps its event mask.
+A frame's cursor zones, a [dash](#dash)'s draggable gutters, the rows of an open [combo](#combo) list, an active [menu](#menus)'s rows and headings or a text field's I-beam, are resolved inside the backend. While a window has zones, `gdk_window_set_events` adds plain motion and crossings to the area's event mask; they are removed with the last one. Over gutters that motion only chooses the pointer's shape: it never enters the queue or requests a frame. Rows ask for hover, so the backend sends one `PointerMove` when the row under the unpressed pointer changes, at (-1, -1) when the pointer leaves the window. It compares the row with the one at the last position it sent, so moving within a row sends nothing. When rows arrive or scroll, `gdk_device_get_window_at_position_double` says where the pointer is now, because the last position sent can be elsewhere in its row. A `PointerMove` found that way is marked `Refreshed`, so a menu can tell rows that moved from a pointer that did. The cursor is also looked up from the pointer's current position when zones change, so it is right under a pointer that has not moved. A left press fixes the shape until release, a broken grab or a canceled gesture. A window that never has zones keeps its event mask.
 
 ## Windows presentation
 
@@ -594,7 +664,7 @@ Windows has no implicit grab, so a left press on a content window takes `SetCapt
 
 **Text.** `TranslateMessage` posts the character a key press gives as its own message, so right after dispatching `WM_KEYDOWN` the pump fetches and dispatches that window's `WM_CHAR` and `WM_DEADCHAR`: the next key or click must not overtake it. Surrogate halves are joined, and control characters are dropped, since their keys arrive as keys. The input method is the default one, placed at the caret, and its result is read from `WM_IME_COMPOSITION` and kept from `DefWindowProc`, which would send it again as characters. Before a left press, a Tab or a new target, a composition is canceled and a pending dead key is cleared with `ToUnicodeEx`. A result the input method delivers during or after the cancellation is dropped; until the core names the next target the window has no input context. The clipboard is written on the UI thread and read on another, since its owner may be slow to produce the text, and the answer is delivered just before the turn its wake starts. That read can outlive its window and `Run`; an answer for a window that is gone, or a backend that has closed, is dropped. If its wake fails, the answer waits for the next turn something else starts. The [Windows return](../../evidence/example-ports/stage-7.md#windows-results-72) exercised all of this natively, with a slow clipboard owner; an input method with a candidate list and display scaling were not.
 
-Cursor zones are answered from `WM_SETCURSOR` over the client area, with `GetCursorPos`; outside them `DefWindowProc` shows the class arrow. Only the rows of an open list use `WM_MOUSEMOVE` without capture, under the same rule as [GTK](#linux-presentation), with `TrackMouseEvent` asking for `WM_MOUSELEAVE`. Windows sends no `WM_SETCURSOR` under capture, so a left press sets the shape itself, and the end of capture and changed zones set it again if `WindowFromPoint` finds the pointer over this window's client area. While any drawn window has capture, the others only store their new zones. In the [Windows two-window test](../../evidence/example-ports/stage-5.md#windows-results), the resize cursor held over the second window as its panels changed. Releasing the drag restored the arrow before the pointer moved.
+Cursor zones are answered from `WM_SETCURSOR` over the client area, with `GetCursorPos`; outside them `DefWindowProc` shows the class arrow. Only the rows of an open list, and a menu's headings, use `WM_MOUSEMOVE` without capture, under the same rules as [GTK](#linux-presentation), with `TrackMouseEvent` asking for `WM_MOUSELEAVE`. Windows sends no `WM_SETCURSOR` under capture, so a left press sets the shape itself, and the end of capture and changed zones set it again if `WindowFromPoint` finds the pointer over this window's client area. While any drawn window has capture, the others only store their new zones. In the [Windows two-window test](../../evidence/example-ports/stage-5.md#windows-results), the resize cursor held over the second window as its panels changed. Releasing the drag restored the arrow before the pointer moved.
 
 Desktop composition retains window contents, so occluding and uncovering a window normally sends no `WM_PAINT`. Exposure still repaints correctly when it does arrive; the audition forces one with `InvalidateRect`.
 

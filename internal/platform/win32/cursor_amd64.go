@@ -73,13 +73,13 @@ func (b *Backend) refreshCursor(w *window) {
 		return
 	}
 	b.showCursor(w, platform.CursorAt(w.zones, image.Pt(int(p.x), int(p.y))))
-	b.hover(w, p)
+	b.hover(w, p, true)
 }
 
 // hover reports an unpressed pointer's client position to the core, only when
 // that changes the hover zone it is over. While there are such zones Windows is
 // asked to say when the pointer leaves, which it does once for each request.
-func (b *Backend) hover(w *window, p point) {
+func (b *Backend) hover(w *window, p point, refreshed bool) {
 	if !platform.HasHover(w.zones) {
 		return
 	}
@@ -87,7 +87,9 @@ func (b *Backend) hover(w *window, p point) {
 		w.leaving = b.api.trackMouse(&trackMouseEvent{size: uint32(unsafe.Sizeof(trackMouseEvent{})), flags: tmeLeave, hwnd: w.hwnd})
 	}
 	if platform.HoverChanged(w.zones, w.pointer, w.corePixel(p)) {
-		b.pointerEvent(w, platform.PointerMove, 0, p)
+		scale := w.scale()
+		w.pointer = w.corePixel(p)
+		b.send(w, platform.Input{Kind: platform.PointerMove, X: float64(p.x) / scale, Y: float64(p.y) / scale, Modifiers: b.modifiers(), Refreshed: refreshed})
 	}
 }
 

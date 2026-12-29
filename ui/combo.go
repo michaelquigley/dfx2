@@ -455,10 +455,15 @@ func (s *solver) solveDrop(d *dropdown, field, surface image.Rectangle) error {
 			d.offset, d.scroll.Y = offset, float64(offset)/s.scale
 		}
 	}
-	area := &scrollNode{view: [2]int{d.view.Dx(), view}, limit: [2]int{0, limit}, offset: [2]int{0, d.offset}}
-	d.area = scrollHit{path: d.path, pos: &d.scroll, visible: d.rect, view: area.view, limit: area.limit, parent: -1}
-	bar := s.bar(area, axisY, d.view)
-	bar.visible = bar.track.Intersect(d.rect)
-	d.area.bars[axisY] = bar
+	d.area = s.listArea(d.path, &d.scroll, d.rect, d.view, d.offset, limit)
 	return nil
+}
+
+// listArea is the scroll area of an open list, whose bar lies beside its view.
+func (s *solver) listArea(path string, pos *Scroll, rect, view image.Rectangle, offset, limit int) scrollHit {
+	area := &scrollNode{view: [2]int{view.Dx(), view.Dy()}, limit: [2]int{0, limit}, offset: [2]int{0, offset}}
+	h := scrollHit{path: path, pos: pos, visible: rect, view: area.view, limit: area.limit, parent: -1}
+	h.bars[axisY] = s.bar(area, axisY, view)
+	h.bars[axisY].visible = h.bars[axisY].track.Intersect(rect)
+	return h
 }

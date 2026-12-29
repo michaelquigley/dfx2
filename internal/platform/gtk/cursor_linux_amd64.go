@@ -58,11 +58,11 @@ func (w *window) cursorAt(x, y float64) platform.Cursor {
 
 // hover reports an unpressed pointer's logical position to the core, only when
 // that changes the hover zone it is over.
-func (b *Backend) hover(id platform.ID, w *window, x, y float64) {
+func (b *Backend) hover(id platform.ID, w *window, x, y float64, refreshed bool) {
 	p := platform.Pixel(x, y, w.reported.Scale)
 	if platform.HoverChanged(w.zones, w.pointer, p) {
 		w.pointer = p
-		b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: platform.PointerMove, X: x, Y: y}})
+		b.sink(platform.Event{Kind: platform.InputReceived, Window: id, Input: platform.Input{Kind: platform.PointerMove, X: x, Y: y, Refreshed: refreshed}})
 	}
 }
 
@@ -82,7 +82,7 @@ func (b *Backend) refreshHover(id platform.ID, w *window) {
 			}
 		}
 	}
-	b.hover(id, w, x, y)
+	b.hover(id, w, x, y, true)
 }
 
 // refreshCursor applies the zones to wherever the pointer is now, without

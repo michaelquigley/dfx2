@@ -3,7 +3,8 @@
 // chosen by name or by shortcut. The application keeps each view's values, so
 // they survive switching away, and each view's Ctrl+R resets only its own. The
 // viewer's zoom is one factor that a preset list and a continuous slider share,
-// and it sizes a custom drawing that scrolls under them.
+// and it sizes a custom drawing that scrolls under them. A menu bar offers the
+// same commands, and one item that changes with the view.
 package main
 
 import (
@@ -67,6 +68,7 @@ func main() {
 type demo struct {
 	workspace *ui.Workspace
 	window    *ui.Window
+	menu      *ui.Menu // Workspace, whose rows follow the current view
 
 	source     string
 	statistics bool
@@ -87,12 +89,63 @@ func newDemo() *demo {
 	ws.Add("editor", "Editor", d.drawEditor)
 	ws.Add("viewer", "Viewer", d.drawViewer)
 	ws.Add("settings", "Settings", d.drawSettings)
-	ws.OnSwitch = func(oldID, newID string) { fmt.Printf("switched from '%s' to '%s'\n", oldID, newID) }
+	ws.OnSwitch = func(oldID, newID string) {
+		fmt.Printf("switched from '%s' to '%s'\n", oldID, newID)
+		d.menu.Items = d.workspaceItems(newID)
+	}
 	ws.Actions("editor").MustRegister("reset", "Ctrl+R", d.resetEditor)
 	ws.Actions("viewer").MustRegister("reset", "Ctrl+R", d.resetViewer)
 	ws.Actions("settings").MustRegister("reset", "Ctrl+R", d.resetSettings)
 	d.workspace = ws
+	d.menu = &ui.Menu{Label: "Workspace", Items: d.workspaceItems(ws.Current())} // no switch announces the first view
 	return d
+}
+
+// menuBar is set up once. Its actions are the window's shortcuts and the current
+// view's reset, found by ID.
+func (d *demo) menuBar() *ui.MenuBar {
+	return &ui.MenuBar{Menus: []*ui.Menu{
+		{Label: "File", Items: []ui.MenuItem{{Label: "Exit", Action: "quit"}}},
+		d.menu,
+		{Label: "Help", Items: []ui.MenuItem{{Label: "About", Handler: d.about}}},
+	}}
+}
+
+// workspaceItems are the Workspace menu's rows while a view shows, always a new
+// slice, as a menu that may be open needs.
+func (d *demo) workspaceItems(view string) []ui.MenuItem {
+	showing := func(id string) func() bool { return func() bool { return d.workspace.Current() == id } }
+	toggle := func(label string, value *bool) ui.MenuItem {
+		return ui.MenuItem{Label: label, Handler: func() { *value = !*value }, Checked: func() bool { return *value }}
+	}
+	own := map[string]ui.MenuItem{
+		"editor":   toggle("Show statistics", &d.statistics),
+		"viewer":   {Submenu: d.zoomMenu()},
+		"settings": toggle("Dark mode", &d.darkMode),
+	}
+	return []ui.MenuItem{
+		{Label: "Editor", Action: "editor", Checked: showing("editor")},
+		{Label: "Viewer", Action: "viewer", Checked: showing("viewer")},
+		{Label: "Settings", Action: "settings", Checked: showing("settings")},
+		{Separator: true},
+		own[view],
+		{Label: "Reset", Action: "reset"},
+	}
+}
+
+func (d *demo) zoomMenu() *ui.Menu {
+	zoom := &ui.Menu{Label: "Zoom"}
+	for i, label := range zoomLabels {
+		zoom.Items = append(zoom.Items, ui.MenuItem{Label: label,
+			Handler: func() { d.zoom = zoomPresets[i] },
+			Checked: func() bool { return presetIndex(d.zoom) == i }})
+	}
+	return zoom
+}
+
+func (d *demo) about() {
+	id := d.workspace.Current()
+	fmt.Printf("current workspace: '%s' (%s)\n", id, d.workspace.GetName(id))
 }
 
 // windowActions registers the shortcuts that work in every view.
@@ -120,7 +173,10 @@ func main() {
 			return err
 		}
 		d.window = w
-		return w.SetActions(d.windowActions(app.Quit))
+		if err := w.SetActions(d.windowActions(app.Quit)); err != nil {
+			return err
+		}
+		return w.SetMenuBar(d.menuBar())
 	})
 	// Quit and closing the window end Run. Signal cancellation alone is also a clean exit.
 	if err != nil && !(cancellationOnly(err) && ctx.Err() != nil) {

@@ -208,7 +208,7 @@ func (c *content) typedText(in platform.Input) bool {
 		return false
 	}
 	ctl, shown := c.editing()
-	if ctl == nil || in.Composed && in.Target != c.target {
+	if ctl == nil || in.Composed && in.Target != c.target || c.spaceText && strings.TrimSpace(in.Text) == "" {
 		return true
 	}
 	if c.awaitingOther(ctl) {
@@ -931,10 +931,11 @@ func textOn(s *scene) bool {
 	return false
 }
 
-// textInput is what the backend should do with text after this layout.
+// textInput is what the backend should do with text after this layout. A menu
+// lets no composition begin in the field that keeps the focus under it.
 func (c *content) textInput(s *scene) platform.TextInput {
 	t := platform.TextInput{On: textOn(s)}
-	if ctl, _ := c.editing(); ctl != nil {
+	if ctl, _ := c.editing(); ctl != nil && c.menu == nil {
 		t.Target, t.Caret = c.target, s.caret
 	}
 	return t
