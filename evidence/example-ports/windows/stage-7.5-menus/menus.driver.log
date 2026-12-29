@@ -1,0 +1,63 @@
+driver 15:57:38.454 started pid 7444: C:/Cygwin64/tmp/dfx2-workspace.exe
+driver 15:57:39.978 window 0x420474 "Workspace" dpi 96 client 800x600 foreground=true
+driver 15:57:40.304 ok   the bar has three headings -- [26 96 170]
+driver 15:57:40.304 step the three routes agree: menu, shortcut and selector
+driver 15:57:41.003 ok   Editor's menu checks Editor and Show statistics -- checked [0 4] arrow [] target [], want [0 4] [] []
+driver 15:57:42.874 ok   Workspace, Viewer shows Viewer -- client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false
+driver 15:57:43.277 ok   with one switch -- stdout [switched from 'editor' to 'viewer'], want [switched from 'editor' to 'viewer']
+driver 15:57:43.971 ok   Viewer's menu checks Viewer, and Zoom opens -- checked [1] arrow [4] target [], want [1] [4] []
+driver 15:57:44.959 ok   and its checkmarks -- checked [0 4] arrow [] target [], want [0 4] [] []
+driver 15:57:45.140 ok   Ctrl+1 brings back Editor's own item -- compared as pixels
+driver 15:57:45.610 ok   the selector shows Viewer alike by menu and by shortcut -- compared as pixels
+driver 15:57:47.688 ok   the selector's Settings has Dark mode checked -- checked [2 4] arrow [] target [], want [2 4] [] []
+driver 15:57:47.870 ok   each view has an item of its own -- compared as pixels
+driver 15:57:49.236 ok   Dark mode's item clears the checkbox -- client 800x600; fields [{54 80} {152 182} {192 222} {232 262}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false
+driver 15:57:49.928 ok   and its own checkmark -- checked [2] arrow [] target [], want [2] [] []
+driver 15:57:50.512 ok   three switches in all -- stdout [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings'], want [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings']
+driver 15:57:50.946 step Zoom, the preset, the slider and the squares are one factor
+driver 15:57:52.674 ok   Zoom, 150% gives 1.5x, 150% and 75-unit squares -- zoom 1.502 side 75 preset true drawing "", want 1.500 75 true
+driver 15:57:53.749 ok   the submenu is beside its row and checks 150% alone -- [4]
+driver 15:57:54.427 ok   pressing the open heading closes both -- []
+driver 15:57:55.548 ok   one Right from there is between presets -- zoom 1.530 side 76 preset false drawing "", want 1.525 76 false
+driver 15:57:56.615 ok   and checks none -- []
+driver 15:57:56.956 step Reset is the current view's, by ID
+driver 15:57:58.770 ok   at 300% in a narrow window the drawing scrolls -- 28,200..108,350 solid true; 118,200..268,350 solid true; 278,200..428,350 solid true; 438,200..452,350 solid true
+driver 15:58:00.112 ok   Reset restores Viewer's zoom and scroll position -- 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true
+driver 15:58:01.216 ok   and switches nothing -- stdout [], want []
+driver 15:58:01.216 step text under a menu, and one command however long the key is held
+driver 15:58:03.509 ok   Editor's Reset keeps its text and the field its focus -- "kept", want "kept"
+driver 15:58:04.595 ok   Down reaches Show statistics past the separator -- [{49 24 276 145}]
+driver 15:58:06.204 ok   a held Space turns statistics off, once -- client 800x600; fields [{52 82} {154 570}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false
+driver 15:58:07.006 ok   and types nothing -- "kept", want "kept"
+driver 15:58:07.909 ok   the next Space types -- "kept x", want "kept x"
+driver 15:58:10.266 ok   a held Enter turns them on, once -- client 800x600; fields [{52 82} {154 542}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true
+driver 15:58:11.067 ok   and breaks no line -- "kept x", want "kept x"
+driver 15:58:11.475 step a drag from the heading, and a press outside
+driver 15:58:12.753 ok   a drag from the heading lights the row it is on -- [{49 24 276 145}]
+driver 15:58:13.275 ok   and releases on Settings -- stdout [switched from 'editor' to 'settings'], want [switched from 'editor' to 'settings']
+driver 15:58:14.627 ok   a press on Dark mode only closes the menu -- client 800x600; fields [{52 82} {152 182} {192 222} {232 262}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false
+driver 15:58:14.627 ok   which is closed -- []
+driver 15:58:14.627 step Preset's list keeps F10; then the keyboard's way in and out
+driver 15:58:16.147 ok   F10 leaves Preset's list open -- client 800x600; fields [{52 82} {122 148}] thumbs [-1 -1] grabbed false; list 150..328 mark 199..213 highlight 195..217 hover none thumb true; side 50 squares none; none; none; 228,200..258,250 solid true; checked false
+driver 15:58:16.689 ok   a fresh F10 enters at File -- File {47 77 110 255}, Workspace {40 41 46 255}, lists []
+driver 15:58:17.240 ok   Right and Enter open Workspace at its first row -- [{49 24 228 145}]
+driver 15:58:17.878 ok   Up wraps past Reset to Zoom, and Right opens it at 50% -- [{49 24 228 145} {227 99 315 343}]
+driver 15:58:18.426 ok   Escape leaves 1 open -- [{49 24 228 145}]
+driver 15:58:18.863 ok   Escape leaves 0 open -- []
+driver 15:58:19.488 ok   Ctrl+1 waited for the third Escape -- stdout [switched from 'viewer' to 'editor'], want [switched from 'viewer' to 'editor']
+driver 15:58:19.922 step Zoom in a short window: near the bottom, scrolled by its bar
+driver 15:58:21.670 ok   in a short window Zoom has the whole height under the bar -- {227 24 327 210} in 210
+driver 15:58:23.077 ok   dragging its scrollbar chooses nothing -- [{49 24 228 145} {227 24 327 210}]
+driver 15:58:24.453 ok   and its last row is 300% -- zoom 3.000 side 150 preset true drawing "", want 3.000 150 true
+driver 15:58:24.853 ok   none of that switches views -- stdout [], want []
+driver 15:58:24.853 step Windows: activating another window closes the menu without a command
+driver 15:58:25.608 started pid 3332: C:/Cygwin64/tmp/dfx2-workspace.exe
+driver 15:58:27.634 window 0x3fd202be "Workspace" dpi 96 client 800x600 foreground=true
+driver 15:58:27.969 ok   activating another window closes the menu -- []; client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false
+driver 15:58:28.369 ok   and runs nothing -- stdout [], want []
+driver 15:58:28.393 ok   the other window closes cleanly -- exit 0; stderr []
+driver 15:58:29.415 step stdout, idling and the way out
+driver 15:58:30.825 ok   About names the view -- stdout [current workspace: 'viewer' (Viewer)], want [current workspace: 'viewer' (Viewer)]
+driver 15:58:35.539 ok   an open menu under a still pointer is idle -- 0.0 ms of CPU over 3 s
+driver 15:58:39.722 ok   a settled window is idle -- 0.0 ms of CPU over 3 s
+driver 15:58:40.799 ok   File, Exit exits cleanly -- exit 0; stderr []

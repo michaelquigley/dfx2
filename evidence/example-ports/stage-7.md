@@ -542,7 +542,7 @@ Report what differed, if anything, and whether a touchpad or a display scale oth
 
 ## Stage 7.5: menus
 
-Stage 7.5 adds [`Window.SetMenuBar`](../../docs/current/ui.md#menus) with `MenuBar`, `Menu` and `MenuItem`: one framework-drawn menu bar per window, with submenus, separators, checkmarks, disabled rows and keyboard navigation from F10. The [workspace example](../../examples/dfx2_example_workspace/README.md) gains File, Workspace and Help beside its selector and shortcuts. The [work order](../../docs/future/example-ports-menus-work-order.md) was implemented on `564e8c0` after Michael's go-ahead on 2026-12-29. **It is not accepted.** The Linux runs below are done, on the candidate with its [review fix](#review-status-75), and so is Michael's [Linux hands-on pass](#hands-on-75). The native Windows run and hands-on pass are not.
+Stage 7.5 adds [`Window.SetMenuBar`](../../docs/current/ui.md#menus) with `MenuBar`, `Menu` and `MenuItem`: one framework-drawn menu bar per window, with submenus, separators, checkmarks, disabled rows and keyboard navigation from F10. The [workspace example](../../examples/dfx2_example_workspace/README.md) gains File, Workspace and Help beside its selector and shortcuts. The [work order](../../docs/future/example-ports-menus-work-order.md) was implemented on `564e8c0` after Michael's go-ahead on 2026-12-29. **It is not accepted.** The Linux runs below are done, on the candidate with its [review fix](#review-status-75), and so is Michael's [Linux hands-on pass](#hands-on-75). The native [Windows run](#windows-results-75) is done, with no product finding and no driver change; Michael completed his [Windows hands-on pass](#hands-on-75) the same day. Stage acceptance remains pending.
 
 Host: as for the earlier stages, Linux 7.0.0-48-generic amd64 and the nested headless GNOME Shell, now with Mutter 50.1-0ubuntu2.6 and Xwayland 24.1.10-1ubuntu0.1, both upgraded on 2026-12-21, after stage 7.4's Linux runs. The runs used the uncommitted working tree on `564e8c0`. Builds, tests and vet use `CGO_ENABLED=0`. Only the race check enables cgo.
 
@@ -614,7 +614,7 @@ Terminus `69c49ea4cde0` (project rubric, 11 qualities, all 165 starting-point fi
 
 **Linux, 2026-12-29.** Michael tried the corrected candidate and reported that it looked reasonable and seemed like a normal menu in normal operation. Asked about two checks in particular, he said both were fine: moving diagonally from Zoom across Reset into a lower preset, and switching windows with a menu open. He did not list the other steps. An input method's unfinished composition when a heading is clicked, and a touchpad over a menu list, were not easy for him to test and stay uncovered.
 
-**Windows.** Pending: the README's [hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 17 to 22.
+**Windows, 2026-12-29.** Michael reported that the parts he was able to test worked fine, after the [Windows results](#windows-results-75) and the [Windows checklist](#windows-hands-on-checklist-75) below. He did not list which steps he completed or left out, and did not say whether an input method, a touchpad or a display scale other than 100% was tried; those stay uncovered for this stage, as on Linux.
 
 ### Windows handoff, 7.5
 
@@ -624,3 +624,43 @@ Terminus `69c49ea4cde0` (project rubric, 11 qualities, all 165 starting-point fi
 4. The bar turns on the backend's F10 and Alt claims, and Windows gives Space's text after its key, so watch the held Space and F10 checks. The cursor and hover code changed too: rerun the actions driver, whose Alt and F10 cases have no bar, and the dash driver, whose cursors share that code.
 5. Walk the README's steps 17 to 22 with a physical mouse and keyboard. Say whether an input method, a touchpad or a display scale other than 100% was tried.
 6. Return the results here with the revision, hashes and host details, and say what was not covered.
+
+### Windows results, 7.5
+
+Run on the Windows host on 2026-12-29 at **`ff8aea5705e40bc823c7516f0a9704960906787b`** (the candidate), clean tree, `CGO_ENABLED=0` throughout, no production code and no driver source changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#19` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms and three wheel lines. Input is **synthetic `SendInput` in the interactive session** from the stage 7.1 driver [`windows/workspace/`](windows/workspace/) with the committed `menus.go`, following the menus run of [`linux/workspace_drive.py`](linux/workspace_drive.py) with the same check names and one Windows addition; no physical mouse, wheel or keyboard. Held keys are re-sent every 33 ms. Menu lists are read from their borders away from the fields' left edge, rows from their checkmarks, highlight and arrows, and headings from the bar's ink. Evidence: [`windows/stage-7.5-menus/`](windows/stage-7.5-menus/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** From the clean tree, every one stamped `vcs.revision=ff8aea5…` and `vcs.modified=false`: `dfx2_example_workspace` `f8847ce3…` and its driver `dca1c0dd…`; the regression examples `dfx2_example_actions` `272b709f…` and `dfx2_example_dash` `7208a804…`, with their unchanged drivers `532e9f9a…` and `7d27e585…`.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 21 packages, `go vet ./...` and `gofmt -l` are clean, and `go build ./...` builds every package. `make` is not installed on this host; its targets are those commands.
+
+| Run | Checks | Notes |
+| --- | --- | --- |
+| Workspace (`workspace.result.json`) | **62 of 62** | stage 7.1's checks, every position now 24 lower under the bar |
+| Editing (`editing.result.json`) | **18 of 18** | stage 7.2's checks |
+| Slider (`slider.result.json`) | **34 of 34** | stage 7.3's checks |
+| Canvas (`canvas.result.json`) | **19 of 19** | stage 7.4's checks |
+| Menus (`menus.result.json`) | **50 of 50** | new; Linux's 46 and the other-window case; it passed a scratch trial first and then this run, with no driver change |
+| Close (`close.result.json`) | **1 of 1** | |
+| Actions regression ([`actions-regression/`](windows/stage-7.5-menus/actions-regression/)) | **37 of 37, 7 of 7, 2 of 2** | `main`, `region-only` and `f4`; Alt and F10 with no bar, the cursors and hover |
+| Dash regression ([`dash-regression/`](windows/stage-7.5-menus/dash-regression/)) | **85 of 85, 2 of 2** | `main` and `close`; the cursors |
+
+**The menus run.** The bar's three headings read at 26, 96 and 170. Editor's Workspace menu checked Editor and Show statistics; its Viewer row switched once, and the menu then checked Viewer with Zoom's arrow; Ctrl+1, Ctrl+2 and the selector gave the same checkmarks, selector pixels and own rows as the menu, with each view's own row distinct; Dark mode's row cleared the checkbox and its checkmark. Zoom's 150% gave 1.5×, 150% and 75-unit squares, and the submenu opened beside its row with 150% checked alone ([shot](windows/stage-7.5-menus/menus-06-menu-zoom-150.png)); a press on the open heading closed both; one Right on the slider gave 1.525× with Preset blank and nothing checked. In a 480 by 560 client at 300% the drawing scrolled, and the menu's Reset restored 1× at the origin without a switch. Under Editor's text, Reset kept `kept` with the field focused; Down four times from Workspace reached Show statistics past the separator; **a Space held 1.2 s turned the statistics off once and typed nothing**, the next Space typed, and **a held Enter turned them on once and broke no line**. A press on Workspace held and dragged lit the row under it and released on Settings with one switch; a press on Dark mode with the menu open only closed it. With Preset's list open, F10 left it open; a fresh F10 lit File alone with no list; Right and Enter opened Workspace at Editor; Up twice wrapped past Reset to Zoom and Right opened it at 50% ([shot](windows/stage-7.5-menus/menus-13-menu-keys.png)); Ctrl+1 waited through Escape, Escape, Escape and switched once after. In a 480 by 210 client Zoom's list took the whole height under the bar, from 24 to 210; a drag of its scrollbar out of the window chose nothing ([shot](windows/stage-7.5-menus/menus-15-menu-short-end.png), scrolled to 300%), and a click on its last row gave 3× back in the full window. With Workspace open and the pointer on Editor, a second instance's window activating closed the menu with no switch and no command, and the other window exited 0. About printed `current workspace: 'viewer' (Viewer)`; an open menu under a still pointer used 0.0 ms of CPU over 3 s, as did the settled window; File, Exit exited 0 with nothing on stderr.
+
+**Driver notes.** No change. The handoff's expected corrections were not needed: the borders, checkmark, highlight and arrow reads from the Linux screenshots held on the native output, and the Windows Space order (text after the key) is absorbed by the example, as the held-Space checks show.
+
+**Not covered here.** A physical mouse, wheel and keyboard, a touchpad over a menu list, and an input method's unfinished composition when a heading is clicked. Display scales other than 100%: the Remote Desktop session runs at 96 DPI and a change needs a sign-out, as before; the `ui` tests cover 1.25 and 1.5. Diagonal travel from Zoom across Reset into a lower preset, which the scripted pointer never does; it moves straight. Sweeping across the headings with a list open, and a Username draft surviving a menu command (README step 22), which neither host's run scripts. The file tree, fields, gallery and mixer regressions were not rerun natively, as the handoff asked for actions and dash only.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, including F10 with and without a combo's list open, the Alt claims leaving the actions example as it was, one command for a held Space or Enter with no text, keyboard navigation with a still pointer, the submenu's placement and scrolling in the short window, and the menu closing without a command when another window activates.
+
+### Windows hands-on checklist, 7.5
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `f8847ce3…`) and a physical mouse, wheel and keyboard, the [README's hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 17 to 22. The scripted run above establishes the routing, the checkmarks, the keyboard table, the held keys and the short window; what it cannot is below.
+
+1. **Step 17, pointer travel.** Scripted: choosing by click and by a drag from the heading. For you: sweep across the headings with a list open, and travel diagonally from Zoom across Reset into one of the lower presets. Say whether the submenu is easy to reach and keep open.
+2. **Step 18, the short, narrow window.** Scripted: Zoom's list taking the whole height, its scrollbar, and the last row chosen. For you: the wheel and the keyboard in that list, whether the lists read well where they land, the checkmarks, and nothing checked with the slider between presets.
+3. **Step 19, the three routes.** Fully scripted. Confirm by hand only if you like.
+4. **Step 20, F10 and another window.** Scripted, including the other window. Confirm by hand only if you like.
+5. **Step 21, a held Space over the editor.** Scripted at 1.2 s with keys re-sent every 33 ms. For you: hold the physical key through its repeat, release and type; the statistics change once, no spaces appear and typing works.
+6. **Step 22, the Username draft.** Not scripted on either host; the `ui` tests cover a field keeping its text under a menu command. For you: type a name without Enter, choose Dark mode by the menu with Enter, and confirm Dark mode changes, the draft stays and "Signed in as" keeps the old name. With an input method, repeat with an unfinished composition.
+
+Report what differed, if anything, and whether an input method, a touchpad or a display scale other than 100% was tried; no logs are needed.

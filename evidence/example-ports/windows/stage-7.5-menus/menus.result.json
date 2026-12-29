@@ -1,0 +1,313 @@
+{
+ "case": "menus",
+ "checks": [
+  {
+   "check": "the bar has three headings",
+   "ok": true,
+   "detail": "[26 96 170]"
+  },
+  {
+   "check": "Editor's menu checks Editor and Show statistics",
+   "ok": true,
+   "detail": "checked [0 4] arrow [] target [], want [0 4] [] []"
+  },
+  {
+   "check": "Workspace, Viewer shows Viewer",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "with one switch",
+   "ok": true,
+   "detail": "stdout [switched from 'editor' to 'viewer'], want [switched from 'editor' to 'viewer']"
+  },
+  {
+   "check": "Viewer's menu checks Viewer, and Zoom opens",
+   "ok": true,
+   "detail": "checked [1] arrow [4] target [], want [1] [4] []"
+  },
+  {
+   "check": "and its checkmarks",
+   "ok": true,
+   "detail": "checked [0 4] arrow [] target [], want [0 4] [] []"
+  },
+  {
+   "check": "Ctrl+1 brings back Editor's own item",
+   "ok": true,
+   "detail": "compared as pixels"
+  },
+  {
+   "check": "the selector shows Viewer alike by menu and by shortcut",
+   "ok": true,
+   "detail": "compared as pixels"
+  },
+  {
+   "check": "the selector's Settings has Dark mode checked",
+   "ok": true,
+   "detail": "checked [2 4] arrow [] target [], want [2 4] [] []"
+  },
+  {
+   "check": "each view has an item of its own",
+   "ok": true,
+   "detail": "compared as pixels"
+  },
+  {
+   "check": "Dark mode's item clears the checkbox",
+   "ok": true,
+   "detail": "client 800x600; fields [{54 80} {152 182} {192 222} {232 262}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "and its own checkmark",
+   "ok": true,
+   "detail": "checked [2] arrow [] target [], want [2] [] []"
+  },
+  {
+   "check": "three switches in all",
+   "ok": true,
+   "detail": "stdout [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings'], want [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer' | switched from 'viewer' to 'settings']"
+  },
+  {
+   "check": "Zoom, 150% gives 1.5x, 150% and 75-unit squares",
+   "ok": true,
+   "detail": "zoom 1.502 side 75 preset true drawing \"\", want 1.500 75 true"
+  },
+  {
+   "check": "the submenu is beside its row and checks 150% alone",
+   "ok": true,
+   "detail": "[4]"
+  },
+  {
+   "check": "pressing the open heading closes both",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "one Right from there is between presets",
+   "ok": true,
+   "detail": "zoom 1.530 side 76 preset false drawing \"\", want 1.525 76 false"
+  },
+  {
+   "check": "and checks none",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "at 300% in a narrow window the drawing scrolls",
+   "ok": true,
+   "detail": "28,200..108,350 solid true; 118,200..268,350 solid true; 278,200..428,350 solid true; 438,200..452,350 solid true"
+  },
+  {
+   "check": "Reset restores Viewer's zoom and scroll position",
+   "ok": true,
+   "detail": "28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true"
+  },
+  {
+   "check": "and switches nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "Editor's Reset keeps its text and the field its focus",
+   "ok": true,
+   "detail": "\"kept\", want \"kept\""
+  },
+  {
+   "check": "Down reaches Show statistics past the separator",
+   "ok": true,
+   "detail": "[{49 24 276 145}]"
+  },
+  {
+   "check": "a held Space turns statistics off, once",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {154 570}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "and types nothing",
+   "ok": true,
+   "detail": "\"kept\", want \"kept\""
+  },
+  {
+   "check": "the next Space types",
+   "ok": true,
+   "detail": "\"kept x\", want \"kept x\""
+  },
+  {
+   "check": "a held Enter turns them on, once",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {154 542}] thumbs [-1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "and breaks no line",
+   "ok": true,
+   "detail": "\"kept x\", want \"kept x\""
+  },
+  {
+   "check": "a drag from the heading lights the row it is on",
+   "ok": true,
+   "detail": "[{49 24 276 145}]"
+  },
+  {
+   "check": "and releases on Settings",
+   "ok": true,
+   "detail": "stdout [switched from 'editor' to 'settings'], want [switched from 'editor' to 'settings']"
+  },
+  {
+   "check": "a press on Dark mode only closes the menu",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {152 182} {192 222} {232 262}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked false"
+  },
+  {
+   "check": "which is closed",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "F10 leaves Preset's list open",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148}] thumbs [-1 -1] grabbed false; list 150..328 mark 199..213 highlight 195..217 hover none thumb true; side 50 squares none; none; none; 228,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "a fresh F10 enters at File",
+   "ok": true,
+   "detail": "File {47 77 110 255}, Workspace {40 41 46 255}, lists []"
+  },
+  {
+   "check": "Right and Enter open Workspace at its first row",
+   "ok": true,
+   "detail": "[{49 24 228 145}]"
+  },
+  {
+   "check": "Up wraps past Reset to Zoom, and Right opens it at 50%",
+   "ok": true,
+   "detail": "[{49 24 228 145} {227 99 315 343}]"
+  },
+  {
+   "check": "Escape leaves 1 open",
+   "ok": true,
+   "detail": "[{49 24 228 145}]"
+  },
+  {
+   "check": "Escape leaves 0 open",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": "Ctrl+1 waited for the third Escape",
+   "ok": true,
+   "detail": "stdout [switched from 'viewer' to 'editor'], want [switched from 'viewer' to 'editor']"
+  },
+  {
+   "check": "in a short window Zoom has the whole height under the bar",
+   "ok": true,
+   "detail": "{227 24 327 210} in 210"
+  },
+  {
+   "check": "dragging its scrollbar chooses nothing",
+   "ok": true,
+   "detail": "[{49 24 228 145} {227 24 327 210}]"
+  },
+  {
+   "check": "and its last row is 300%",
+   "ok": true,
+   "detail": "zoom 3.000 side 150 preset true drawing \"\", want 3.000 150 true"
+  },
+  {
+   "check": "none of that switches views",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "activating another window closes the menu",
+   "ok": true,
+   "detail": "[]; client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false"
+  },
+  {
+   "check": "and runs nothing",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "the other window closes cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  },
+  {
+   "check": "About names the view",
+   "ok": true,
+   "detail": "stdout [current workspace: 'viewer' (Viewer)], want [current workspace: 'viewer' (Viewer)]"
+  },
+  {
+   "check": "an open menu under a still pointer is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "File, Exit exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "second": {
+  "client": "800x600",
+  "dpi": 96,
+  "exit_code": 0,
+  "foreground": true,
+  "stderr": null,
+  "window": "0x3fd202be \"Workspace\""
+ },
+ "started_at": "2026-12-29T15:57:38-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "the three routes agree: menu, shortcut and selector",
+   "at": "15:57:40.304"
+  },
+  {
+   "name": "Zoom, the preset, the slider and the squares are one factor",
+   "at": "15:57:50.946"
+  },
+  {
+   "name": "Reset is the current view's, by ID",
+   "at": "15:57:56.956"
+  },
+  {
+   "name": "text under a menu, and one command however long the key is held",
+   "at": "15:58:01.216"
+  },
+  {
+   "name": "a drag from the heading, and a press outside",
+   "at": "15:58:11.475"
+  },
+  {
+   "name": "Preset's list keeps F10; then the keyboard's way in and out",
+   "at": "15:58:14.627"
+  },
+  {
+   "name": "Zoom in a short window: near the bottom, scrolled by its bar",
+   "at": "15:58:19.922"
+  },
+  {
+   "name": "Windows: activating another window closes the menu without a command",
+   "at": "15:58:24.853"
+  },
+  {
+   "name": "stdout, idling and the way out",
+   "at": "15:58:29.415"
+  }
+ ],
+ "untested": null,
+ "window": "0x420474 \"Workspace\""
+}

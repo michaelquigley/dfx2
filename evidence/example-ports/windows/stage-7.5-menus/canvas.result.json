@@ -1,0 +1,122 @@
+{
+ "case": "canvas",
+ "checks": [
+  {
+   "check": "50% draws 25-unit squares",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0] grabbed false; list none mark none highlight none hover none thumb false; side 25 squares 28,200..53,225 solid true; 63,200..88,225 solid true; 98,200..123,225 solid true; 133,200..158,225 solid true; checked false"
+  },
+  {
+   "check": "at 50% the drawing is 130 wide from the left edge",
+   "ok": true,
+   "detail": "saw {left:28 width:130 side:25}, want {left:28 width:130 side:25}"
+  },
+  {
+   "check": "100% draws 50-unit squares",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "at 100% the drawing is 230 wide from the left edge",
+   "ok": true,
+   "detail": "saw {left:28 width:230 side:50}, want {left:28 width:230 side:50}"
+  },
+  {
+   "check": "150% draws 75-unit squares",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.401] grabbed false; list none mark none highlight none hover none thumb false; side 75 squares 28,200..103,275 solid true; 113,200..188,275 solid true; 198,200..273,275 solid true; 283,200..358,275 solid true; checked false"
+  },
+  {
+   "check": "at 150% the drawing is 330 wide from the left edge",
+   "ok": true,
+   "detail": "saw {left:28 width:330 side:75}, want {left:28 width:330 side:75}"
+  },
+  {
+   "check": "300% draws 150-unit squares",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false"
+  },
+  {
+   "check": "at 300% the drawing is 630 wide from the left edge",
+   "ok": true,
+   "detail": "saw {left:28 width:630 side:150}, want {left:28 width:630 side:150}"
+  },
+  {
+   "check": "the narrow window cuts the 300% drawing",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..452,350 solid true; none; checked false"
+  },
+  {
+   "check": "narrowing leaves the drawing at the left edge",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..452,350 solid true; none; checked false"
+  },
+  {
+   "check": "two sideways notches scroll the drawing 140 toward yellow",
+   "ok": true,
+   "detail": "offset 140; client 480x560; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..38,350 solid true; 48,200..198,350 solid true; 208,200..358,350 solid true; 368,200..452,350 solid true; checked false"
+  },
+  {
+   "check": "the controls stay put",
+   "ok": true,
+   "detail": "saw [{52 82} {122 148} {160 190}] [-1 -1 1], want [{52 82} {122 148} {160 190}] [-1 -1 1]"
+  },
+  {
+   "check": "the side is unchanged",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..38,350 solid true; 48,200..198,350 solid true; 208,200..358,350 solid true; 368,200..452,350 solid true; checked false"
+  },
+  {
+   "check": "switching away and back keeps the place",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..38,350 solid true; 48,200..198,350 solid true; 208,200..358,350 solid true; 368,200..452,350 solid true; checked false"
+  },
+  {
+   "check": "Ctrl+R restores 100% at the scroll origin",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "back at 300% in the narrow window, the red square starts at the left edge again",
+   "ok": true,
+   "detail": "client 480x560; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..452,350 solid true; none; checked false"
+  },
+  {
+   "check": "each shortcut is one switch",
+   "ok": true,
+   "detail": "stdout [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer'], want [switched from 'viewer' to 'editor' | switched from 'editor' to 'viewer']"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "Ctrl+Q exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-29T15:57:17-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "Viewer's squares at decision 8's zooms",
+   "at": "15:57:18.790"
+  },
+  {
+   "name": "a narrow window: the drawing overflows at 300% and would fit at 100%",
+   "at": "15:57:25.997"
+  }
+ ],
+ "untested": null,
+ "window": "0x410474 \"Workspace\""
+}
