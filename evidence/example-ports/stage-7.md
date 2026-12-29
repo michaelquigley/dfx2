@@ -429,7 +429,7 @@ Report what differed, if anything, and whether a touchpad was tried; no logs are
 
 ## Stage 7.4: custom drawing
 
-Stage 7.4 adds [`Frame.Canvas`](../../docs/current/ui.md#canvas), a passive drawing surface in an ordinary layout item, with `Color`, `RGB` and `RGBA`. In the [workspace example](../../examples/dfx2_example_workspace/README.md), Viewer's four debug boxes became dfx's red, green, blue and yellow squares on one canvas, with the caption below, in a `ScrollXY` area whose position Viewer keeps and Ctrl+R resets. The [work order](../../docs/future/example-ports-canvas-work-order.md) was implemented on `fd7d427` after Michael's go-ahead on 2026-12-18. Michael completed his [Linux hands-on pass](#hands-on-74) after both [review fixes](#review-status-74). The native [Windows results](#windows-results-74) match the model and Linux with no product finding and no driver change; Michael completed his [Windows hands-on pass](#hands-on-74) the same day. Stage acceptance remains pending.
+Stage 7.4 adds [`Frame.Canvas`](../../docs/current/ui.md#canvas), a passive drawing surface in an ordinary layout item, with `Color`, `RGB` and `RGBA`. In the [workspace example](../../examples/dfx2_example_workspace/README.md), Viewer's four debug boxes became dfx's red, green, blue and yellow squares on one canvas, with the caption below, in a `ScrollXY` area whose position Viewer keeps and Ctrl+R resets. The [work order](../../docs/future/example-ports-canvas-work-order.md) was implemented on `fd7d427` after Michael's go-ahead on 2026-12-18. The corrected candidate `14a8c20` passed the [Linux runs](#native-linux-runs-74) and the [Windows checks](#windows-results-74) recorded in `63d4d43`. **Michael accepted stage 7.4 on 2026-12-28** after [both hands-on passes](#hands-on-74), with the [known limits](#known-limits-74) and [review dispositions](#review-status-74).
 
 Host: as for stages 7.1 to 7.3, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the nested headless GNOME Shell. The runs used the uncommitted working tree on `fd7d427`. Builds, tests and vet use `CGO_ENABLED=0`; only the race check enables cgo.
 
@@ -479,7 +479,7 @@ Host: as for stages 7.1 to 7.3, Linux 7.0.0-48-generic amd64, Go 1.27.4 and the 
 - **Fractional sides round per edge,** so squares at 1.25× can differ by a pixel in width.
 - **Combo items, captions and tree rows still shape their whole text** before keeping the first line, the review's text finding outside the canvas, left alone by Michael's choice; their strings are short in practice.
 - **Color-glyph fading** is tested in the renderer only; the `ui` fixture has no color font.
-- **Outside the scripted runs:** display scales other than 1 natively (the tests cover 1.25 and 2), dragging the horizontal scrollbar rather than the wheel, a physical mouse, wheel and touchpad, and Windows.
+- **Scripted coverage.** The Linux and [Windows](#windows-results-74) drivers ran at 100% display scale with synthetic input. They scrolled horizontally with Shift+wheel. Dragging the horizontal scrollbar and using physical devices remain hands-on checks. The UI tests cover 125% and 200% display scale.
 
 ### Review status, 7.4
 
@@ -487,7 +487,7 @@ Terminus `22920e9d9ab0` (project rubric, 11 qualities, all 112 starting-point fi
 
 - **`canvas-line-offscreen-rasterization` (blocking, confirmed).** `render.Line` clips its mask to the visible bounds but gives the rasterizer the whole quad, and `x/image/vector` walks every row above the mask. A vertical line reaching 10⁷ rows above a 50-unit canvas took 11 ms a frame, growing linearly; the canvas allows coordinates up to 2³⁰ pixels, so about a second. Small masks use fixed-point math, which drifts over those rows: a 1-unit line moving 100 sideways over 10,000 rows, viewed at row 9,010 through a scrolled area, drew at 33–34 instead of about 36. **Fixed:** `Line` cuts the segment (Liang–Barsky) to the clip widened by half the thickness and a pixel, so the rasterizer sees only vertices near the mask; a cut end lies far enough outside that its flat end shows nowhere, and a line already inside is passed on untouched.
 - **`canvas-text-processes-discarded-lines` (blocking, confirmed).** `Text` and `TextSize` shape and wrap the whole string through the label path, then keep the first line. A 5-character first line with a 54 KB suffix took 456 KB of the 1 MiB paragraph cache instead of 783 bytes; a longer suffix goes to frame scratch and can fail the frame. **Fixed** in the canvas's shared helper for `Text` and `TextSize`, by cutting at the first mandatory break; combos and trees are unchanged, by Michael's choice.
-- **`canvas-realized-design-in-future` (advisory, deferred).** The work order and the extended plan's 7.4 section still describe the API as future work. Michael keeps the planning documents in place until acceptance; they retire at close-out, as for earlier stages.
+- **`canvas-realized-design-in-future` (advisory, addressed at acceptance).** The [work order](../../docs/future/example-ports-canvas-work-order.md) and [design](../../docs/future/example-ports-extended.md#stage-74-custom-drawing) now mark the increment complete and preserve the original decisions. [Canvas](../../docs/current/ui.md#canvas) describes the implemented API.
 
 ### Hands-on, 7.4
 
@@ -533,7 +533,7 @@ Run on the Windows host on 2026-12-28 at **`14a8c20d6b7ad08dbd90ab19175e35cfd8d7
 
 With the clean build (`C:\Cygwin64\tmp\dfx2-workspace.exe`, SHA-256 `78469428…`) and a physical mouse and wheel, the [README's hands-on steps](../../examples/dfx2_example_workspace/README.md#hands-on) 14 to 16, with 9 for the drag. The scripted run above establishes the sizes, the gaps, the overflow, the scroll offset, the kept place and the resets; what it cannot is below.
 
-1. **Step 14, the squares and the caption.** Scripted: sides, gaps, colors and the caption's text at four zooms. For you: compare them with dfx's Viewer by eye, and drag Zoom through its whole range to judge whether the drawing follows smoothly with the squares square and the gaps even.
+1. **Step 14, the squares and the caption.** The driver checks sides, gaps and colors. Visual review of the four Windows screenshots confirmed the captions at 50%, 100%, 150% and 300% zoom. Compare them with dfx's Viewer by eye and drag Zoom through its whole range to judge whether the drawing follows smoothly with the squares square and the gaps even.
 2. **Step 15, the narrow window.** Scripted: the overflow at 300%, the Shift wheel, the controls staying put, and the place kept across a view switch. For you: drag the horizontal scrollbar itself, and try a touchpad's sideways scroll if you have one, saying whether you did.
 3. **Step 16, Ctrl+R.** Fully scripted: 100% at the start, Editor and Settings keeping their values. Confirm by hand only if you like.
 4. **Step 9, the drag.** Scripted at 7.3. For you: the number staying legible as the thumb crosses it, and the feel of the drag with the drawing following.

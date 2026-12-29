@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**The [stage 7.4 custom drawing work order](example-ports-canvas-work-order.md) passed Mercurius review.** Michael approved the [eight design decisions](#stage-74-custom-drawing) and gave the go-ahead on 2026-12-18. He completed his [Linux hands-on pass](../../evidence/example-ports/stage-7.md#hands-on-74) on 2026-12-28. Windows validation, including his hands-on pass, and acceptance remain pending. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) and [stage 7.3 horizontal sliders and continuous zoom](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) on 2026-12-18 with their recorded limits and review dispositions. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
+**The [stage 7.5 menu work order](example-ports-menus-work-order.md) passed Mercurius review.** Michael approved the [seven menu decisions](#stage-75-menus). Implementation awaits his go-ahead. Michael accepted [stage 7.4 custom drawing](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing) on 2026-12-28 with its recorded limits and review dispositions. Michael accepted [stage 7.2 text entry and editing](../../evidence/example-ports/stage-7.md#stage-72-text-entry-and-editing) and [stage 7.3 horizontal sliders and continuous zoom](../../evidence/example-ports/stage-7.md#stage-73-horizontal-sliders-and-continuous-zoom) on 2026-12-18 with their recorded limits and review dispositions. Each remaining workspace increment needs an agreed interaction design, an API sketch and a reviewed work order before implementation.
 
 Michael approved the second pass on 2026-12-01 and accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15. He accepted [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16 and [stage 7.1 combos and named workspace views](../../evidence/example-ports/stage-7.md) on 2026-12-17 with their recorded limits and dispositions. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
@@ -1220,7 +1220,7 @@ Use focused tests and extend both the [Linux](../../evidence/example-ports/linux
 
 ### Stage 7.4: custom drawing
 
-Use the [workspace example](../../examples/dfx2_example_workspace/main.go) to let application code draw the contents of Viewer. Preserve its shared Zoom and Preset value and the view-local reset.
+Michael accepted [stage 7.4](../../evidence/example-ports/stage-7.md#stage-74-custom-drawing) on 2026-12-28. The [completed work order](example-ports-canvas-work-order.md) and the decisions below preserve the design for the [workspace Viewer](../../examples/dfx2_example_workspace/main.go). See [Canvas](../current/ui.md#canvas) for the implemented behavior.
 
 #### Drawing references
 
@@ -1338,9 +1338,131 @@ Preserve the workspace checks and exercise continuous zoom, scrolling, view swit
 
 Use the usual portable checks and Windows cross-builds. Review the integrated result once with Terminus. Rerun other examples only where shared behavior changes. Keep the existing test tools. The [stage 7.4 work order](example-ports-canvas-work-order.md) received `ready_to_build` in Mercurius round 1 (session `s_jDEHbFBnlsvq`).
 
-### Later increments
+### Stage 7.5: menus
 
-Plan menus as a further reviewed increment within stage 7. Menus should use the same command semantics as shortcuts, with an explicit choice of native or drawn presentation.
+Finish the workspace port with File, Workspace and Help. When a menu choice and a shortcut resolve to the same action, they share its handler and enablement rule.
+
+#### Menu references
+
+- In `../dfx` at `92848de`, `app.go` draws the optional `Config.MenuBar` with ImGui and gives the root component the space below it. In `examples/dfx_example_workspace/main.go`, File has Exit, Workspace switches among Editor, Viewer and Settings by ID, and Help → About prints the current view's ID and name. The example repeats the switch calls and shortcut labels in the menu.
+- `../dfx/examples/dfx_example_menu/main.go` creates each menu action once, draws it with `DrawMenuItem` and registers it for keyboard use. At `b48e769`, `../baab/studio/shell.go` uses that pattern for Edit and View alongside menus built from current data, including Open Recent and the checked style choices.
+- The [dfx2 workspace](../../examples/dfx2_example_workspace/main.go) already registers Ctrl+1/2/3 and Ctrl+Q once. The [combo](../current/ui.md#combo) demonstrates a list drawn over the window contents with row hover and dismissal. The [action rules](../current/ui.md#actions) cover Win32 handling of Alt and F10.
+
+#### Decision 1: drawn presentation
+
+Michael approved framework-drawn menus on 2026-12-28. A window can have one menu bar across the top of its drawing area. Reserve the bar's height above the content, as dfx does. In the workspace example the view selector stays below the bar. Open menus overlay the content and stay inside the window, following the combo's approach to drawing, hover and dismissal.
+
+This keeps one interaction model on Linux and Windows and avoids separate GTK and Win32 menu implementations. The framework takes responsibility for keyboard navigation and fitting the lists into the available space.
+
+#### Decision 2: application-owned menus and shared actions
+
+Attach an application-owned `*ui.MenuBar` with `Window.SetMenuBar` during setup. The view need not repeat menu declarations or shortcut bindings. The window retains the bar and reads its current structure when drawing. The application can replace a menu's `Items` on the UI thread and invalidate the window when an update needs a frame. For example, baab can keep a reference to Open Recent and rebuild just that submenu when its recent files change. This needs no menu builder callback or reattachment.
+
+To change the entries or rebind a handler while a list may be open, assign a fresh `Items` slice with new backing storage. This dismisses the affected open list and cancels its pending choice even if the labels are identical. Predicates can change their answers without replacing any rows.
+
+An item can name a registered action by ID or supply a handler for a command without a shortcut.
+
+```go
+workspaceItems := []ui.MenuItem{
+    {Label: "Viewer", Action: "viewer"},
+    {Label: "Reset", Action: "reset"},
+}
+helpItems := []ui.MenuItem{
+    {Label: "About", Handler: d.about},
+}
+```
+
+Resolve an action ID along the existing shortcut route, from the active region out to the window. The registered action supplies the shortcut hint, enablement and handler. This lets a single Reset item use the current workspace view's `reset` action, just as Ctrl+R does. The application supplies the menu label. The hint reports the registered binding. A focused control can consume the key or a nearer region can bind that chord to a different command. Choosing the menu item still uses its ID.
+
+#### Decision 3: menu items
+
+Michael approved commands, submenus, separators, checked items and disabled items. The bar and submenu entries both refer to menus by pointer so the application can keep a reference to a menu such as Open Recent and replace its rows directly.
+
+```go
+type MenuBar struct {
+    Menus []*Menu
+}
+
+type Menu struct {
+    Label string
+    Items []MenuItem
+}
+
+type MenuItem struct {
+    Label     string
+    Action    string
+    Handler   func()
+    Enabled   func() bool
+    Checked   func() bool
+    Submenu   *Menu
+    Separator bool
+}
+```
+
+- A command with an `Action` uses the registered action's enablement. A command with a direct `Handler` can supply its own `Enabled` predicate.
+- An optional `Checked` predicate reads application state. For instance, Viewer can test `d.workspace.Current() == "viewer"` so its checkmark follows switches made by the selector, shortcuts or menu. The command handler changes that state. This covers independent toggles and mutually exclusive choices without a radio group API.
+- A submenu gets its label and items from the referenced `Menu`. A separator divides groups of items.
+
+Leave icons, custom-drawn entries, context menus and dedicated section headings for later.
+
+#### Decision 4: pointer interaction
+
+Michael approved these rules as a starting point for the hands-on audition.
+
+- A left press on a heading opens its menu. Releasing there leaves it open. Pressing the open heading again closes it. Once a menu is open, hovering over another heading switches menus immediately.
+- Hover highlights commands and opens submenus alongside their parent. Keep the submenu open while the pointer crosses ordinary rows in the parent. Entering another submenu row replaces it.
+- Releasing over an enabled command closes the menus and invokes the command once. Support both clicking the command and pressing the heading, dragging down to the command and releasing. Disabled items and separators do nothing.
+- If a submenu has to overlap its parent and opens under the drag pointer, releasing at the opening position leaves it open without choosing. The user can drag farther onto a command or click it.
+- A press outside the menus closes them and consumes the click. Losing native focus closes them too.
+
+In dfx's ImGui version, `BeginMenuEx` considers the pointer's direction when deciding whether to close a submenu. Start without trajectory calculations or hover timers. In the audition, try moving diagonally into a submenu across ordinary rows and past a neighboring submenu. Judge the feel before refining the rule.
+
+#### Decision 5: focus and keyboard navigation
+
+Michael approved keyboard navigation on 2026-12-29. dfx leaves ImGui keyboard navigation off. In dfx2 the menu temporarily takes input while preserving the underlying control focus and action route. For example, opening Workspace and choosing Reset in Viewer still invokes Viewer's reset. Dismissing the menu returns input to the underlying view.
+
+| Key | Effect |
+| --- | --- |
+| F10 | Activate the bar and highlight the first heading. While active, leave the menu system entirely. |
+| Left / Right | Move between headings. Right on a submenu opens it. Left inside a submenu returns to its parent. |
+| Down / Enter on a heading | Open its menu. |
+| Up / Down in a list | Move between enabled items, skipping separators and wrapping at the ends. |
+| Home / End | Highlight the first or last enabled item. |
+| Enter / Space on a command | Invoke the highlighted command once. Consume the hold through release, including repeats and text from that key. |
+| Escape | Close one level at a time, eventually leaving the bar. |
+
+While the menu is active, underlying controls and application shortcuts receive none of its input. An open [combo](../current/ui.md#combo) consumes F10 and stays open. Dismiss it first, then use a fresh F10. Preserve the [text editing rule](../current/ui.md#text-fields). Escape leaves the field, then F10 can enter the menu. A pointer press can open a menu directly while editing.
+
+Leave bare Alt activation and letter mnemonics out of this increment. F10 gives keyboard access while existing Alt shortcuts and Win32 system key handling keep their roles.
+
+#### Decision 6: appearance and constrained space
+
+Use one horizontal line for the bar. Follow the [combo](../current/ui.md#combo) for the lists, with an opaque background, a subtle border and 22-unit rows. Reserve a column for checkmarks, align labels on the left and shortcut hints and submenu chevrons on the right. Mute disabled items and draw thin separators.
+
+- Open a list below its heading, shifting it horizontally to stay inside the window. Open a submenu on the right or, when there is too little room, on the left. Clip long labels as needed.
+- Use the full space below the bar to size each list. Shift a submenu upward as needed to fit, even when its parent row is near the bottom. For a longer list, reuse the scrollbar and wheel behavior. baab's Open Recent defaults to 12 entries, so even an ordinary menu can exceed the combo's eight-row limit.
+- Keyboard navigation brings its target into view. The wheel or scrollbar can scroll it completely out of sight. As in the [tree](../current/ui.md#tree), the first activation key then reveals the target and only a fresh press chooses it.
+- Clip headings that do not fit on the bar. Keep them reachable by keyboard. Defer overflow menus and adaptive layouts.
+
+#### Decision 7: workspace example
+
+Keep the [workspace selector](../../examples/dfx2_example_workspace/main.go) and shortcuts. Follow dfx's three headings and extend Workspace to show how a menu can follow application state.
+
+| Menu | Contents |
+| --- | --- |
+| File | Exit uses the window's `quit` action (Ctrl+Q). |
+| Workspace | Editor, Viewer and Settings use the existing Ctrl+1/2/3 actions. Check the current view. After a separator, show the current view's item, then Reset through its `reset` action (Ctrl+R). |
+| Help | About prints the current workspace ID and name to stdout, as in dfx. |
+
+Build the initial items for Editor at setup. Update the view-specific item in `OnSwitch`, preserving the existing switch report. A change by selector, shortcut or menu has the same result.
+
+- **Editor** offers Show statistics, checked from the checkbox's value.
+- **Viewer** offers a Zoom submenu with the same eleven presets as the combo. Check only the exact preset. Choosing a percentage updates the shared zoom factor.
+- **Settings** offers Dark mode, checked from the checkbox's value.
+
+Use focused tests for disabled commands. Keep the example free of placeholder commands and dialogs.
+
+The [stage 7.5 work order](example-ports-menus-work-order.md) received `ready_to_build` in Mercurius round 4 (session `s_KkSSPa2HrFZ9`).
 
 ## Stage 8: node canvas
 
