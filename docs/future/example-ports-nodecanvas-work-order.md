@@ -1,6 +1,6 @@
 # Example ports stage 8.1 — navigate and move nodes
 
-Michael approved the [thirteen design decisions](example-ports-extended.md#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` on 2026-12-31 (round 10, session `s_vKKJnEbxNiE5`). The focused checks include the round's advisory on an unchanged selection. Michael then authorized the implementation. The [stage 8 record](../../evidence/example-ports/stage-8.md) includes the Linux checks and Michael's hands-on pass. Native Windows checks, the Windows hands-on pass and acceptance are pending.
+Michael approved the [thirteen design decisions](example-ports-extended.md#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` on 2026-12-31 (round 10, session `s_vKKJnEbxNiE5`). The focused checks include the round's advisory on an unchanged selection. Michael accepted the implementation on 2026-12-31 after scripted and hands-on validation on Linux and Windows. See the [stage 8 record](../../evidence/example-ports/stage-8.md) for evidence, limits and review dispositions.
 
 ## Outcome and scope
 

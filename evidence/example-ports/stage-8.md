@@ -2,7 +2,9 @@
 
 ## Stage 8.1: navigate and move nodes
 
-Stage 8.1 adds [`Frame.NodeCanvas`](../../docs/current/ui.md#node-canvas) and ports the first part of dfx's node canvas example as [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). The [work order](../../docs/future/example-ports-nodecanvas-work-order.md) was implemented on top of `4b193ae`. The [scripted Linux runs](#native-linux-runs-81) and [Linux hands-on pass](#hands-on-81) are complete. The native [Windows checks](#windows-results-81) are complete, with no product finding and no driver change. Michael completed his [Windows hands-on pass](#hands-on-81) the same day. Stage acceptance is pending.
+**Michael accepted stage 8.1 on 2026-12-31** at `c442fa0` after reviewing the [Linux runs](#native-linux-runs-81), the [Windows return](#windows-results-81) in `e4880f3` and his [hands-on passes on both hosts](#hands-on-81). Acceptance covers navigation, selection and moving nodes, with the [known limits](#known-limits-81) and [review dispositions](#review-status-81). Terminus `4798bd7d27b1` returned `not_clean`. All three findings have dispositions.
+
+The [8.1 work order](../../docs/future/example-ports-nodecanvas-work-order.md) was implemented on top of `4b193ae`. It added [`Frame.NodeCanvas`](../../docs/current/ui.md#node-canvas) and the first part of [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). The Windows run used the committed candidate without changes to the framework, example or driver.
 
 Host, on 2026-12-31: Linux 7.0.0-48-generic amd64, Go 1.27.4, the nested headless GNOME Shell 50.1, Xwayland 24.1.10 and GTK 3.24.52, at 100% display scale. Builds, tests and vet use `CGO_ENABLED=0`. Only the race check enables cgo.
 

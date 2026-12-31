@@ -4,7 +4,7 @@ The application/window runtime, synthetic mixer and webview integration arcs are
 
 ## Examples before Sessionmixer
 
-The [first pass](example-ports.md) covered counter, composition, faders and meters. In the [second pass](example-ports-extended.md), Michael accepted [actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md), [scrolling and the file tree](../../evidence/example-ports/stage-6.md) and the [workspace port](../../evidence/example-ports/stage-7.md) through [menus](../../evidence/example-ports/stage-7.md#stage-75-menus), with their recorded limits. The [node canvas](example-ports-extended.md#stage-8-node-canvas) is the last planned example before device integration.
+The [first pass](example-ports.md) covered counter, composition, faders and meters. In the [second pass](example-ports-extended.md), Michael accepted [actions](../../evidence/example-ports/stage-4.md), [dash](../../evidence/example-ports/stage-5.md), [scrolling and the file tree](../../evidence/example-ports/stage-6.md) and the [workspace port](../../evidence/example-ports/stage-7.md) through [menus](../../evidence/example-ports/stage-7.md#stage-75-menus), with their recorded limits. The [node canvas](example-ports-extended.md#stage-8-node-canvas) is the last planned example before device integration. Michael accepted [navigation, selection and node dragging](../../evidence/example-ports/stage-8.md). [Controls and connections](example-ports-extended.md#stage-82-controls-and-connections) come next.
 
 ## Sessionmixer integration plan
 

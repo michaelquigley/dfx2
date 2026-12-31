@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**[Stage 8.1, the node canvas](example-ports-nodecanvas-work-order.md), is built and not accepted yet.** Michael approved all thirteen [design decisions](#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` in round 10 on 2026-12-31. Michael then authorized the implementation, whose [record](../../evidence/example-ports/stage-8.md) covers the portable checks, scripted Linux runs and Michael's Linux hands-on pass. Native Windows validation and the Windows hands-on pass are pending. He accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.
+**The [stage 8.2 work order](example-ports-nodecanvas-controls-work-order.md) passed Mercurius review.** Michael approved the six [controls and connections decisions](#stage-82-controls-and-connections) on 2026-12-31. Implementation awaits his go-ahead. Michael accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29 and [stage 8.1, navigating and moving nodes](../../evidence/example-ports/stage-8.md) on 2026-12-31. The [8.1 work order](example-ports-nodecanvas-work-order.md) covers the first thirteen [node canvas decisions](#stage-8-node-canvas).
 
 Michael approved the second pass on 2026-12-01. He accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 and [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
@@ -1635,7 +1635,109 @@ Michael approved the example and checks on 2026-12-30. Open `dfx2_example_nodeca
 
 Test transforms, clipping, selection, stacking, preview, cancellation and the application's response to edits. Exercise selection, captured drags, middle-button pan, pointer-anchored zoom, reset, idle and exit natively on Linux and Windows. Rerun the affected capture and wheel checks. On both hosts compare the result with dfx and judge link selection without hover, zoom sensitivity and readability at low zoom. Run one Terminus review on the integrated candidate after Linux validation.
 
-The [8.1 work order](example-ports-nodecanvas-work-order.md) covers navigation and moving nodes. Settle the later increments separately.
+### Stage 8.2: controls and connections
+
+Start with the [accepted 8.1 graph](../../evidence/example-ports/stage-8.md). Michael found link selection without hover, one notch per zoom level and the 25% overview usable. Keep those choices while adding controls and connections.
+
+#### References for 8.2
+
+- In `../dfx/examples/dfx_example_nodecanvas/main.go` at `92848de`, Filter has Cutoff and Resonance sliders and Gain has Level. Below 100% the example substitutes value labels. Pins remain available at every zoom. A connection drag can start at either end. The canvas reports the output and input in that order and the example rejects duplicates.
+- In `../baab/studio/visualSystemEditor.go` at `b48e769`, an expanded node draws its controls at 100% and above. A control can run an application command that changes the node's pins. The editor reads pins after controls and connections after all nodes. It can replace an existing connection on a single-input port as one undoable command.
+- In `../patchbay/internal/ui/canvas.go` at `5c5d8fa`, the canvas maps the two pins to port serials and sends the application a request. The next drawing shows the connections reported by the model. The node body needs no interactive controls.
+
+#### Decision 1: embedded controls
+
+Michael approved `Node.Controls(func(*Frame))` on 2026-12-31. Call the body once, synchronously, where it appears in the node declaration. It uses ordinary controls, rows and columns. A helper that draws controls on a `*ui.Frame` can also draw them inside a node.
+
+```go
+func (d *demo) drawGain(n *ui.Node) {
+    n.Title("Gain")
+    if n.Zoom() >= 1 {
+        n.Controls(func(f *ui.Frame) {
+            if v, changed := f.Slider("level", "Level", d.level, 0, 1); changed {
+                d.level = v
+            }
+        })
+    } else {
+        n.Label(fmt.Sprintf("Level: %.2f", d.level))
+    }
+    n.Input("gain.in", "Input")
+    n.Input("gain.side", "Sidechain")
+    n.Output("gain.out", "Output")
+}
+```
+
+Within a canvas key and instance, scope control keys by [node identity](#decision-3-graph-identity). Two nodes can both use `"level"`, and raising one preserves its controls' identities. Replacing the canvas instance removes its controls. Control edits reach the application through their usual return values, so a command can change which pins the application declares next. `GraphEdits` remains for graph gestures. Leave complex nested containers for a demonstrated need.
+
+#### Decision 2: layout and zoom
+
+Michael approved `func (n *Node) Zoom() float64` on 2026-12-31. It returns the zoom used for this graph declaration, with 1 meaning 100%. The application decides which controls and labels to declare at each zoom. The example follows dfx by showing sliders at 100% and above and value labels below 100%. It declares the pins at every zoom. Another application can keep a large toggle interactive at 80%.
+
+The framework measures the declared content and sizes the node around it. Use ordinary layout values in canvas units. The framework applies graph zoom and display scale to the controls, spacing and text, and uses the displayed geometry for input. Applications need no scaling calculations.
+
+#### Decision 3: input ownership
+
+Michael approved trying dfx's control precedence with a zoom hold on 2026-12-31. Search nodes front to back for a left press. On each node check controls, then pin press radii, then the node face before continuing to the next node. As in dfx, a front pin's reach extends beyond its node face and takes the press even over a rear slider. A covered control cannot receive a press or wheel movement through a nearer node.
+
+| Gesture | Over a slider field | Over the node background |
+| --- | --- | --- |
+| Left press | Raise the node and give the press to the slider. Graph selection stays put. | Raise and select the node. |
+| Left drag | Adjust the slider. | Move the node. |
+| Middle drag | Pan. | Pan. |
+| Plain wheel | Adjust the slider. | No canvas action. |
+| Ctrl+wheel | Adjust the slider at ten times the usual step. | Zoom around the pointer. |
+| Alt+wheel | Adjust the slider at a tenth of the usual step. | No canvas action. |
+
+An embedded control keeps its ordinary hit area, focus, Tab traversal and keyboard behavior. Full coverage counts as full clipping for Tab, keyboard edits and closing an open combo. A partly visible combo keeps its list and the list's ordinary input priority.
+
+The first drag owns the pointer through release or cancellation, including outside the node and over another node. An armed button or checkbox consumes the release but activates only over its visible, uncovered area. `SetView` cancels pointer gestures on embedded controls in that canvas and leaves reported edits intact.
+
+Ignore wheel input during a drag. A slider at a limit still consumes its notch. When a wheel event changes the zoom level, the view runs before the next queued input so pointer and keyboard targets reflect the new layout.
+
+Keep the [scroll area's wheel hold](../current/ui.md#scroll-areas). Apply the same convention to continued Ctrl+wheel after the canvas starts zooming. For example, start at 80% over Gain's value label. As the view reaches 100%, the slider appears under the pointer. The next Ctrl+wheel notch should reach 110% with the gain unchanged. The canvas keeps those zoom events until the pointer moves more than six logical units from the start or a button is pressed. There is no timeout. After moving onto the slider beyond that distance, Ctrl+wheel adjusts the gain again.
+
+#### Decision 4: pin targeting and connection gestures
+
+Michael approved dfx's target sizes and connection gesture on 2026-12-31. Keep the drawn pin radius at five canvas units. Measure the press radius (10), drag threshold (6) and snap radius (24) in logical screen units so the targets remain usable when zoomed out.
+
+A left press on an input or output pin raises its node and leaves selection alone. A click ends there. The starting pin keeps its ID and direction from the press. Removing it or changing its direction cancels the gesture. After the pointer travels more than six units from the press, draw a bright curved preview from the starting pin to the pointer. Snap the free end to the nearest visible pin of the opposite direction within 24 units and highlight that pin. Resolve the snap on each redraw, even when the graph changes under a stationary pointer. Release on a snapped target requests one connection. Releasing without a target or pressing Escape cancels the preview.
+
+Only visible pins are eligible for pressing and snapping. Snapping also requires the pointer inside the visible canvas. Outside it, the drag continues with an unsnapped, clipped preview and release requests nothing. In dfx, snapping searches even pins covered by another node. Keep pin highlighting to the gesture in 8.2 and judge the need for idle hover during the audition. The canvas checks direction. The application decides type compatibility, duplicate handling, connection limits and whether to allow a connection within a node.
+
+#### Decision 5: connection requests
+
+Michael approved dfx's connection result on 2026-12-31. Add `LinkCreated *LinkCreate` to [`GraphEdits`](#decision-4-returning-graph-edits).
+
+```go
+type LinkCreate struct {
+    FromPin any // output
+    ToPin   any // input
+}
+```
+
+Report the request once on release, with the output first whichever way the user dragged. Both pins must still be declared on their respective sides. Otherwise `LinkCreated` is nil. The application can use the original IDs directly.
+
+```go
+if link := edits.LinkCreated; link != nil {
+    d.connect(link.FromPin, link.ToPin)
+}
+```
+
+The application validates the request, assigns any new link its ID and declares the links it wants shown. Use the [existing follow-up frame](#decision-5-showing-applied-edits) to show its response. An application waiting on an external model can keep drawing the observed graph until that model changes. Leave compatibility checks, replacement and pending state to the application.
+
+#### Decision 6: example and validation
+
+Michael approved extending [the node canvas example](../../examples/dfx2_example_nodecanvas/README.md) in place on 2026-12-31. Keep the five nodes and four initial connections. At 100% zoom and above, replace the three value labels with ordinary sliders using dfx's ranges and starting values. Below 100%, show the current values in the labels. Leave Source, Meter and Notes as they are.
+
+| Node | Slider | Range | Initial value |
+| --- | --- | --- | --- |
+| Filter | Cutoff | 20–20,000 | 1200 |
+| Filter | Resonance | 0–1 | 0.30 |
+| Gain | Level | 0–1 | 0.80 |
+
+Every input starts connected. Let several outputs feed an input and reject duplicate output/input pairs, as dfx's example does. Report both outcomes on stdout. New links behave like the original four, including selection and following moved nodes. Ctrl+0 resets only the view. Deletion and undo wait for [8.3](#decision-1-scope-and-ownership).
+
+Extend the Linux and Windows node canvas drivers, preserving the 8.1 checks. Exercise embedded slider input and stacking, the zoom hold, connection drags in both directions, snapping, cancellation, duplicate rejection and moving a connected node. Use focused tests for the remaining rules and rerun the workspace slider and fader gallery regressions. Run one integrated Terminus review after Linux validation. On both hosts, judge the zoom hold, target sizes and whether pins need a hover cue before a drag. The [8.2 work order](example-ports-nodecanvas-controls-work-order.md) gives the checks and handoff.
 
 ## Review, evidence and completion
 
