@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**Michael accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.** [Stage 8, the node canvas](#stage-8-node-canvas), is the last planned example before Sessionmixer. Start with the dfx example and settle the interaction model and API with Michael before drafting the first work order.
+**The [stage 8.1 node canvas work order](example-ports-nodecanvas-work-order.md) passed plan review.** Michael approved all thirteen [design decisions](#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` in round 10 on 2026-12-31. Implementation awaits Michael's go-ahead. He accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.
 
 Michael approved the second pass on 2026-12-01. He accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 and [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
@@ -1468,15 +1468,174 @@ The [stage 7.5 work order](example-ports-menus-work-order.md) received `ready_to
 
 ## Stage 8: node canvas
 
-Keep graph truth in the application: node IDs, positions, links, selection and stacking. The canvas owns transient gestures and view transforms and reports completed edit intents. The dfx example already demonstrates this separation; it does not require importing its ImGui types or undo system.
+### Decision 1: scope and ownership
 
-Break implementation into usable increments, designing each before it starts:
+Michael approved a dedicated `Frame.NodeCanvas` on 2026-12-30. Keep [`Frame.Canvas`](../current/ui.md#canvas) passive. Follow `../dfx/examples/dfx_example_nodecanvas` at `92848de`. The application owns node IDs, positions, links, selection and stacking. The canvas owns pan, zoom and the gesture in progress.
 
-1. Positioned nodes and links, clipping, hit testing, selection, node dragging and pan/zoom.
-2. Embedded controls, wheel/drag arbitration, pin-to-pin connection gestures and application-side link validation.
-3. Multi-selection/box selection, fit/center, locked mode and application-owned undo for graph edits. Assess mini-map, view save/restore and reduced-detail rendering against the source before finalizing parity; record any deliberate omissions.
+During a drag the canvas previews the move. Releasing a moved node reports one completed move to the application. The application can apply or decline it, or make the whole drag one undo command. This keeps graph edits in the application's existing command system, as in baab's visual system editor.
+
+Design each increment before building it.
+
+1. **8.1 — navigate and move.** Use dfx's five nodes (source, filter, gain, meter and notes) and four existing links, including the sidechain. Show the values as labels. Support clipping, hit testing, single selection of nodes and links, node dragging, pan and zoom.
+2. **8.2 — controls and connections.** Add embedded controls, decide which target receives wheel and drag input, and let users draw links between pins. The application validates each request.
+3. **8.3 — editing a graph.** Add multiple and box selection, fit and center, locked mode and application-owned undo for graph edits. Assess the mini-map, saving and restoring the view and reduced detail at low zoom against the source before finalizing parity. Record deliberate omissions.
 
 Specify coordinate spaces, gesture ownership and cancellation together. Do not build a generic scene engine first. Begin with the source's small synthetic graph; device routing, graph execution, collaboration and large-graph performance work are outside this pass.
+
+### Decision 2: declaring the graph
+
+Michael approved dfx's declaration and return pattern on 2026-12-30. Set up the canvas once. On each view evaluation, call `Frame.NodeCanvas` with a scoped declaration function that takes the place of dfx's `Begin` and `End`. Declare nodes back to front, then links. The call returns the interaction results together for the application to apply.
+
+```go
+func (e *editor) view(f *ui.Frame) {
+    edits := f.NodeCanvas("graph", ui.Layout{Flex: 1}, &e.canvas, func(g *ui.Graph) {
+        for _, n := range e.nodes {
+            g.Node(n.ID, n.Pos, n.Flags, n.draw)
+        }
+        for _, l := range e.links {
+            g.Link(l.ID, l.From, l.To, l.Flags)
+        }
+    })
+    e.applyEdits(edits)
+}
+```
+
+The names and argument types illustrate the call shape. The declaration function and node bodies run during the view, so later increments can record ordinary controls inside a node. In baab, a control can change a node's pins. Declaring the pins after those controls and the links after all nodes lets the view reflect that change in the same evaluation.
+
+### Decision 3: graph identity
+
+Michael approved using `any` for graph IDs on 2026-12-30. The canvas itself takes an ordinary dfx2 string key. Within each canvas, nodes, pins and links share one ID namespace. IDs must be non-nil, comparable, unique and stable across frames. Compare them as Go values. Renaming a label, moving a node or changing declaration order leaves identity intact. Results carry the original IDs.
+
+The dfx example uses strings, patchbay uses a tagged struct, and baab uses model objects, including pointers to connections. Accepting these values directly saves baab from assigning separate string keys to its pins and connections. Applications may need type assertions when consuming results, and invalid ID types are detected at runtime.
+
+### Decision 4: returning graph edits
+
+Michael approved the result shape on 2026-12-30 subject to its fit with existing callers. `Frame.NodeCanvas` returns a `GraphEdits`. Its zero value reports no changes.
+
+```go
+type GraphEdits struct {
+    NodeRaised       any
+    SelectionChanged *GraphSelection
+    NodesMoved       []NodeMove
+}
+
+type GraphSelection struct {
+    Nodes []any
+    Links []any
+}
+
+type NodeMove struct {
+    ID       any
+    From, To Point
+}
+
+type Point struct{ X, Y float64 }
+```
+
+- A press on a node requests that the application bring it to the front. `NodeRaised` holds its ID, or nil when there is no request. Raising is independent of selection so a future control can take a click while its node comes forward.
+- A press on a node or link that changes selection reports the full replacement selection. A nil `SelectionChanged` leaves selection alone. A click on empty space clears an existing selection by returning a non-nil, empty `GraphSelection`.
+- A drag previews the move. Release reports the node's starting and final positions in canvas units if they differ. Pan and zoom produce no graph edits.
+
+Stage 8.1 selects one node or link and moves one node at a time. Both baab and patchbay already handle raising and selection separately. The slices let a group drag remain one operation, as in baab's undo command and patchbay's `MoveBlocks`. Stage 8.2 will add `LinkCreated` for the application to validate.
+
+### Decision 5: showing applied edits
+
+Michael approved an automatic follow-up frame on 2026-12-30. By the time `Frame.NodeCanvas` returns, the view has already declared the graph. The application can accept, adjust or decline the results. When the canvas returns a nonempty `GraphEdits`, request one follow-up frame without input using the existing `FrameResult.Reread` mechanism for text drafts. A press that both raises and selects a node needs only one such frame.
+
+Later queued input waits until the view has shown the graph the application kept. The application need not call `Invalidate` to show edits it applies on return. Drag previews, pan and zoom update directly and request no extra frame on their own. A settled canvas stays idle.
+
+### Decision 6: node contents
+
+Michael approved a scoped `*ui.Node` for declaring a node's contents on 2026-12-30.
+
+```go
+g.Node("gain", pos, ui.NodeFlags{Selected: selected}, func(n *ui.Node) {
+    n.Title("Gain")
+    n.Label("Level: 0.75")
+    n.Input("gain.in", "Input")
+    n.Input("gain.side", "Sidechain")
+    n.Output("gain.out", "Output")
+})
+```
+
+Content flows vertically in declaration order. The optional title comes first. A node can contain labels alone, like the notes card in the dfx example. The canvas measures the contents and adds standard padding. The declared position anchors the outer top-left corner, so the card grows to the right and down. Each pin has its own labeled row, with the marker centered vertically on that row at the left edge for an input or the right edge for an output. `NodeFlags` carries `Selected` and an optional `Accent` color.
+
+Start with `Title(string)`. The example and baab each build a single title string. Patchbay draws a suffix and badge in separate colors, a reason to revisit dfx's richer `TitleBar` callback when needed. Stage 8.2 will allow ordinary controls in the node body.
+
+### Decision 7: links and selection
+
+Michael approved dfx's link declarations and selection rules for 8.1 on 2026-12-30. Each link names its own ID and the two pin IDs. `LinkFlags` carries `Selected` and an optional `Color`.
+
+```go
+g.Link("source-filter", "source.out", "filter.in", ui.LinkFlags{})
+g.Link("filter-gain", "filter.out", "gain.in", ui.LinkFlags{Selected: true})
+```
+
+Draw links in declaration order behind all nodes as cubic Bézier curves with horizontal tangents. Use a width of two canvas units normally and three with a highlight when selected. During a drag, the ends follow the moving pins. Skip a link for drawing and hit testing if either pin is absent from that frame's declarations. Keep the curve drawing private to the node canvas.
+
+The frontmost node under the pointer wins over other nodes and links. Otherwise select the nearest link within six logical screen units of its curve, independent of graph zoom. An exact tie goes to the later declaration. A click on empty canvas clears the selection.
+
+Defer link hover in 8.1. The current hover mechanism works with rectangles. Judge whether links are easy to select in the hands-on pass before adding curve tracking. Revisit pin hover with connection gestures in 8.2.
+
+### Decision 8: pan and zoom
+
+Michael approved dfx's navigation model on 2026-12-30. Use `screen = origin + (canvas + pan) × zoom` on each axis. Positions and pan are in canvas units. The origin is the drawing area's top-left corner in window logical units. Apply display scaling separately. Nodes, labels, pins, links and the grid zoom together. Show the zoom percentage in the lower-right corner at the ordinary UI text size.
+
+- Middle-drag pans from anywhere on the canvas, including over a node. Keep the last displayed pan if capture is lost. GTK and Win32 already deliver middle-button presses and releases. Extend their drag paths to deliver motion and maintain capture for middle-button drags.
+- Ctrl+wheel zooms around the pointer, keeping the canvas point beneath it fixed. Plain wheel has no canvas action. Ignore wheel input during a drag.
+- Start at 100%. Use fixed levels of 25%, 40%, 50%, 60%, 70%, 80%, 90%, 100%, 110%, 120%, 130%, 140% and 150%. One notch moves one level, stopping at either end. Accumulate fractional wheel movement.
+
+The dfx example chooses two notches per level. Start with dfx's default of one, used by baab and patchbay. Judge the feel during the audition before adding configurable levels or sensitivity.
+
+### Decision 9: canvas state and persistence
+
+Michael approved dfx's `View` and `SetView` pattern on 2026-12-30. The application keeps a `ui.NodeCanvas` instance and passes its address to `Frame.NodeCanvas`. Its zero value starts at zero pan and 100% zoom.
+
+```go
+type CanvasView struct {
+    Pan  Point
+    Zoom float64
+}
+
+func (c *NodeCanvas) View() CanvasView
+func (c *NodeCanvas) SetView(v CanvasView)
+```
+
+`View` returns a comparable value. `SetView` snaps zoom to the nearest supported level, and a subsequent `View` reads back the result immediately. Use `c.SetView(ui.CanvasView{Zoom: 1})` to reset. Hiding the canvas or switching workspace views cancels any active gesture. Pan and zoom survive as long as the application retains the instance.
+
+The application decides when and where to save the view. Baab and patchbay compare the view after declaring the graph, so no change callback or persistence service is needed. Fit, centering and public coordinate conversion helpers can wait until the example exercises them.
+
+### Decision 10: node dragging and cancellation
+
+Michael approved the drag rules on 2026-12-30. A left press on a node's title or body raises and selects it as in [decision 4](#decision-4-returning-graph-edits). Keep the original grab point for a stationary viewport. Movement up to six logical screen units counts as a click at every zoom. Once the pointer goes farther, preview the full displacement from the press, converted to canvas units. Capture keeps the drag working outside the canvas and window.
+
+Release reports one move from the starting position to the destination. Returning to the starting position before release reports no move. Escape, focus or capture loss, Tab traversal, input overflow, removal of the dragged node or disappearance of the canvas cancel the preview without reporting a move. Any selection or stacking changes already applied stand.
+
+Leave edge panning manual. The canvas reports the actual destination so applications such as baab and patchbay can apply their own grid snapping.
+
+### Decision 11: focus and keyboard shortcuts
+
+Michael approved using the [existing action system](../current/ui.md#actions) on 2026-12-30. A left press on the canvas clears control focus and activates the innermost enclosing action region, if any. Middle-button panning and wheel zoom leave focus alone. Moving focus elsewhere preserves the graph selection.
+
+Escape cancels an active canvas gesture and otherwise follows normal shortcut routing. Tab skips the canvas and its nodes. Ordinary controls embedded in 8.2 will participate in Tab traversal. Leave keyboard node navigation and arrow-key nudging out of 8.1.
+
+Applications can wrap a canvas in an `ActionRegion` for local commands. The canvas needs no separate registry. For example, dfx's example binds `F` to zoom to fit while baab uses it to fetch a node. The 8.1 example registers `Ctrl+0` to reset pan and zoom and `Ctrl+Q` to quit. Leave Delete, undo, redo, fit, center and locked mode for the later graph-editing increment.
+
+### Decision 12: visual presentation
+
+Michael approved following dfx's visual defaults with dfx2's palette and renderer on 2026-12-30. Draw a faint grid every 50 canvas units over the standard dark window background. Give nodes a slightly lighter body, a corner radius of four canvas units and eight units of padding. A title, when present, occupies a full-width colored band. Pins are filled circles of radius five. The border is one unit wide, brightening and widening to two on selection.
+
+`NodeFlags.Accent` colors the title band and pins and supplies the highlight for the selected border. Links are muted by default and brighten on selection, retaining any `LinkFlags.Color` tint. Leave node and link hover highlighting out of 8.1.
+
+Render node text at the effective font size for the zoom and display scale. Keep the zoom percentage at ordinary UI size in a small translucent box in the lower-right corner. Judge readability at 25% in the hands-on pass before deciding on reduced detail. Keep the styling defaults internal for now.
+
+### Decision 13: example and validation
+
+Michael approved the example and checks on 2026-12-30. Open `dfx2_example_nodecanvas` at 1280 × 800 with a short navigation and shortcut hint and the canvas filling the remaining space. Match dfx's positions, stacking and connections, including the blue filter and source-to-filter link, the sidechain and the untitled notes card. Show the filter and gain settings as labels until 8.2. Ctrl+0 resets the view and leaves the graph where the user moved it.
+
+Test transforms, clipping, selection, stacking, preview, cancellation and the application's response to edits. Exercise selection, captured drags, middle-button pan, pointer-anchored zoom, reset, idle and exit natively on Linux and Windows. Rerun the affected capture and wheel checks. On both hosts compare the result with dfx and judge link selection without hover, zoom sensitivity and readability at low zoom. Run one Terminus review on the integrated candidate after Linux validation.
+
+The [8.1 work order](example-ports-nodecanvas-work-order.md) covers navigation and moving nodes. Settle the later increments separately.
 
 ## Review, evidence and completion
 
