@@ -71,6 +71,10 @@ type content struct {
 	scrolls                   []scrollHit           // likewise its scroll areas, parents first
 	fields                    []fieldHit            // its text fields
 	trees                     []treeHit             // and its trees
+	graphs                    []graphHit            // and its node canvases
+	graph                     *graphGesture         // the press on a node canvas in progress, while capture names the canvas
+	request                   *graphRequest         // what a node canvas's input asked of the view
+	waiting                   bool                  // the next event needs a node canvas layout this frame supplies
 	bar                       *barDrag              // the scrollbar drag in progress, while capture names its area
 	hold                      *wheelHold            // the area the wheel stays with
 	reveal                    string                // a control that input asked to bring into view, at the end of this frame
@@ -83,7 +87,7 @@ type content struct {
 	pastes                    uint64 // numbers clipboard reads
 	skip                      int    // lent events, after those advance took, that a canceled paste discards
 	scrolling                 bool   // a selection drag has further to scroll
-	reread                    bool   // a text field reported a draft, which the view reads again before more input
+	reread                    bool   // a text draft or graph edits were reported, and the view shows what the application kept before more input
 	failed                    error  // shaping text for input failed
 	clipboard                 clipboard
 	pointer                   [2]float64 // the last position input gave, in logical units; an open list lights the row there
@@ -99,7 +103,7 @@ type content struct {
 	fallback    *ActionRegistry
 	regions     []regionHit
 	regionFocus string
-	invoked     bool // a handler ran, a tree changed, a combo opened or committed, or a menu changed: the view goes next
+	invoked     bool // a handler ran, a tree changed, a combo opened or committed, a menu changed or a node canvas has a request: the view goes next
 	window      context.Context
 }
 
@@ -125,6 +129,7 @@ type scene struct {
 	scrolls  []scrollHit
 	trees    []treeHit
 	fields   []fieldHit
+	graphs   []graphHit
 	caret    image.Rectangle // of the editor with focus, or where it left the view
 	commands []command
 	animate  bool
@@ -140,6 +145,7 @@ const (
 	opRound // a filled rectangle with corners of radius w
 	opClip
 	opUnclip
+	opCurve // a stroke w wide through points
 )
 
 type command struct {
@@ -148,6 +154,7 @@ type command struct {
 	color             render.Color
 	x0, y0, x1, y1, w float32
 	lines             []text.Line
+	points            [][2]float32
 }
 
 // Frame advances pending interaction, evaluates the view once, measures its
@@ -161,7 +168,7 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 		}
 		c.text = text.NewSystem(engine, c.budget)
 	}
-	c.releaseCapture, c.invoked, c.skip, c.scrolling, c.reread = false, false, 0, false, false
+	c.releaseCapture, c.invoked, c.skip, c.scrolling, c.reread, c.waiting = false, false, 0, false, false, false
 	c.text.BeginFrame() // input measures text too
 	defer c.text.EndFrame()
 	consumed := c.advance(req.Input, req.InputLost)
@@ -190,11 +197,16 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	if c.resize != nil {
 		c.resize.seen = false
 	}
+	if c.graph != nil {
+		c.graph.seen = false
+	}
 	c.frames++
 	func() {
 		defer func() { f.done = true }()
 		c.draw(f)
 	}()
+	c.request = nil  // likewise a request whose canvas did
+	c.checkGraph()   // the view may have moved the canvas after recording it
 	c.activated = "" // an activation whose button left the view is never reported
 	if !f.regions[c.regionFocus] {
 		c.regionFocus = "" // a removed region keeps no focus; reintroducing it starts fresh
@@ -221,7 +233,7 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	}
 	// Input from here on targets this layout. A new control becomes interactive now.
 	c.hits, c.regions, c.gutters, c.scrolls, c.trees, c.fields, c.hitScale = s.hits, s.regions, s.gutters, s.scrolls, s.trees, s.fields, req.Surface.Scale
-	c.headings = s.headings
+	c.headings, c.graphs = s.headings, s.graphs
 	c.checkScrolls()
 	if c.menu != nil {
 		c.settleMenu()
@@ -237,8 +249,8 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	} else if c.menu != nil {
 		zones = c.menuZones()
 	}
-	result := appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate || c.scrolling, Consumed: consumed,
-		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones, TextInput: c.textInput(s), Reread: c.reread}
+	result := appcore.FrameResult{Image: c.canvas.Image(req.Surface.Scale), Animate: f.animate || c.scrolling || c.graphMoved(), Consumed: consumed,
+		ReleaseCapture: c.releaseCapture, ActionKeys: c.actionKeys(), CursorZones: zones, TextInput: c.textInput(s), Reread: c.reread, Waiting: c.waiting}
 	if c.paste != nil {
 		result.Awaiting = c.paste.request
 	}
@@ -268,6 +280,9 @@ func (c *content) prune() {
 	if c.resize != nil && !c.resize.seen {
 		c.cancelGesture() // its panel is hiding, fixed, replaced or gone
 	}
+	if c.graph != nil && !c.graph.seen {
+		c.cancelGesture() // its canvas or the node it drags is gone
+	}
 }
 
 // Release drops per-window caches, retained state and pixels after native
@@ -291,6 +306,7 @@ func (c *content) Release() {
 	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
 	c.scrolls, c.trees, c.bar, c.hold, c.drop = nil, nil, nil, nil, nil
 	c.fields, c.paste = nil, nil
+	c.graphs, c.graph, c.request = nil, nil, nil
 	c.menuBar, c.menu, c.headings = nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
@@ -355,6 +371,9 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 	case n.field != nil:
 		s.rects[n.item] = r
 		c.emitInput(s, sv, n, r, in)
+	case n.graph != nil:
+		s.rects[n.item] = r
+		c.emitGraph(s, sv, n, r, visible, in.region)
 	case n.draw != nil:
 		s.rects[n.item] = r
 		c.emitCanvas(s, sv, n, r, visible)
@@ -557,6 +576,8 @@ func (c *content) render(s *scene) error {
 			cv.RoundRect(cmd.rect, cmd.w, cmd.color)
 		case opLine:
 			cv.Line(cmd.x0, cmd.y0, cmd.x1, cmd.y1, cmd.w, cmd.color)
+		case opCurve:
+			cv.Curve(cmd.points, cmd.w, cmd.color)
 		case opClip:
 			cv.PushClip(cmd.rect)
 		case opUnclip:

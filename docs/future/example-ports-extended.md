@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**The [stage 8.1 node canvas work order](example-ports-nodecanvas-work-order.md) passed plan review.** Michael approved all thirteen [design decisions](#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` in round 10 on 2026-12-31. Implementation awaits Michael's go-ahead. He accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.
+**[Stage 8.1, the node canvas](example-ports-nodecanvas-work-order.md), is built and not accepted yet.** Michael approved all thirteen [design decisions](#stage-8-node-canvas) on 2026-12-30. Mercurius returned `ready_to_build` in round 10 on 2026-12-31. Michael then authorized the implementation, whose [record](../../evidence/example-ports/stage-8.md) covers the portable checks, scripted Linux runs and Michael's Linux hands-on pass. Native Windows validation and the Windows hands-on pass are pending. He accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29.
 
 Michael approved the second pass on 2026-12-01. He accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 and [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 

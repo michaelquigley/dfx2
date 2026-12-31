@@ -355,14 +355,16 @@ func TestReleaseCaptureFollowsAFrameUnlessAPressIsQueued(t *testing.T) {
 	c.consume = func(FrameRequest) int { return 1 }
 	c.capture = func(req FrameRequest) bool { return req.Input[0] == spaceKey }
 	h, ws, r := openContent(t, b, clock, c)
-	r.show(t, false, ws[0])
-	queueInput(t, b, h, r, ws[0], spaceKey, leftDown)
-	r.show(t, true, ws[0])
-	receive(t, c.frames)
-	receive(t, c.frames)
-	r.turn(t, h.app)
-	if got := b.CaptureReleases(ws[0].id); got != 0 {
-		t.Fatalf("released %d times, breaking the queued press's capture", got)
+	for _, press := range []platform.Input{leftDown, {Kind: platform.PointerDown, Button: platform.ButtonMiddle}} {
+		r.show(t, false, ws[0])
+		queueInput(t, b, h, r, ws[0], spaceKey, press)
+		r.show(t, true, ws[0])
+		receive(t, c.frames)
+		receive(t, c.frames)
+		r.turn(t, h.app)
+		if got := b.CaptureReleases(ws[0].id); got != 0 {
+			t.Fatalf("released %d times, breaking the queued press's capture", got)
+		}
 	}
 	queueInput(t, b, h, r, ws[0], spaceKey)
 	receive(t, c.frames)
@@ -370,6 +372,35 @@ func TestReleaseCaptureFollowsAFrameUnlessAPressIsQueued(t *testing.T) {
 	if got := b.CaptureReleases(ws[0].id); got != 1 {
 		t.Fatalf("released %d times, want 1", got)
 	}
+	closeAll(t, h, ws...)
+}
+
+// A frame may leave even its first event queued if it says why. The next one gets
+// the same event.
+func TestAWaitingFrameMayConsumeNothing(t *testing.T) {
+	b, clock, c := &fake.Backend{}, newFrameClock(t), newFakeContent()
+	waited := false
+	c.consume = func(req FrameRequest) int {
+		if len(req.Input) > 0 && !waited {
+			return 0
+		}
+		return len(req.Input)
+	}
+	c.waiting = func(req FrameRequest) bool { // called after consume
+		wait := len(req.Input) > 0 && !waited
+		waited = waited || wait
+		return wait
+	}
+	h, ws, r := openContent(t, b, clock, c)
+	r.show(t, true, ws[0])
+	receive(t, c.frames)
+	queueInput(t, b, h, r, ws[0], leftDown)
+	for i := range 2 {
+		if req := receive(t, c.frames); len(req.Input) != 1 || req.Input[0] != leftDown {
+			t.Fatalf("frame %d input %+v", i, req.Input)
+		}
+	}
+	noFrame(t, c)
 	closeAll(t, h, ws...)
 }
 

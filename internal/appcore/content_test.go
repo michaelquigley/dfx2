@@ -70,6 +70,7 @@ type fakeContent struct {
 	onRelease func()
 	consume   func(FrameRequest) int // input events consumed; default all
 	capture   func(FrameRequest) bool
+	waiting   func(FrameRequest) bool
 	zones     func(FrameRequest) []platform.CursorZone
 	animate   atomic.Bool
 	released  atomic.Int32
@@ -99,7 +100,7 @@ func (c *fakeContent) Frame(req FrameRequest) (FrameResult, error) {
 	}
 	return FrameResult{CursorZones: zones, Image: platform.Image{Width: w, Height: h, Stride: w * 4, Scale: req.Surface.Scale,
 		Pix: make([]byte, w*h*4)}, Animate: c.animate.Load(), Consumed: consumed,
-		ReleaseCapture: c.capture != nil && c.capture(req)}, nil
+		ReleaseCapture: c.capture != nil && c.capture(req), Waiting: c.waiting != nil && c.waiting(req)}, nil
 }
 
 func (c *fakeContent) Release() {

@@ -163,6 +163,41 @@ func TestOtherEventsKeepTheirNativeMeaningAndRequestNoFrame(t *testing.T) {
 	}
 }
 
+// Motion reaches the core while the left or middle button is held, whichever was
+// pressed first, and the first press holds the cursor until both are up.
+func TestEitherDragButtonReportsMotionUntilBothAreUp(t *testing.T) {
+	for _, order := range [][2]uint32{{1, 2}, {2, 1}} {
+		replaceNative(t)
+		installPointer(t)
+		mask := map[uint32]uint32{1: gdkButton1Mask, 2: gdkButton2Mask}
+		first, other := mask[order[0]], mask[order[1]]
+		b, got := inputBackend(t)
+		b.windows[7].reported.Scale = 1
+		for i, event := range installEvents(t,
+			nativeEvent{kind: gdkButtonPress, x: 1, y: 1, button: order[0]},
+			nativeEvent{kind: gdkMotionNotify, x: 2, y: 2, state: first},
+			nativeEvent{kind: gdkButtonPress, x: 2, y: 2, button: order[1], state: first},
+			nativeEvent{kind: gdkButtonRelease, x: 2, y: 2, button: order[1], state: first | other},
+			nativeEvent{kind: gdkMotionNotify, x: -40, y: 900, state: first},
+			nativeEvent{kind: gdkButtonRelease, x: -40, y: 900, button: order[0], state: first},
+			nativeEvent{kind: gdkMotionNotify, x: 5, y: 5},
+		) {
+			b.input(7, event)
+			if held := b.windows[7].cursorHeld; held != (i < 5) {
+				t.Errorf("buttons %v after event %d: cursor held %t", order, i, held)
+			}
+		}
+		var kinds []platform.InputKind
+		for _, in := range *got {
+			kinds = append(kinds, in.Kind)
+		}
+		want := []platform.InputKind{platform.PointerDown, platform.PointerMove, platform.PointerDown, platform.PointerUp, platform.PointerMove, platform.PointerUp}
+		if !slices.Equal(kinds, want) || (*got)[4].X != -40 || (*got)[4].Y != 900 {
+			t.Errorf("buttons %v: input %+v", order, *got)
+		}
+	}
+}
+
 func TestPressGrabsKeyboardFocusForTheDrawingArea(t *testing.T) {
 	replaceNative(t)
 	events := installEvents(t, nativeEvent{kind: gdkButtonPress, button: 1})
@@ -248,7 +283,7 @@ func TestContentCreationPreparesInputBeforeShowing(t *testing.T) {
 	if want := []string{"add", "mask", "focusable", "focus", "show"}; !slices.Equal(order, want) {
 		t.Fatalf("order %v, want %v", order, want)
 	}
-	if mask != 1<<5|1<<8|1<<9|1<<10|1<<11|1<<14|1<<21|1<<23 {
+	if mask != 1<<5|1<<6|1<<8|1<<9|1<<10|1<<11|1<<14|1<<21|1<<23 {
 		t.Fatalf("event mask %#x", mask)
 	}
 	for _, name := range []string{"button-press-event", "button-release-event", "motion-notify-event", "key-press-event",

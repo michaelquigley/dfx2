@@ -34,7 +34,8 @@ type window struct {
 	// Browser shells: the HWND is the parent a browser attachment fills. The
 	// backend draws nothing in it and delivers it no input but focus.
 	browser  bool
-	captured bool // this window holds native pointer capture for a left press
+	captured bool // this window holds native pointer capture for a left or middle press
+	held     byte // the buttons pressed under that capture, which lasts until the last is released
 	// Shortcuts: whether actions are attached, whether the window has keyboard
 	// focus, and the physical keys whose system-key gesture was claimed.
 	actions, focused bool

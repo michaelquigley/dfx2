@@ -249,28 +249,75 @@ func TestKeysWidgetsUseAreDeliveredAndOthersAreLeftAlone(t *testing.T) {
 	}
 }
 
-func TestMiddleAndRightButtonsAreDeliveredWithoutCapture(t *testing.T) {
+func TestTheRightButtonIsDeliveredWithoutCapture(t *testing.T) {
 	f := model(t)
 	w := openContent(t, f, 7, 100, 100)
 	windowMessage(&f.api, w.hwnd, wmRButtonDown, 0, lparam(1, 2))
 	windowMessage(&f.api, w.hwnd, wmRButtonUp, 0, lparam(1, 2))
-	windowMessage(&f.api, w.hwnd, wmMButtonDown, 0, lparam(3, 4))
-	windowMessage(&f.api, w.hwnd, wmMButtonUp, 0, lparam(3, 4))
 	if f.capture != 0 || w.captured {
-		t.Fatal("only the left button captures")
+		t.Fatal("the right button captured")
 	}
 	want := []platform.Input{
 		{Kind: platform.PointerDown, Button: platform.ButtonRight, X: 1, Y: 2}, {Kind: platform.PointerUp, Button: platform.ButtonRight, X: 1, Y: 2},
-		{Kind: platform.PointerDown, Button: platform.ButtonMiddle, X: 3, Y: 4}, {Kind: platform.PointerUp, Button: platform.ButtonMiddle, X: 3, Y: 4},
 	}
 	if got := f.inputs(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("input %+v", got)
 	}
 }
 
+// Either button captures. The other one, pressed and released during the drag,
+// neither takes the capture again nor ends it.
+func TestTheOtherButtonDoesNotEndADrag(t *testing.T) {
+	left, middle := [2]uintptr{wmLButtonDown, wmLButtonUp}, [2]uintptr{wmMButtonDown, wmMButtonUp}
+	for name, order := range map[string][2][2]uintptr{"left first": {left, middle}, "middle first": {middle, left}} {
+		t.Run(name, func(t *testing.T) {
+			f := model(t)
+			w := openContent(t, f, 7, 100, 100)
+			taken := 0
+			setCapture := f.api.setCapture
+			f.api.setCapture = func(hwnd uintptr) { taken++; setCapture(hwnd) }
+			first, other := order[0], order[1]
+			windowMessage(&f.api, w.hwnd, first[0], 0, lparam(5, 5))
+			windowMessage(&f.api, w.hwnd, other[0], 0, lparam(6, 6))
+			windowMessage(&f.api, w.hwnd, other[1], 0, lparam(6, 6))
+			if f.capture != w.hwnd || !w.captured || taken != 1 {
+				t.Fatalf("capture %d captured=%t taken %d", f.capture, w.captured, taken)
+			}
+			windowMessage(&f.api, w.hwnd, wmMouseMove, 0, lparam(-30, 300))
+			windowMessage(&f.api, w.hwnd, first[1], 0, lparam(-30, 300))
+			if f.capture != 0 || w.captured {
+				t.Fatalf("release left capture %d captured=%t", f.capture, w.captured)
+			}
+			got := f.inputs()
+			if len(got) != 5 || got[3].Kind != platform.PointerMove || got[3].X != -30 || got[4].Kind != platform.PointerUp || got[4].Y != 300 {
+				t.Fatalf("input %+v", got)
+			}
+		})
+	}
+}
+
+// A drag canceled before its button is up leaves the next press's capture alone.
+func TestALateReleaseDoesNotEndTheNextPressesCapture(t *testing.T) {
+	f := model(t)
+	w := openContent(t, f, 7, 100, 100)
+	windowMessage(&f.api, w.hwnd, wmLButtonDown, 0, 0)
+	if err := f.b.ReleaseCapture(7); err != nil {
+		t.Fatal(err)
+	}
+	windowMessage(&f.api, w.hwnd, wmMButtonDown, 0, 0)
+	windowMessage(&f.api, w.hwnd, wmLButtonUp, 0, 0)
+	if f.capture != w.hwnd || !w.captured {
+		t.Fatal("the canceled drag's button-up ended the pan's capture")
+	}
+	windowMessage(&f.api, w.hwnd, wmMButtonUp, 0, 0)
+	if f.capture != 0 || w.captured {
+		t.Fatalf("capture %d captured=%t", f.capture, w.captured)
+	}
+}
+
 // With CS_DBLCLKS a double-click message replaces the second press. Each button
-// still delivers two presses, the left one under capture, and only the left adds
-// the double-click.
+// still delivers two presses, the left and middle ones under capture, and only the
+// left adds the double-click.
 func TestDoubleClickMessagesDeliverTheSecondPress(t *testing.T) {
 	f := model(t)
 	if f.classStyle&csDblClks == 0 {
@@ -287,7 +334,7 @@ func TestDoubleClickMessagesDeliverTheSecondPress(t *testing.T) {
 			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.DoubleClick, platform.PointerUp}},
 		{wmRButtonDown, wmRButtonUp, wmRButtonDblClk, platform.ButtonRight, false,
 			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.PointerUp}},
-		{wmMButtonDown, wmMButtonUp, wmMButtonDblClk, platform.ButtonMiddle, false,
+		{wmMButtonDown, wmMButtonUp, wmMButtonDblClk, platform.ButtonMiddle, true,
 			[]platform.InputKind{platform.PointerDown, platform.PointerUp, platform.PointerDown, platform.PointerUp}},
 	} {
 		f.events = nil

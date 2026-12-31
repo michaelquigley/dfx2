@@ -41,9 +41,13 @@ type FrameResult struct {
 	Image   platform.Image
 	Animate bool
 	// Consumed counts the Input prefix this frame processed; the rest waits for
-	// a later frame. It must be positive when Input is not empty, so queued
-	// input always makes progress.
+	// a later frame. It must be positive when Input is not empty and Waiting is
+	// not set, so queued input always makes progress.
 	Consumed int
+	// Waiting reports that the next event needs a node canvas layout that did not
+	// exist until this frame: the application moved the canvas's view after it was
+	// last recorded. The event may then be the first, with nothing consumed.
+	Waiting bool
 	// ReleaseCapture asks the backend to end native pointer capture, because a
 	// gesture ended without a button-up edge.
 	ReleaseCapture bool
@@ -57,8 +61,9 @@ type FrameResult struct {
 	// platform.Backend.SetTextInput.
 	TextInput platform.TextInput
 	// Reread asks for one more frame that lends no input, because the view has
-	// reported a text draft it may accept, transform or reject. Queued input
-	// waits until that frame has read what the application kept.
+	// reported a text draft or graph edits, which the application may accept, change
+	// or reject. Queued input waits until that frame has read what the application
+	// kept.
 	Reread bool
 	// Awaiting is the clipboard read that later input waits for, or zero. While
 	// it is set, the core keeps that input back and lends none of it.
@@ -307,8 +312,10 @@ func (at *attachment) settlePaste() {
 	}
 }
 
-func isLeftPress(in platform.Input) bool {
-	return in.Kind == platform.PointerDown && in.Button == platform.ButtonLeft
+// takesCapture reports a press that starts a native capture; see
+// platform.PointerMove.
+func takesCapture(in platform.Input) bool {
+	return in.Kind == platform.PointerDown && (in.Button == platform.ButtonLeft || in.Button == platform.ButtonMiddle)
 }
 
 // inputDiagnosticsLocked reports each window's unreported overflows once, for
@@ -420,7 +427,7 @@ func (a *App) frame(w *Window) {
 	now := a.clock.Now()
 	input, inputLost := slices.Clone(at.input), at.inputLost
 	if at.awaiting != 0 || at.reread {
-		input = nil // it waits for the clipboard, or for the view to read a draft
+		input = nil // it waits for the clipboard, or for the view to show what the application kept
 	}
 	at.reread = false
 	at.inputLent, at.inputLost = len(input), false
@@ -431,7 +438,7 @@ func (a *App) frame(w *Window) {
 		result, err = at.impl.Frame(FrameRequest{Now: now, Surface: surface, Sequence: sequence, Input: input, InputLost: inputLost})
 		return err
 	})
-	if err == nil && (result.Consumed < 0 || result.Consumed > len(input) || (result.Consumed == 0 && len(input) > 0)) {
+	if err == nil && (result.Consumed < 0 || result.Consumed > len(input) || (result.Consumed == 0 && len(input) > 0 && !result.Waiting)) {
 		// A frame that consumes nothing would be rendered again at once, forever.
 		err = fmt.Errorf("content consumed %d of %d input events", result.Consumed, len(input))
 	}
@@ -473,8 +480,8 @@ func (a *App) frame(w *Window) {
 			a.mu.Lock()
 			// A press still queued has its own capture, taken after the gesture
 			// this request ended. Native input cannot arrive before the call below.
-			newer := at.inputLent > 0 && slices.ContainsFunc(at.input[result.Consumed:], isLeftPress) ||
-				at.inputLent == 0 && slices.ContainsFunc(at.input, isLeftPress)
+			newer := at.inputLent > 0 && slices.ContainsFunc(at.input[result.Consumed:], takesCapture) ||
+				at.inputLent == 0 && slices.ContainsFunc(at.input, takesCapture)
 			release := w.state == open && !newer
 			a.mu.Unlock()
 			if release {

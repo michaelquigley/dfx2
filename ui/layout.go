@@ -100,6 +100,7 @@ type node struct {
 	combo      *comboNode    // set for a combo's leaf
 	draw       func(*Canvas) // set for a canvas's leaf
 	field      *fieldNode    // set for a text field's leaf
+	graph      *Graph        // set for a node canvas's leaf
 	pos        [2]int
 	size       [2]int
 	lines      []text.Line
@@ -394,7 +395,7 @@ func (s *solver) leaf(n *node, o offer) error {
 		return s.solveInput(n, it.name, room)
 	case roleInputMultiline:
 		return s.solveMultiline(n)
-	case roleCanvas:
+	case roleCanvas, roleNodeCanvas:
 		s.solveCanvas(n, o)
 	case roleSizeDebugger:
 		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {

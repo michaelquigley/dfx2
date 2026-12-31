@@ -44,7 +44,7 @@ func (b *bench) frame() {
 	}
 	b.lost = false
 	r := frame(b.t, b.c, req)
-	if r.Consumed > len(req.Input) || (r.Consumed == 0 && len(req.Input) > 0) {
+	if r.Consumed > len(req.Input) || (r.Consumed == 0 && len(req.Input) > 0 && !r.Waiting) {
 		b.t.Fatalf("consumed %d of %d", r.Consumed, len(req.Input))
 	}
 	b.queue, b.reread = b.queue[r.Consumed:], r.Reread

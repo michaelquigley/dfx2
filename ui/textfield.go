@@ -228,7 +228,9 @@ func (c *content) typedText(in platform.Input) bool {
 		c.reveal, c.spent = c.focus, spentText
 		return true
 	}
-	c.cancelGesture()
+	if c.graph == nil {
+		c.cancelGesture()
+	}
 	ctl.edit.insert(value, true)
 	return true
 }
@@ -288,7 +290,9 @@ func (c *content) fieldKey(in platform.Input, ctl *control, shown bool) bool {
 		c.reveal, c.spent = c.focus, in.Key
 		return true
 	}
-	c.cancelGesture() // a key ends a selection drag
+	if c.graph == nil {
+		c.cancelGesture() // a key ends a selection drag, but not a pan
+	}
 
 	from, to := ed.selection()
 	switch in.Key {

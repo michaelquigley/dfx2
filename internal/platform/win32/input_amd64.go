@@ -22,8 +22,9 @@ var virtualKeys = map[uintptr]platform.Key{
 
 // input copies one native message into a core event and returns whether it was
 // handled. It never runs the view: the core only queues the copy. Windows has
-// no implicit grab, so a left press takes native capture to keep a drag routed
-// here outside the window, the same contract GTK provides by itself. Motion is
+// no implicit grab, so a left or middle press takes native capture to keep a drag
+// routed here outside the window, until both buttons are up again, the same
+// contract GTK provides by itself. Motion is
 // reported only under that capture, or when it changes the hover zone under the
 // pointer: idle pointer movement must not request frames, and the cursor over a
 // zone is WM_SETCURSOR's business. A double-click message replaces its second
@@ -46,16 +47,14 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 	case wmLButtonDown, wmLButtonDblClk:
 		b.loseTarget(w)
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonLeft, clientPoint(lp))
-		w.captured = true
-		b.operation(func() { b.api.setCapture(w.hwnd) })
-		b.pressCursor(w, lp)
+		b.capture(w, heldLeft, lp)
 		if msg == wmLButtonDblClk {
 			b.pointerEvent(w, platform.DoubleClick, platform.ButtonLeft, clientPoint(lp))
 		}
 		return true
 	case wmLButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonLeft, clientPoint(lp))
-		b.releaseCapture(w)
+		b.letGo(w, heldLeft)
 		return true
 	case wmRButtonDown, wmRButtonDblClk:
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonRight, clientPoint(lp))
@@ -63,8 +62,12 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonRight, clientPoint(lp))
 	case wmMButtonDown, wmMButtonDblClk:
 		b.pointerEvent(w, platform.PointerDown, platform.ButtonMiddle, clientPoint(lp))
+		b.capture(w, heldMiddle, lp)
+		return true
 	case wmMButtonUp:
 		b.pointerEvent(w, platform.PointerUp, platform.ButtonMiddle, clientPoint(lp))
+		b.letGo(w, heldMiddle)
+		return true
 	case wmMouseWheel, wmMouseHWheel:
 		// The position is in screen coordinates, and the message goes to the
 		// focused window, or with Windows' inactive scrolling to the one under
@@ -126,7 +129,7 @@ func (b *Backend) input(w *window, msg, wp, lp uintptr) bool {
 		// Our own releases clear captured first, so this is native code taking
 		// the pointer: a size/move loop, a menu, or another window.
 		if w.captured {
-			w.captured = false
+			w.captured, w.held = false, 0
 			b.refreshCursor(w)
 			b.send(w, platform.Input{Kind: platform.CaptureLost})
 		}
@@ -188,13 +191,39 @@ func (b *Backend) modifiers() platform.Modifiers {
 	return m
 }
 
+// The buttons a window can hold under capture.
+const (
+	heldLeft byte = 1 << iota
+	heldMiddle
+)
+
+// capture takes native capture for a press. A second button pressed during the
+// first one's drag shares it and leaves the drag's cursor alone.
+func (b *Backend) capture(w *window, button byte, lp uintptr) {
+	w.held |= button
+	if w.captured {
+		return
+	}
+	w.captured = true
+	b.operation(func() { b.api.setCapture(w.hwnd) })
+	b.pressCursor(w, lp)
+}
+
+// letGo ends the capture with the last button held under it. A button pressed
+// before the capture, during a canceled drag for one, does not end it.
+func (b *Backend) letGo(w *window, button byte) {
+	if w.held &^= button; w.held == 0 {
+		b.releaseCapture(w)
+	}
+}
+
 // releaseCapture ends this window's capture, if it holds one. captured is
 // cleared first, so the WM_CAPTURECHANGED this causes is not reported as a loss.
 func (b *Backend) releaseCapture(w *window) {
 	if !w.captured {
 		return
 	}
-	w.captured = false
+	w.captured, w.held = false, 0
 	var err error
 	b.operation(func() { err = b.api.releaseCapture() })
 	b.nativeFailure(w, err)

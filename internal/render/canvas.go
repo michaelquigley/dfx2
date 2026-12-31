@@ -135,6 +135,65 @@ func (c *Canvas) Line(x0, y0, x1, y1, width float32, col Color) {
 	})
 }
 
+// Curve strokes an antialiased line of the given width through points, in physical
+// pixels, as one shape: its joins have neither gaps nor, in a translucent color,
+// overlaps. Its ends are cut flat.
+func (c *Canvas) Curve(points [][2]float32, width float32, col Color) {
+	if width <= 0 || len(points) < 2 {
+		return
+	}
+	// The unit normal of each segment. One without length takes its neighbor's.
+	normals := make([][2]float32, len(points)-1)
+	for i := range normals {
+		dx, dy := points[i+1][0]-points[i][0], points[i+1][1]-points[i][1]
+		if length := float32(math.Hypot(float64(dx), float64(dy))); length > 0 {
+			normals[i] = [2]float32{-dy / length, dx / length}
+		} else if i > 0 {
+			normals[i] = normals[i-1]
+		}
+	}
+	// side is the offset from a point to the edge of the stroke that the segments on
+	// both sides of it share.
+	side := func(i int) (x, y float32) {
+		a, b := normals[max(i-1, 0)], normals[min(i, len(normals)-1)]
+		x, y = a[0]+b[0], a[1]+b[1]
+		scale := width / max(x*x+y*y, 1) // the miter, limited to a bend of 120 degrees
+		return x * scale, y * scale
+	}
+	var quads [][4][2]float32
+	reach := width + 1
+	bounds := image.Rectangle{}
+	for i := range normals {
+		p, q := points[i], points[i+1]
+		x0, y0, x1, y1, ok := c.reach(p[0], p[1], q[0], q[1], 2*reach)
+		if !ok {
+			continue
+		}
+		flat := [2]float32{normals[i][0] * width / 2, normals[i][1] * width / 2}
+		a, b := flat, flat // where reach cut the segment, out of sight
+		if x0 == p[0] && y0 == p[1] {
+			a[0], a[1] = side(i)
+		}
+		if x1 == q[0] && y1 == q[1] {
+			b[0], b[1] = side(i + 1)
+		}
+		quads = append(quads, [4][2]float32{{x0 + a[0], y0 + a[1]}, {x1 + b[0], y1 + b[1]}, {x1 - b[0], y1 - b[1]}, {x0 - a[0], y0 - a[1]}})
+		bounds = bounds.Union(image.Rect(int(math.Floor(float64(min(x0, x1)-reach))), int(math.Floor(float64(min(y0, y1)-reach))),
+			int(math.Ceil(float64(max(x0, x1)+reach))), int(math.Ceil(float64(max(y0, y1)+reach)))))
+	}
+	c.path(bounds, col, func(ox, oy float32) {
+		for i, quad := range quads {
+			if i > 0 {
+				c.ras.ClosePath()
+			}
+			c.ras.MoveTo(quad[0][0]-ox, quad[0][1]-oy)
+			for _, p := range quad[1:] {
+				c.ras.LineTo(p[0]-ox, p[1]-oy)
+			}
+		}
+	})
+}
+
 // reach cuts a segment to the part within half its width, and a pixel for
 // antialiasing, of the clip: no pixel of the stroke outside that part is in
 // the clip. A segment already inside is returned exactly as given. The ends it

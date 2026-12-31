@@ -227,3 +227,45 @@ func TestLineIsCutToTheClipsReach(t *testing.T) {
 		}
 	}
 }
+
+// A curve covers each pixel once: a translucent one is even across its joins, which
+// separate segments would show as seams.
+func TestCurveJoinsAreEven(t *testing.T) {
+	var c Canvas
+	if err := c.Resize(60, 20); err != nil {
+		t.Fatal(err)
+	}
+	c.Clear(black)
+	half := Color{255, 0, 0, 128}
+	c.Curve([][2]float32{{5, 10}, {17.3, 10}, {17.3, 10}, {31.7, 10}, {55, 10}}, 6, half)
+	want := pixel(&c, 10, 10)
+	if want == bgra(black) || want == bgra(red) {
+		t.Fatalf("color %v", want)
+	}
+	for x := 5; x < 55; x++ {
+		for y := 7; y < 13; y++ {
+			if got := pixel(&c, x, y); got != want {
+				t.Fatalf("(%d, %d) %v, want %v", x, y, got, want)
+			}
+		}
+	}
+	if pixel(&c, 30, 6) != bgra(black) || pixel(&c, 4, 10) != bgra(black) {
+		t.Fatal("the stroke is wider or longer than asked")
+	}
+
+	// A bend has no notch on its outer side.
+	c.Clear(black)
+	c.Curve([][2]float32{{10, 0}, {10, 10}, {40, 10}}, 6, red)
+	if got := pixel(&c, 7, 12); got != bgra(red) {
+		t.Fatalf("outer corner %v", got)
+	}
+
+	// Ends far outside the clip leave the visible part where it was.
+	c.Clear(black)
+	c.Curve([][2]float32{{-1e7, 10}, {30, 10}, {1e7, 10}}, 6, half)
+	for x := range 60 {
+		if got := pixel(&c, x, 10); got != want {
+			t.Fatalf("x %d %v, want %v", x, got, want)
+		}
+	}
+}

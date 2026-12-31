@@ -109,7 +109,7 @@ func (b *Backend) hoverAway(w *window) {
 	}
 }
 
-// capturing reports whether any window holds a left press.
+// capturing reports whether any window holds a left or middle press.
 func (b *Backend) capturing() bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()

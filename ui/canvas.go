@@ -80,13 +80,19 @@ func (s *solver) solveCanvas(n *node, o offer) {
 	}
 }
 
+// canvasArea is the drawing area of a canvas placed in r.
+func (s *solver) canvasArea(n *node, r image.Rectangle) image.Rectangle {
+	pad := s.px(n.layout.Padding)
+	inner := image.Rectangle{Min: r.Min.Add(image.Pt(pad, pad))}
+	inner.Max = image.Pt(max(r.Max.X-pad, inner.Min.X), max(r.Max.Y-pad, inner.Min.Y))
+	return inner
+}
+
 // emitCanvas runs a canvas's draw function, if its drawing area shows, with
 // its commands clipped to that area. visible is the part of r the enclosing
 // clips show.
 func (c *content) emitCanvas(s *scene, sv *solver, n *node, r, visible image.Rectangle) {
-	pad := sv.px(n.layout.Padding)
-	inner := image.Rectangle{Min: r.Min.Add(image.Pt(pad, pad))}
-	inner.Max = image.Pt(max(r.Max.X-pad, inner.Min.X), max(r.Max.Y-pad, inner.Min.Y))
+	inner := sv.canvasArea(n, r)
 	if inner.Intersect(visible).Empty() {
 		return
 	}

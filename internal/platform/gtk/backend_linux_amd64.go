@@ -37,12 +37,13 @@ const (
 	gdkWindowStateWithdrawn uint32 = 1 << 0
 	gdkWindowStateIconified uint32 = 1 << 1
 
-	// Only left-button motion: idle pointer movement must not request frames.
+	// Only motion with the left or middle button held: idle pointer movement must
+	// not request frames.
 	// Cursor zones add gdkHoverMask while a window has them, and the backend
 	// reports only changes of hover zone from it. Smooth scrolling also delivers
 	// touchpad deltas; with it, GDK marks the discrete steps it derives as
 	// emulated.
-	gdkInputMask = 1<<5 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 | 1<<21 | 1<<23 // BUTTON1_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE, SCROLL, SMOOTH_SCROLL
+	gdkInputMask = 1<<5 | 1<<6 | 1<<8 | 1<<9 | 1<<10 | 1<<11 | 1<<14 | 1<<21 | 1<<23 // BUTTON1_MOTION, BUTTON2_MOTION, BUTTON_PRESS/RELEASE, KEY_PRESS/RELEASE, FOCUS_CHANGE, SCROLL, SMOOTH_SCROLL
 
 	gdkHoverMask int32 = 1<<2 | 1<<12 | 1<<13 // POINTER_MOTION, ENTER_NOTIFY, LEAVE_NOTIFY, only while a window has cursor zones
 
@@ -65,6 +66,8 @@ const (
 	gdkControlMask uint32 = 1 << 2
 	gdkMod1Mask    uint32 = 1 << 3
 	gdkButton1Mask uint32 = 1 << 8
+	gdkButton2Mask uint32 = 1 << 9
+	gdkDragMask           = gdkButton1Mask | gdkButton2Mask // the buttons whose drags the core hears of
 )
 
 func installCallbacks() {
@@ -215,7 +218,7 @@ type window struct {
 	text    textState
 
 	// Cursor zones in physical pixels, the shape last set on the area, and
-	// whether a left press holds it.
+	// whether a left or middle press holds it.
 	zones      []platform.CursorZone
 	cursor     platform.Cursor
 	cursorHeld bool
@@ -512,7 +515,7 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 	case gdkMotionNotify:
 		in.Kind = platform.PointerMove
 		n.eventCoords(event, &in.X, &in.Y)
-		if state&gdkButton1Mask == 0 {
+		if state&gdkDragMask == 0 {
 			if !w.cursorHeld {
 				b.setCursor(w, w.cursorAt(in.X, in.Y))
 				b.hover(id, w, in.X, in.Y, false)
@@ -521,7 +524,7 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 		}
 	case gdkEnterNotify, gdkLeaveNotify:
 		// Wayland sends no motion with an entry.
-		if state&gdkButton1Mask == 0 && !w.cursorHeld {
+		if state&gdkDragMask == 0 && !w.cursorHeld {
 			in.X, in.Y = platform.PointerAway, platform.PointerAway
 			if kind == gdkEnterNotify {
 				n.eventCoords(event, &in.X, &in.Y)
@@ -544,8 +547,13 @@ func (b *Backend) input(id platform.ID, event uintptr) int32 {
 			}
 		}
 		n.eventCoords(event, &in.X, &in.Y)
-		if in.Button == platform.ButtonLeft {
-			// The press fixes the cursor for the whole drag, hovered or not.
+		// The press fixes the cursor for the whole drag, hovered or not. The state
+		// is from before the event, so it still has a button being released.
+		other := gdkButton2Mask
+		if in.Button == platform.ButtonMiddle {
+			other = gdkButton1Mask
+		}
+		if in.Button != platform.ButtonRight && state&other == 0 {
 			w.cursorHeld = in.Kind == platform.PointerDown
 			b.setCursor(w, w.cursorAt(in.X, in.Y))
 		}

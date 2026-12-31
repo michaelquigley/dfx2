@@ -140,16 +140,17 @@ func (c *content) cancelGesture() {
 		c.capture = ""
 		c.releaseCapture = true
 	}
-	c.resize, c.bar = nil, nil
+	c.resize, c.bar, c.graph = nil, nil, nil
 	c.spaceHeld = ""
 }
 
 // advance applies queued input to the last completed layout and returns how
 // many events it consumed. It stops before an event that would make a second
 // edit to one control, because the view can report only one per evaluation; that
-// event and the rest wait for a later frame. The first event can never stop:
-// no edit is pending yet, so queued input always makes progress. Overflow
-// discarded events, so whatever gesture they belonged to can no longer finish.
+// event and the rest wait for a later frame. No edit is pending at the first
+// event, so queued input makes progress; only a node canvas that has yet to show
+// its current view can stop that one, and this frame shows it (see awaitingGraph).
+// Overflow discarded events, so whatever gesture they belonged to can no longer finish.
 func (c *content) advance(events []platform.Input, lost bool) int {
 	if lost {
 		c.cancelGesture()
@@ -162,7 +163,8 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 			c.menu.armed = false
 		}
 	}
-	lists := 0 // the open menu lists on screen
+	c.checkGraph() // SetView may have been called between frames
+	lists := 0     // the open menu lists on screen
 	if c.menu != nil {
 		lists = len(c.menu.open)
 	}
@@ -171,7 +173,7 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 			return i
 		}
 		if c.invoked {
-			return i + 1 // the view sees a handler's result, a tree's change, or a combo's list or choice before later input
+			return i + 1 // the view sees a handler's result, a tree's change, a combo's list or choice, or a node canvas's request before later input
 		}
 	}
 	return len(events)
@@ -206,13 +208,31 @@ func (c *content) apply(in platform.Input, lists int) bool {
 			return true
 		}
 	}
+	if g := c.graph; g != nil {
+		switch in.Kind {
+		case platform.PointerDown, platform.PointerUp, platform.DoubleClick:
+			if in.Button != g.button {
+				return true // the first button pressed owns the pointer until its release
+			}
+			if in.Kind == platform.PointerUp {
+				c.releaseGraph(in)
+				return true
+			}
+		case platform.PointerMove:
+			c.dragGraph(in)
+			return true
+		}
+	}
 	switch in.Kind {
 	case platform.PointerDown:
 		// What is pressed must not move before its release, and the wheel
 		// starts afresh.
 		c.reveal, c.hold = "", nil
-		if in.Button == platform.ButtonLeft {
+		switch in.Button {
+		case platform.ButtonLeft:
 			return c.press(in)
+		case platform.ButtonMiddle:
+			return c.pressPan(in)
 		}
 	case platform.DoubleClick:
 		return c.doubleClick()
@@ -284,7 +304,8 @@ const wheelStep = 0.01
 // over a fader's or slider's visible rectangle edits it from the value last shown. Up raises
 // it. Control multiplies the step by ten and Alt divides it by ten; together
 // they cancel. Anything else scrolls an area, which ignores Control and Alt.
-// Once an area has moved it holds the wheel, and no fader gets it, until the
+// Over a node canvas, vertical movement with Control zooms it, and other movement
+// scrolls an area around it. Once an area has moved it holds the wheel, and no fader gets it, until the
 // pointer has moved away. Focus does not move, and a pointer gesture in
 // progress, a drag above all, owns its controls: the wheel waits out nothing and
 // is simply ignored.
@@ -309,6 +330,9 @@ func (c *content) wheel(in platform.Input) bool {
 	}
 	if c.hold != nil && math.Hypot(in.X-c.hold.x, in.Y-c.hold.y) > wheelHoldReach {
 		c.hold = nil
+	}
+	if g := c.graphAt(in.X, in.Y); g != nil && c.hold == nil && towards == axisY && in.Modifiers&platform.ModControl != 0 {
+		return c.zoomGraph(g, in)
 	}
 	h := c.hitAt(in.X, in.Y)
 	if towards == axisX || c.hold != nil || h == nil || !h.role.slides() {
@@ -379,6 +403,7 @@ func (ctl *control) onGrid(v float64) float64 {
 // selection or the nodes. No other press edits or is ever deferred. A press on a
 // combo's field opens its list, and one on a text field puts the caret there.
 // A press on a menu bar's heading opens its menu.
+// A press on a node canvas acts on its graph; see pressGraph.
 // A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
@@ -387,6 +412,11 @@ func (c *content) press(in platform.Input) bool {
 	h := c.hitAt(in.X, in.Y)
 	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
 		h = nil
+	}
+	if h == nil && c.deferredSlide == nil && c.deferredPress == nil {
+		if g := c.graphAt(in.X, in.Y); g != nil {
+			return c.pressGraph(g, in)
+		}
 	}
 	if c.deferredSlide != nil || c.deferredPress == nil && h != nil && h.role == roleSlider {
 		return c.pressSlider(h, in)
@@ -575,7 +605,13 @@ func (c *content) activate(path string) bool {
 // that shows where the control came to rest.
 func (c *content) keyDown(in platform.Input) bool {
 	if in.Key == platform.KeyEscape {
+		dragging := c.graph != nil
 		c.cancelPaste() // the core has dropped what waited for it
+		if dragging {
+			c.cancelGesture()
+			c.spent = in.Key // the hold does nothing more
+			return true
+		}
 	}
 	if c.reveal != "" {
 		return false

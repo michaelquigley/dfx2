@@ -89,7 +89,8 @@ type Surface struct {
 }
 
 // InputKind names a normalized input event. Pointer and key values are edges,
-// delivered in native order. Motion is delivered while the left button is held.
+// delivered in native order. Motion is delivered while the left or middle button
+// is held, wherever the pointer goes.
 // Otherwise the backend keeps it, showing the cursor of the CursorZone under the
 // pointer, except for one PointerMove when the pointer enters or leaves a zone
 // that asks for Hover. A wheel event carries the pointer's own position, so
@@ -373,8 +374,8 @@ type Backend interface {
 	// SetCursorZones replaces a drawn window's cursor zones; an empty list turns
 	// them off. The backend resolves hover against them itself, and reports a
 	// PointerMove only when the zone with Hover under the pointer changes: to
-	// another, to none, or to PointerAway outside the window. A left press fixes
-	// the cursor under it until the button is released or ReleaseCapture ends
+	// another, to none, or to PointerAway outside the window. A left or middle
+	// press fixes the cursor under it until its button is released or ReleaseCapture ends
 	// the gesture; zones that arrive at any other time apply to a stationary
 	// pointer at once. The caller does not modify the slice afterward. The one
 	// event it may deliver is that PointerMove, for zones that arrive under a
