@@ -1,0 +1,5 @@
+driver 13:48:07.293 started pid 8084: C:/Cygwin64/tmp/dfx2-actions.exe  (trace=false)
+driver 13:48:08.824 window 0x3fda02be "Actions" dpi 96 foreground=true
+driver 13:48:08.824 step Alt+F4 on a window with actions
+driver 13:48:08.895 ok   exit code 0
+driver 13:48:08.896 ok   stderr empty apart from trace lines

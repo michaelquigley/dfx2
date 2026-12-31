@@ -2,7 +2,7 @@
 
 ## Stage 8.1: navigate and move nodes
 
-Stage 8.1 adds [`Frame.NodeCanvas`](../../docs/current/ui.md#node-canvas) and ports the first part of dfx's node canvas example as [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). The [work order](../../docs/future/example-ports-nodecanvas-work-order.md) was implemented on top of `4b193ae`. The [scripted Linux runs](#native-linux-runs-81) and [Linux hands-on pass](#hands-on-81) are complete. [Windows](#windows-handoff-81) has only been cross-built. Native Windows checks, the Windows hands-on pass and stage acceptance are pending.
+Stage 8.1 adds [`Frame.NodeCanvas`](../../docs/current/ui.md#node-canvas) and ports the first part of dfx's node canvas example as [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). The [work order](../../docs/future/example-ports-nodecanvas-work-order.md) was implemented on top of `4b193ae`. The [scripted Linux runs](#native-linux-runs-81) and [Linux hands-on pass](#hands-on-81) are complete. The native [Windows checks](#windows-results-81) are complete, with no product finding and no driver change. Michael completed his [Windows hands-on pass](#hands-on-81) the same day. Stage acceptance is pending.
 
 Host, on 2026-12-31: Linux 7.0.0-48-generic amd64, Go 1.27.4, the nested headless GNOME Shell 50.1, Xwayland 24.1.10 and GTK 3.24.52, at 100% display scale. Builds, tests and vet use `CGO_ENABLED=0`. Only the race check enables cgo.
 
@@ -78,6 +78,8 @@ Terminus `4798bd7d27b1` (project rubric, 11 qualities, all 78 starting-point fil
 
 **Linux, 2026-12-31.** Michael found link selection without hover cues, dragging nodes with their connections, one notch per zoom level and the graph overview at 25% reasonable. The slight pin drift during zoom did not bother him. He did not specify the input device or whether he compared the two examples side by side.
 
+**Windows, 2026-12-31.** Michael reported that the build worked great in his testing, after the [Windows results](#windows-results-81) and the [Windows checklist](#windows-hands-on-checklist-81) below. He did not list the individual steps, and did not say whether a touchpad or a display scale other than 100% was tried; both stay uncovered for this stage, as on Linux.
+
 ### Linux hands-on checklist, 8.1
 
 Run `CGO_ENABLED=0 go run ./examples/dfx2_example_nodecanvas`, with dfx's `dfx_example_nodecanvas` beside it. The steps are the [README's](../../examples/dfx2_example_nodecanvas/README.md#hands-on).
@@ -98,3 +100,42 @@ Run `CGO_ENABLED=0 go run ./examples/dfx2_example_nodecanvas`, with dfx's `dfx_e
 7. Keep the input-order and composition limits above separate from new findings.
 8. Walk the README's four hands-on steps with a physical mouse and keyboard. Say whether a touchpad or a display scale other than 100% was tried.
 9. Return the results here with the revision, hashes and host details, and say what was not covered.
+
+### Windows results, 8.1
+
+Run on the Windows host on 2026-12-31 at **`c442fa00d4f95194095ca3769700b1bb8d7b5ae8`** (the candidate), clean tree, `CGO_ENABLED=0` throughout, no production code and no driver source changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#20` `Active`, one display at 3440×1440 and 96 DPI, `en-US` the only layout, the system double-click at 500 ms and three wheel lines. Input is **synthetic `SendInput` in the interactive session**, the middle button included, from the new driver [`windows/nodecanvas/`](windows/nodecanvas/), following [`linux/nodecanvas_drive.py`](linux/nodecanvas_drive.py) with the same check names; no physical mouse, wheel or keyboard. Pins are found by color in screen copies of the client area, node positions come from Filter's band and the declared positions, links are checked against dfx's cubic computed in the driver, and selections, moves and resets are read from stdout. Evidence: [`windows/stage-8.1-nodecanvas/`](windows/stage-8.1-nodecanvas/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** From the clean tree, every one stamped `vcs.revision=c442fa0…` and `vcs.modified=false`: `dfx2_example_nodecanvas` `ec59e955…` and its driver `77499e2b…`; the regression examples `dfx2_example_dash` `7805bd13…`, `dfx2_example_actions` `69270d7b…` and `dfx2_example_workspace` `b1349181…`, with their unchanged drivers `ed22d88b…`, `3ff20dce…` and `466f983b…`.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 21 packages, `go vet ./...` and `gofmt -l` are clean, and `go build ./...` builds every package. `make` is not installed on this host; its targets are those commands.
+
+| Run | Passed | Failed | Unverified |
+| --- | --- | --- | --- |
+| Node canvas `main` (`main.result.json`) | **39** | 0 | **0** |
+| Node canvas `close` (`close.result.json`) | **2** | 0 | 0 |
+| Dash regression ([`dash-regression/`](windows/stage-8.1-nodecanvas/dash-regression/)), `main` and `close` | **85, 2** | 0 | |
+| Actions regression ([`actions-regression/`](windows/stage-8.1-nodecanvas/actions-regression/)), `main`, `region-only` and `f4` | **37, 7, 2** | 0 | |
+| Workspace `slider` regression ([`workspace-regression/`](windows/stage-8.1-nodecanvas/workspace-regression/)) | **34** | 0 | |
+
+The `main` run passed a scratch trial first, 39 passed, 0 failed, 0 unverified, and then this run, with no driver change. The handoff expected corrections to the font-dependent geometry and the screenshot reading; the Windows text metrics put the canvas origin at (16, 44), Filter's band 134 wide, and every pin, band and link where the driver's reads expected them.
+
+**The main run.** The four links lay on their computed curves (shares 0.94, 1, 1, 1). A press 3 pixels from the sidechain link selected it alone and turned it the accent color; a click on Notes selected it; a press on empty space cleared on release and not before; a click on a pin selected nothing and left the opening picture. A press on Gain selected it, travel within six left it in place, and held over Filter it was in front with its grab kept; held over Source it covered Source's pin with all three links following ([shot](windows/stage-8.1-nodecanvas/main-05-held-over-source.png)); nothing was reported until the release, which reported one move and changed no pixel. A drag back to its start reported no move; Escape during a drag put Meter back, and its later motion and release did nothing. Notes dragged past the window's left edge and released there reported one move to (−61, 460), and the unpressed pointer coming back moved nothing. **A middle click during a left drag of Meter, which then left the window above its top edge and came back, neither ended nor changed the drag**, which released with one move. A middle drag from over Filter panned (90, 70) and edited nothing; a left click during it did nothing, **the pan went on outside the window and its release there kept the view**; Escape ended a pan keeping what it showed, with the late release ignored; **the second press of a middle double-click panned** (−40, −30). Ctrl+0 restored the view with the moved nodes kept. Zooming toward Filter's corner through all thirteen levels up to 150% and down to 25% and back gave one level a notch, the corner within a pixel of the pointer at every level, the identical picture at the end, nothing past either end and nothing from the plain wheel ([150%](windows/stage-8.1-nodecanvas/main-14-zoom-150.png), [25%](windows/stage-8.1-nodecanvas/main-15-zoom-25.png)). At 50% Meter moved twice the pointer's travel. Ctrl+0 during a held drag cancelled it with the view reset. The calibrated idle check saw the counter rise 640.6 ms over 80 panning moves that drew and returned to the settled picture, then 0.0 ms over 3 s at rest: **verified, not unverified**; the trial read 1234.4 ms panning. Ctrl+Q printed `window: quit` and exited 0 with nothing on stderr, as did closing the window.
+
+**Pin drift, the accepted limit.** Filter's band read 198 wide at 150% against 201 scaled exactly, and 36 at 25% against 33.5, so its right edge lay up to about 3 pixels from its exact place while the corner stayed put, within the driver's 5% and the Linux runs' 6 pixels.
+
+**The known limits stayed apart.** The Win32 input-order limit was not met: the driver sends Ctrl+0 before the release it then sends, and the moves it reads were all reported. The composition case needs an input method and was not exercised. Neither is a new finding.
+
+**Not covered here.** A physical mouse, wheel and keyboard, and a touchpad, so fractional wheel steps and a touchpad's pan or zoom have only the `ui` tests' coverage. Display scales other than 100%: the Remote Desktop session runs at 96 DPI and a change needs a sign-out, as before; the tests cover 1.5 and 1.75. Focus loss during a gesture, modeled only. An input method composing during a pan, the deferred defect. How easy the links are to hit, the text at 25%, the drawing at 150% and the comparison with dfx's example, all for the eye. The fader gallery and mixer were not rerun natively; the handoff asked for dash, actions and the workspace slider.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, including middle-button capture through a pan released outside the window, a middle click during a left drag that leaves the window, the second press of a middle double-click, zoom anchoring, selection, stacking and both cancellations.
+
+### Windows hands-on checklist, 8.1
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-nodecanvas.exe`, SHA-256 `ec59e955…`), a physical mouse, wheel and keyboard, and dfx's `dfx_example_nodecanvas` beside it if convenient, the [README's four hands-on steps](../../examples/dfx2_example_nodecanvas/README.md#hands-on). The scripted run above establishes selection, stacking, the links following, the captures, the zoom levels, the resets, idle and both exits; what it cannot is below.
+
+1. **Opening graph and links.** Scripted: the four links on their curves, the sidechain link selected from 3 pixels away, a node, a pin and empty space. For you: compare with dfx, and say whether the sidechain link and the shorter ones are easy to hit without a hover cue.
+2. **Moving Gain.** Scripted: the off-center grab, Gain in front of Source with its three links, Escape, and the completed move. For you: whether the grab and the stacking feel right with a real mouse.
+3. **Navigation.** Scripted: pans from a node and from the background, one level a notch through all thirteen, the corner fixed under the pointer. For you: the sensitivity, whether the small pin drift bothers you, the text at 25% and the drawing at 150%, and a touchpad if you have one, saying whether you tried it.
+4. **Reset, idle and exit.** Fully scripted, including the calibrated idle. Confirm by hand only if you like.
+
+Report what differed, if anything, and whether a touchpad or a display scale other than 100% was tried; no logs are needed.

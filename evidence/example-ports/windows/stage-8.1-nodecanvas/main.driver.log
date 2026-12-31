@@ -1,0 +1,42 @@
+driver 13:45:17.278 started pid 6572: C:/Cygwin64/tmp/dfx2-nodecanvas.exe
+driver 13:45:18.792 window 0xba0194 "Node canvas" dpi 96 foreground=true
+driver 13:45:19.097 origin (16,44), pins [{177.5 236.5} {635.5 256.5} {635.5 278.5} {731.5 300.5} {895.5 296.5}], Filter (336,124)-(470,255)
+driver 13:45:19.097 ok   four links start where the pins are -- [0.9428571428571428 1 1 1]
+driver 13:45:20.267 ok   a press 3 from the sidechain link selects it alone -- stdout: selected: nodes=[] links=[source-side]
+driver 13:45:21.080 ok   a click on Notes selects it alone -- stdout: selected: nodes=[notes] links=[]
+driver 13:45:21.996 ok   a click on empty space clears on release -- stdout: selected: nodes=[] links=[]
+driver 13:45:22.558 ok   a click on a pin selects nothing -- stdout: 
+driver 13:45:22.798 ok   and the picture is the opening one -- 
+driver 13:45:23.282 ok   a press on Gain selects it -- stdout: selected: nodes=[gain] links=[]
+driver 13:45:23.567 ok   travel within six leaves Gain in place -- 
+driver 13:45:24.252 ok   held over Filter, Gain is in front and keeps the grab -- [{177.5 236.5} {345.5 226.5} {345.5 248.5} {441.5 270.5} {895.5 296.5}]
+driver 13:45:24.941 ok   held over Source, Gain covers its pin -- [{115.5 276.5} {115.5 298.5} {211.5 320.5} {895.5 296.5}]
+driver 13:45:24.941 ok   all three of Gain's links follow the held node -- [1 1 1]
+driver 13:45:25.294 ok   the held drag reports no move -- stdout: 
+driver 13:45:25.727 ok   the release reports one move -- stdout: moved: gain from (620, 140) to (100, 160)
+driver 13:45:25.977 ok   and the picture stays as it was held -- 
+driver 13:45:27.357 ok   a drag back to its start reports no move -- stdout: selected: nodes=[meter] links=[]
+driver 13:45:28.799 ok   Escape puts the dragged node back -- 
+driver 13:45:29.366 ok   and its later motion and release do nothing -- stdout: 
+driver 13:45:30.807 ok   a node released outside the window reports one move there -- stdout: selected: nodes=[notes] links=[] | moved: notes from (320, 340) to (-61, 460)
+driver 13:45:31.492 ok   the unpressed pointer coming back moves nothing -- stdout: 
+driver 13:45:33.680 ok   a middle click during a node drag neither ends nor changes it -- stdout: selected: nodes=[meter] links=[] | moved: meter from (880, 180) to (960, 240)
+driver 13:45:35.134 ok   a middle drag from a node pans and edits nothing ((90,70)) -- stdout: 
+driver 13:45:36.316 ok   the pan goes on outside the window, past a left click -- stdout: 
+driver 13:45:37.366 ok   released outside, it stays where it was -- stdout: 
+driver 13:45:38.572 ok   Escape ends a pan and keeps what it showed -- (-281,0)
+driver 13:45:39.260 ok   the second press of a middle double-click pans -- 
+driver 13:45:39.987 ok   Ctrl+0 restores the view and keeps the moved nodes -- stdout: view: reset
+driver 13:45:41.922 ok   up at 150% does nothing more -- 
+driver 13:45:45.797 ok   down at 25% does nothing more -- 
+driver 13:45:47.766 ok   each notch is one level -- 1.1:(337,125)-(489,162) 1.2:(337,125)-(499,165) 1.3:(337,125)-(516,168) 1.4:(337,125)-(527,171) 1.5:(338,126)-(536,174) 1.4:(337,125)-(527,171) 1.3:(337,125)-(516,168) 1.2:(337,125)-(499,165) 1.1:(337,125)-(489,162) 1:(337,125)-(470,158) 0.9:(337,125)-(459,154) 0.8:(337,125)-(449,151) 0.7:(337,125)-(432,149) 0.6:(337,125)-(422,145) 0.5:(338,126)-(404,142) 0.4:(338,126)-(393,139) 0.25:(338,126)-(374,129) 0.4:(338,126)-(393,139) 0.5:(338,126)-(404,142) 0.6:(337,125)-(422,145) 0.7:(337,125)-(432,149) 0.8:(337,125)-(449,151) 0.9:(337,125)-(459,154) 1:(337,125)-(470,158) 
+driver 13:45:47.766 ok   Filter's corner stays under the pointer at every level -- 
+driver 13:45:48.117 ok   zooming in and out returns to the same picture, and the wheel reports nothing -- stdout: 
+driver 13:45:48.359 ok   the plain wheel does nothing -- 
+driver 13:45:50.983 ok   at 50% Meter moves twice the pointer's travel -- stdout: moved: meter from (960, 240) to (1080, 160)
+driver 13:45:53.024 ok   Ctrl+0 during a drag cancels it -- stdout: view: reset
+driver 13:45:58.923 ok   a pan before the idle reading draws, and returns to the settled picture -- 
+driver 13:46:02.924 ok   a settled window is idle -- 0.0 ms of CPU over 3 s at rest, 640.6 ms over 80 panning moves
+driver 13:46:03.410 ok   Ctrl+Q quits -- stdout: window: quit
+driver 13:46:03.410 ok   Ctrl+Q: exit code 0 -- exit 0
+driver 13:46:03.411 ok   stderr empty -- 

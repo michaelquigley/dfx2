@@ -1,0 +1,213 @@
+{
+ "case": "slider",
+ "checks": [
+  {
+   "check": "Viewer starts at 1x, 100% and 50-unit squares",
+   "ok": true,
+   "detail": "zoom 0.995 side 50 preset true drawing \"\", want 1.0000 50 true; client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "pressing Zoom's thumb off-center changes nothing",
+   "ok": true,
+   "detail": "zoom 0.995 side 50 preset true drawing \"\", want 1.0000 50 true; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "four Right presses give 1.1x, a blank Preset and 55-unit squares",
+   "ok": true,
+   "detail": "zoom 1.105 side 55 preset false drawing \"\", want 1.1000 55 false; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0.242] grabbed false; list none mark none highlight none hover none thumb false; side 55 squares 28,200..83,255 solid true; 93,200..148,255 solid true; 158,200..213,255 solid true; 223,200..278,255 solid true; checked false"
+  },
+  {
+   "check": "choosing 150% gives 1.5x and 75-unit squares, and Zoom follows",
+   "ok": true,
+   "detail": "zoom 1.502 side 75 preset true drawing \"\", want 1.5000 75 true; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.401] grabbed false; list none mark none highlight none hover none thumb false; side 75 squares 28,200..103,275 solid true; 113,200..188,275 solid true; 198,200..273,275 solid true; 283,200..358,275 solid true; checked false"
+  },
+  {
+   "check": "Ctrl+R restores 1x, 100% and 50-unit squares",
+   "ok": true,
+   "detail": "zoom 0.995 side 50 preset true drawing \"\", want 1.0000 50 true; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "a press on the track jumps there at once and grabs",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0.802] grabbed true; list none mark none highlight none hover none thumb false; side 125 squares 28,200..153,325 solid true; 163,200..289,325 solid true; 299,200..424,325 solid true; 434,200..559,325 solid true; checked false"
+  },
+  {
+   "check": "the squares follow a drag through the presets",
+   "ok": true,
+   "detail": "[100 75 50]"
+  },
+  {
+   "check": "outside the window the drag goes on: 2x, still grabbed",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0.599] grabbed true; list none mark none highlight none hover none thumb false; side 100 squares 28,200..128,300 solid true; 138,200..238,300 solid true; 248,200..348,300 solid true; 358,200..457,300 solid true; checked false"
+  },
+  {
+   "check": "past the field's end, still outside, it stops at 3x and the release there keeps it",
+   "ok": true,
+   "detail": "zoom 3.000 side 150 preset true drawing \"\", want 3.0000 150 true; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false"
+  },
+  {
+   "check": "released, the thumb is muted again",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false"
+  },
+  {
+   "check": "a notch up gives 1.025x",
+   "ok": true,
+   "detail": "zoom 1.022 side 51 preset false drawing \"\", want 1.0250 51 false; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.209] grabbed false; list none mark none highlight none hover none thumb false; side 51 squares 28,200..79,251 solid true; 89,200..140,251 solid true; 150,200..202,251 solid true; 212,200..263,251 solid true; checked false"
+  },
+  {
+   "check": "and one down returns to 100% exactly",
+   "ok": true,
+   "detail": "zoom 0.995 side 50 preset true drawing \"\", want 1.0000 50 true; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "Ctrl moves ten times as far, to 125%",
+   "ok": true,
+   "detail": "zoom 1.255 side 63 preset true drawing \"\", want 1.2500 63 true; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.302] grabbed false; list none mark none highlight none hover none thumb false; side 63 squares 28,200..91,263 solid true; 101,200..163,263 solid true; 173,200..236,263 solid true; 246,200..308,263 solid true; checked false"
+  },
+  {
+   "check": "Alt moves a tenth: off the preset, the squares all but still",
+   "ok": true,
+   "detail": "zoom 1.255 side 63 preset false drawing \"\", want 1.2525 63 false; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.302] grabbed false; list none mark none highlight none hover none thumb false; side 63 squares 28,200..91,263 solid true; 101,200..163,263 solid true; 173,200..236,263 solid true; 246,200..309,263 solid true; checked false"
+  },
+  {
+   "check": "and the readout changed",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.302] grabbed false; list none mark none highlight none hover none thumb false; side 63 squares 28,200..91,263 solid true; 101,200..163,263 solid true; 173,200..236,263 solid true; 246,200..309,263 solid true; checked false"
+  },
+  {
+   "check": "Ctrl+Alt is a plain notch, to 1.2775x",
+   "ok": true,
+   "detail": "zoom 1.282 side 64 preset false drawing \"\", want 1.2775 64 false; client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.313] grabbed false; list none mark none highlight none hover none thumb false; side 64 squares 28,200..92,264 solid true; 102,200..166,264 solid true; 176,200..240,264 solid true; 250,200..314,264 solid true; checked false"
+  },
+  {
+   "check": "Shift turns the wheel sideways, which edits nothing",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {160 190}] thumbs [-1 -1 0.313] grabbed false; list none mark none highlight none hover none thumb false; side 64 squares 28,200..92,264 solid true; 102,200..166,264 solid true; 176,200..240,264 solid true; 250,200..314,264 solid true; checked false"
+  },
+  {
+   "check": "the wheel left focus on Preset: Enter opens its list",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148}] thumbs [-1 -1] grabbed false; list 150..328 mark none highlight 151..173 hover 173..195 thumb true; side 64 squares none; none; 228,200..240,264 solid true; 250,200..314,264 solid true; checked false"
+  },
+  {
+   "check": "Page Up adds a tenth of the range",
+   "ok": true,
+   "detail": "zoom 1.530 side 76 preset false drawing \"\", want 1.5275 76 false; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0.412] grabbed false; list none mark none highlight none hover none thumb false; side 76 squares 28,200..104,276 solid true; 114,200..191,276 solid true; 201,200..277,276 solid true; 287,200..364,276 solid true; checked false"
+  },
+  {
+   "check": "End is 3x",
+   "ok": true,
+   "detail": "zoom 3.000 side 150 preset true drawing \"\", want 3.0000 150 true; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 1] grabbed false; list none mark none highlight none hover none thumb false; side 150 squares 28,200..178,350 solid true; 188,200..338,350 solid true; 348,200..498,350 solid true; 508,200..658,350 solid true; checked false"
+  },
+  {
+   "check": "Home is 0.5x, and Page Down there does nothing",
+   "ok": true,
+   "detail": "zoom 0.500 side 25 preset true drawing \"\", want 0.5000 25 true; client 800x600; fields [{52 82} {120 150} {162 188}] thumbs [-1 -1 0] grabbed false; list none mark none highlight none hover none thumb false; side 25 squares 28,200..53,225 solid true; 63,200..88,225 solid true; 98,200..123,225 solid true; 133,200..158,225 solid true; checked false"
+  },
+  {
+   "check": "one Right from there is 0.525x",
+   "ok": true,
+   "detail": "zoom 0.527 side 26 preset false drawing \"\", want 0.5250 26 false; client 800x600; fields [{52 82} {120 150} {164 186}] thumbs [-1 -1 0.011] grabbed false; list none mark none highlight none hover none thumb false; side 26 squares 28,200..54,226 solid true; 64,200..91,226 solid true; 101,200..127,226 solid true; 137,200..163,226 solid true; checked false"
+  },
+  {
+   "check": "a press on the selector only closes Preset's list",
+   "ok": true,
+   "detail": "zoom 0.527 side 26 preset false drawing \"\", want 0.5250 26 false; client 800x600; fields [{52 82} {122 148} {164 186}] thumbs [-1 -1 0.011] grabbed false; list none mark none highlight none hover none thumb false; side 26 squares 28,200..54,226 solid true; 64,200..91,226 solid true; 101,200..127,226 solid true; 137,200..163,226 solid true; checked false"
+  },
+  {
+   "check": "and opens no other",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {122 148} {164 186}] thumbs [-1 -1 0.011] grabbed false; list none mark none highlight none hover none thumb false; side 26 squares 28,200..54,226 solid true; 64,200..91,226 solid true; 101,200..127,226 solid true; 137,200..163,226 solid true; checked false"
+  },
+  {
+   "check": "nothing switched",
+   "ok": true,
+   "detail": "stdout [], want []"
+  },
+  {
+   "check": "a press on Volume's track gives 25",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {154 180} {192 222} {232 262}] thumbs [-1 0.253 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "an Alt notch moves Volume a tenth of a percent: the readout changes and the thumb all but stays",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {154 180} {192 222} {232 262}] thumbs [-1 0.253 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "Ctrl+R in Settings restores 50",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {154 180} {192 222} {232 262}] thumbs [-1 0.5 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "and leaves Viewer's 0.525x",
+   "ok": true,
+   "detail": "zoom 0.527 side 26 preset false drawing \"\", want 0.5250 26 false; client 800x600; fields [{52 82} {120 150} {164 186}] thumbs [-1 -1 0.011] grabbed false; list none mark none highlight none hover none thumb false; side 26 squares 28,200..54,226 solid true; 64,200..91,226 solid true; 101,200..127,226 solid true; 137,200..163,226 solid true; checked false"
+  },
+  {
+   "check": "Ctrl+R in Viewer restores 1x",
+   "ok": true,
+   "detail": "zoom 0.995 side 50 preset true drawing \"\", want 1.0000 50 true; client 800x600; fields [{52 82} {120 150} {160 190}] thumbs [-1 -1 0.198] grabbed false; list none mark none highlight none hover none thumb false; side 50 squares 28,200..78,250 solid true; 88,200..138,250 solid true; 148,200..198,250 solid true; 208,200..258,250 solid true; checked false"
+  },
+  {
+   "check": "and leaves Volume at 25",
+   "ok": true,
+   "detail": "client 800x600; fields [{52 82} {152 182} {192 222} {232 262}] thumbs [-1 0.253 -1 -1] grabbed false; list none mark none highlight none hover none thumb false; side -1 squares none; none; none; none; checked true"
+  },
+  {
+   "check": "each shortcut is one switch",
+   "ok": true,
+   "detail": "stdout [switched from 'settings' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'viewer' | switched from 'viewer' to 'settings'], want [switched from 'settings' to 'viewer' | switched from 'viewer' to 'settings' | switched from 'settings' to 'viewer' | switched from 'viewer' to 'settings']"
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s"
+  },
+  {
+   "check": "Ctrl+Q exits cleanly",
+   "ok": true,
+   "detail": "exit 0; stderr []"
+  }
+ ],
+ "client": "800x600",
+ "double_click_ms": 500,
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-workspace.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session: pointer, wheel and keyboard; held keys re-sent every 33 ms",
+ "started_at": "2026-12-31T13:48:11-05:00",
+ "stderr": null,
+ "steps": [
+  {
+   "name": "Viewer: Preset and Zoom share one factor",
+   "at": "13:48:13.199"
+  },
+  {
+   "name": "the track, a drag through the presets, and past the field's end",
+   "at": "13:48:17.800"
+  },
+  {
+   "name": "the wheel, from 1x, leaving focus on Preset",
+   "at": "13:48:22.218"
+  },
+  {
+   "name": "keys on the focused slider",
+   "at": "13:48:29.413"
+  },
+  {
+   "name": "an open Preset list owns the window's input",
+   "at": "13:48:31.376"
+  },
+  {
+   "name": "each view keeps its own value and its own reset",
+   "at": "13:48:34.170"
+  }
+ ],
+ "untested": null,
+ "window": "0x2701b2 \"Workspace\""
+}
