@@ -31,6 +31,10 @@ const (
 	graphZoomRadius = 3.0
 )
 
+// graphHalo is how far the highlight of the pin a connection has snapped to extends past
+// it, in logical units, so that it shows at every zoom.
+const graphHalo = 4.0
+
 // graphSegments is how many straight pieces a link's curve is drawn and hit-tested as.
 const graphSegments = 24
 
@@ -60,6 +64,7 @@ type graphHit struct {
 	region    int             // the innermost enclosing action region, or -1
 	nodes     []graphNodeHit  // back to front
 	links     []graphLinkHit  // those with both pins, in declared order
+	scale     float64         // physical pixels per logical unit
 }
 
 type graphNodeHit struct {
@@ -71,6 +76,7 @@ type graphNodeHit struct {
 
 type graphPinHit struct {
 	id   any
+	out  bool            // an output
 	rect image.Rectangle // the circle's bounds
 }
 
@@ -83,28 +89,102 @@ type graphLinkHit struct {
 	curve [graphSegments + 1]vec
 }
 
-// target finds what lies under a point in physical pixels: the front node there, and
-// whether one of its pins took the point, or else the nearest link within reach of
-// the part of its curve that shows, the later of two as near.
-func (h *graphHit) target(x, y, reach float64) (node *graphNodeHit, pin bool, link *graphLinkHit) {
-	at := image.Pt(int(math.Floor(x)), int(math.Floor(y)))
+func (v vec) pixel() image.Point { return image.Pt(int(math.Floor(v.x)), int(math.Floor(v.y))) }
+
+// target finds what a left press at a point in physical pixels meets. It is the front
+// node there, with the nearest of its pins that reaches the point, or else the nearest
+// link that does by the part of its curve that shows. The later of two as near wins.
+// layer is that of a control under the point, whose node comes before its own pins, or 0.
+func (h *graphHit) target(x, y float64, layer int) (node *graphNodeHit, pin *graphPinHit, link *graphLinkHit) {
+	at := vec{x, y}.pixel()
 	for i := len(h.nodes) - 1; i >= 0; i-- {
 		n := &h.nodes[i]
-		for _, p := range n.pins {
-			if c := p.center(); math.Hypot(x-c.x, y-c.y) <= float64(p.rect.Dx())/2 {
-				return n, true, nil
-			}
+		if i == layer-1 {
+			return n, nil, nil
+		}
+		if pin, _ := h.pinNear(i, x, y, graphPinNear*h.scale, nil); pin != nil {
+			return n, pin, nil
 		}
 		if at.In(n.rect) {
-			return n, false, nil
+			return n, nil, nil
 		}
 	}
+	reach := graphNear * h.scale
 	for i := range h.links {
 		if d := h.links[i].distance(vec{x, y}, h.clip); d <= reach {
 			link, reach = &h.links[i], d
 		}
 	}
-	return nil, false, link
+	return nil, nil, link
+}
+
+// pinNear is the nearest of a node's pins that show, the later of two as near, within
+// reach of a point, and how far it is. With facing it takes only outputs or only inputs.
+func (h *graphHit) pinNear(node int, x, y, reach float64, facing *bool) (pin *graphPinHit, away float64) {
+	pins := h.nodes[node].pins
+	for i := range pins {
+		p := &pins[i]
+		c := p.center()
+		d := math.Hypot(x-c.x, y-c.y)
+		if d > reach || facing != nil && p.out != *facing || !h.uncovered(node, c.pixel()) {
+			continue
+		}
+		pin, reach = p, d
+	}
+	return pin, reach
+}
+
+// uncovered reports whether a pixel of a node shows: inside the canvas's visible part and
+// not behind a nearer node.
+func (h *graphHit) uncovered(node int, at image.Point) bool {
+	if !at.In(h.clip) {
+		return false
+	}
+	for _, n := range h.nodes[node+1:] {
+		if at.In(n.rect) {
+			return false
+		}
+	}
+	return true
+}
+
+// snap is the pin a connection's loose end at a point in physical pixels takes, or nil:
+// the nearest that shows and faces the way given. Outside the visible canvas there is
+// none.
+func (h *graphHit) snap(x, y float64, out bool) (pin *graphPinHit) {
+	if !(vec{x, y}).pixel().In(h.clip) {
+		return nil
+	}
+	reach := graphSnap * h.scale
+	for i := range h.nodes {
+		if p, d := h.pinNear(i, x, y, reach, &out); p != nil {
+			pin, reach = p, d
+		}
+	}
+	return pin
+}
+
+// uncover is what nearer nodes leave of a rectangle, in pieces.
+func uncover(r image.Rectangle, nearer []graphNodeHit) []image.Rectangle {
+	parts := []image.Rectangle{r}
+	for _, n := range nearer {
+		var left []image.Rectangle
+		for _, p := range parts {
+			o := p.Intersect(n.rect)
+			if o.Empty() {
+				left = append(left, p)
+				continue
+			}
+			for _, piece := range [4]image.Rectangle{{Min: p.Min, Max: image.Pt(p.Max.X, o.Min.Y)}, {Min: image.Pt(p.Min.X, o.Max.Y), Max: p.Max},
+				{Min: image.Pt(p.Min.X, o.Min.Y), Max: image.Pt(o.Min.X, o.Max.Y)}, {Min: image.Pt(o.Max.X, o.Min.Y), Max: image.Pt(p.Max.X, o.Max.Y)}} {
+				if !piece.Empty() {
+					left = append(left, piece)
+				}
+			}
+		}
+		parts = left
+	}
+	return parts
 }
 
 // distance is how far a point is from the part of the curve inside clip, or infinite
@@ -154,11 +234,35 @@ func linkCurve(from, to vec, tangent float64) (curve [graphSegments + 1]vec) {
 	return curve
 }
 
-// graphBox is one node laid out in physical pixels: its geometry and its text.
+// graphBox is one node laid out in physical pixels: its geometry, its text and its
+// columns of controls.
 type graphBox struct {
 	graphNodeHit
-	band int // the title band's height, or 0
-	text []command
+	band     int // the title band's height, or 0
+	text     []command
+	controls []graphColumn
+}
+
+type graphColumn struct {
+	body *node
+	at   image.Point
+}
+
+// solveGraph measures the controls inside a graph's nodes, at the scale the graph shows
+// at. Placing the nodes needs only their sizes.
+func (s *solver) solveGraph(g *Graph) error {
+	inner := &solver{c: s.c, f: s.f, scale: g.view.Zoom * s.scale}
+	for i := range g.nodes {
+		for _, r := range g.nodes[i].rows {
+			if r.body == nil {
+				continue
+			}
+			if err := inner.solve(r.body, offer{room: [2]int{unbounded, unbounded}}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // graphSolver places a graph's contents at one zoom and display scale.
@@ -212,9 +316,13 @@ func (g *graphSolver) box(n *graphNode, pos Point) (graphBox, error) {
 	b := graphBox{graphNodeHit: graphNodeHit{id: n.id, pos: n.pos}}
 	rows, width := make([]textLine, len(n.rows)), 0
 	for i, r := range n.rows {
-		var err error
-		if rows[i], err = g.line(r.text); err != nil {
-			return b, err
+		if r.body != nil {
+			rows[i] = textLine{width: r.body.size[axisX], height: r.body.size[axisY]}
+		} else {
+			var err error
+			if rows[i], err = g.line(r.text); err != nil {
+				return b, err
+			}
 		}
 		width = max(width, rows[i].width)
 	}
@@ -230,9 +338,13 @@ func (g *graphSolver) box(n *graphNode, pos Point) (graphBox, error) {
 				x, edge = right-rows[i].width, right+pad
 			}
 			corner := image.Pt(edge-across/2, y+(rows[i].height-across)/2)
-			b.pins = append(b.pins, graphPinHit{id: r.id, rect: image.Rectangle{Min: corner, Max: corner.Add(image.Pt(across, across))}})
+			b.pins = append(b.pins, graphPinHit{id: r.id, out: r.kind == rowOutput, rect: image.Rectangle{Min: corner, Max: corner.Add(image.Pt(across, across))}})
 		}
-		b.text = append(b.text, command{op: opText, rect: image.Rect(x, y, x+rows[i].width, bottom), color: foreground, lines: rows[i].lines})
+		if r.body != nil {
+			b.controls = append(b.controls, graphColumn{body: r.body, at: image.Pt(left, y)})
+		} else {
+			b.text = append(b.text, command{op: opText, rect: image.Rect(x, y, x+rows[i].width, bottom), color: foreground, lines: rows[i].lines})
+		}
 		y = bottom + gap
 		if r.kind == rowTitle {
 			b.band = bottom + pad - top.Y
@@ -300,22 +412,76 @@ func (c *content) graphPreview(g *Graph) (any, Point) {
 	return nil, Point{}
 }
 
+// linkPreview is the connection being drawn on a graph, or the one this evaluation has
+// just reported: its ends, output first, and the pin its loose end has taken, if any. h
+// is the layout being drawn, and pins its pins' centers.
+func (c *content) linkPreview(g *Graph, h *graphHit, pins map[any]vec) (from, to vec, snapped *graphPinHit, ok bool) {
+	if q := c.graph; q != nil && g.is(q.path, q.canvas) && q.pin != nil && q.moved {
+		from, to = pins[q.pin], vec{q.at[0] * h.scale, q.at[1] * h.scale}
+		if snapped = h.snap(to.x, to.y, !q.out); snapped != nil {
+			to = snapped.center()
+		}
+		if !q.out {
+			from, to = to, from
+		}
+		return from, to, snapped, true
+	}
+	if l := g.linked; l != nil {
+		return pins[l.FromPin], pins[l.ToPin], nil, true
+	}
+	return vec{}, vec{}, nil, false
+}
+
+// curveCommand draws a link's curve, width canvas units wide. Half as wide in pixels as
+// in canvas units is as thin as a line stays clear.
+func (g *graphSolver) curveCommand(curve [graphSegments + 1]vec, width float64, color render.Color) command {
+	points := make([][2]float32, len(curve))
+	for i, p := range curve {
+		points[i] = [2]float32{float32(p.x), float32(p.y)}
+	}
+	return command{op: opCurve, points: points, w: float32(max(width*g.units, width/2)), color: color}
+}
+
+// emitControls places a node's controls and makes them the window's, as far as the
+// canvas shows them and nearer nodes do not cover them. in is the canvas's own placing,
+// and layer the node's place in h.
+func (c *content) emitControls(s *scene, sv *solver, h *graphHit, b *graphBox, layer int, in placing) error {
+	inner := &solver{c: c, f: sv.f, scale: h.view.Zoom * sv.scale}
+	for _, column := range b.controls {
+		from := len(s.hits)
+		c.emit(s, inner, column.body, placing{origin: column.at, clip: h.clip, reach: h.inner.Intersect(in.reach), region: in.region, area: in.area})
+		for i := from; i < len(s.hits); i++ {
+			t := &s.hits[i]
+			t.layer = layer
+			// The pointer needs what shows now, and the keyboard what scrolling can show.
+			if !t.visible.Empty() {
+				if t.parts = uncover(t.visible, h.nodes[layer:]); len(t.parts) == 0 {
+					t.visible = image.Rectangle{} // as if clipped away
+				}
+			}
+			var reach image.Rectangle
+			for _, part := range uncover(t.reach, h.nodes[layer:]) {
+				reach = reach.Union(part)
+			}
+			t.reach = reach
+		}
+	}
+	return inner.err
+}
+
 // emitGraph lays out a node canvas's graph in its rectangle, draws it and records
-// where everything went. visible is the part of r the enclosing clips show.
-func (c *content) emitGraph(s *scene, sv *solver, n *node, r, visible image.Rectangle, region int) {
+// where everything went. in is the canvas's own placing, already clipped to r.
+func (c *content) emitGraph(s *scene, sv *solver, n *node, r image.Rectangle, in placing) {
 	inner := sv.canvasArea(n, r)
 	d := n.graph
-	h := graphHit{path: d.path, canvas: d.canvas, view: d.view, inner: inner, clip: inner.Intersect(visible), region: region}
+	h := graphHit{path: d.path, canvas: d.canvas, view: d.view, inner: inner, clip: inner.Intersect(in.clip), region: in.region, scale: sv.scale}
 	defer func() { s.graphs = append(s.graphs, h) }()
-	if h.clip.Empty() {
-		return
-	}
 	g := &graphSolver{s: sv, origin: inner.Min, pan: d.view.Pan, units: d.view.Zoom * sv.scale}
 
 	// Nodes first, since links end at their pins, though they are drawn over them.
 	preview, to := c.graphPreview(d)
 	pins := make(map[any]vec)
-	var nodes []command
+	var boxes []graphBox
 	for i := range d.nodes {
 		n, pos := &d.nodes[i], d.nodes[i].pos
 		if preview != nil && n.id == preview {
@@ -330,20 +496,21 @@ func (c *content) emitGraph(s *scene, sv *solver, n *node, r, visible image.Rect
 			pins[p.id] = p.center()
 		}
 		h.nodes = append(h.nodes, b.graphNodeHit)
-		if !b.rect.Inset(-g.px(graphPin) - 1).Intersect(h.clip).Empty() {
-			nodes = append(nodes, g.commands(&b, n.flags)...)
-		}
+		boxes = append(boxes, b)
 	}
 
 	s.commands = append(s.commands, command{op: opClip, rect: inner}, command{op: opFill, rect: inner, color: background})
-	s.commands = append(s.commands, g.grid(h.clip)...)
+	if !h.clip.Empty() {
+		s.commands = append(s.commands, g.grid(h.clip)...)
+	}
+	tangent := graphTangent * g.units
 	for _, l := range d.links {
 		from, ok := pins[l.from]
 		end, both := pins[l.to]
 		if !ok || !both {
 			continue
 		}
-		curve := linkCurve(from, end, graphTangent*g.units)
+		curve := linkCurve(from, end, tangent)
 		h.links = append(h.links, graphLinkHit{id: l.id, curve: curve})
 		color, width := graphLinkColor, graphLine
 		if l.flags.Color != (Color{}) {
@@ -355,14 +522,26 @@ func (c *content) emitGraph(s *scene, sv *solver, n *node, r, visible image.Rect
 				color = accent
 			}
 		}
-		points := make([][2]float32, len(curve))
-		for i, p := range curve {
-			points[i] = [2]float32{float32(p.x), float32(p.y)}
-		}
-		// Half as wide in pixels as in canvas units is as thin as a line stays clear.
-		s.commands = append(s.commands, command{op: opCurve, points: points, w: float32(max(width*g.units, width/2)), color: color})
+		s.commands = append(s.commands, g.curveCommand(curve, width, color))
 	}
-	s.commands = append(s.commands, nodes...)
+	for i := range boxes {
+		b := &boxes[i]
+		if !b.rect.Inset(-g.px(graphPin) - 1).Intersect(h.clip).Empty() {
+			s.commands = append(s.commands, g.commands(b, d.nodes[i].flags)...)
+		}
+		if err := c.emitControls(s, sv, &h, b, i+1, in); err != nil {
+			sv.err = err
+			return
+		}
+	}
+	if from, to, snapped, ok := c.linkPreview(d, &h, pins); ok {
+		s.commands = append(s.commands, g.curveCommand(linkCurve(from, to, tangent), graphLineOn, foreground))
+		if snapped != nil {
+			halo := snapped.rect.Inset(-max(sv.px(graphHalo), 1))
+			s.commands = append(s.commands, command{op: opRound, rect: halo, w: float32(halo.Dx()) / 2, color: accent},
+				command{op: opRound, rect: snapped.rect, w: float32(snapped.rect.Dx()) / 2, color: foreground})
+		}
+	}
 	zoom, err := sv.textLine(fmt.Sprintf("%d%%", int(math.Round(d.view.Zoom*100))))
 	if err != nil {
 		sv.err = err

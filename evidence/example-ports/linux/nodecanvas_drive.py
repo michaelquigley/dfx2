@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Example ports stage 8.1: drive dfx2_example_nodecanvas with real compositor
+"""Example ports stages 8.1 and 8.2: drive dfx2_example_nodecanvas with real compositor
 input inside the nested GNOME Shell that the synthetic mixer's controls_drive.py
 provides (--exec).
 
 The example has no audition hooks. Pins are found in the compositor's own pixels
 by their color and size. Links are checked by sampling dfx's cubic between the
-pins found, computed here and not taken from the framework. Selections, completed
-moves and the reset are the example's own stdout lines, so a picture that moves
-without a line is a preview. The middle button is the shell's virtual pointer's,
+pins found, computed here and not taken from the framework. A slider's value is
+read from where its thumb shows. Selections, completed moves, connections and the
+reset are the example's own stdout lines, so a picture that moves without a line is
+a preview. The middle button is the shell's virtual pointer's,
 not a physical one.
 
     python3 controls_drive.py NODECANVAS --out DIR --no-text --exec \\
@@ -29,7 +30,7 @@ spec = importlib.util.spec_from_file_location("actions_drive", HERE / "actions_d
 base = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(base)
 base.TITLE = TITLE = "Node canvas"
-base.EV.update(esc=1)
+base.EV.update(esc=1, right=106, end=107, pagedown=109)
 Failure, Shell, PRESSED, RELEASED = base.Failure, base.Shell, base.PRESSED, base.RELEASED
 MIDDLE = 2  # Clutter's numbering in this shell, where left is 1
 ACCENT = base.ACCENT
@@ -41,7 +42,12 @@ def mix(t):
     return tuple(int(a + (b - a) * t + 0.5) for a, b in zip(BACKGROUND, FOREGROUND))
 
 
-PIN, LINK, FACE = mix(0.75), mix(0.55), mix(0.08)
+def blend(a, b, t):
+    return tuple(int(x + (y - x) * t + 0.5) for x, y in zip(a, b))
+
+
+PIN, LINK, FACE, FIELD = mix(0.75), mix(0.55), mix(0.08), mix(0.16)
+THUMBS = (blend(FIELD, ACCENT, 0.55), blend(FIELD, ACCENT, 0.85))  # at rest and held
 
 
 def close(a, b, by=12):
@@ -127,6 +133,40 @@ class Graph(base.Example):
         raise Failure("no Filter band")
 
 
+    def thumb(self, img, box):
+        """The bounds of the slider thumb within a box."""
+        px = img.load()
+        spot = [(x, y) for y in range(int(box[1]), int(box[3])) for x in range(int(box[0]), int(box[2])) if any(close(px[x, y], c, 2) for c in THUMBS)]
+        if not spot:
+            raise Failure(f"no thumb in {box}")
+        xs, ys = [p[0] for p in spot], [p[1] for p in spot]
+        return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+
+    def setting(self, img, corner, down, zoom=1.0):
+        """The value, as a share of its range, of the slider in a node whose
+        corner is given, down canvas units below it. The example's fields are 140
+        wide, eight in from the corner."""
+        left = corner[0] + 8 * zoom
+        l, _, r, _ = self.thumb(img, (left, corner[1] + (down - 14) * zoom, left + 140 * zoom, corner[1] + (down + 14) * zoom))
+        return ((l + r) / 2 - left - 9 * zoom) / (122 * zoom)
+
+    def turn(self, direction, *mods):
+        """One wheel notch at the pointer, sent again if the picture did not change:
+        XWayland may lose the first after pointer motion."""
+        before = self.picture()
+        for _ in range(2):
+            for m in mods:
+                self.key(m, PRESSED)
+            self.shell.eval(f"__p.notify_discrete_scroll(0, imports.gi.Clutter.ScrollDirection.{direction}, imports.gi.Clutter.ScrollSource.WHEEL); 1")
+            time.sleep(0.05)
+            for m in mods:
+                self.key(m, RELEASED)
+            img = self.picture()
+            if not same(img, before):
+                break
+        return img
+
+
 def same(a, b):
     return ImageChops.difference(a, b).getbbox() is None
 
@@ -145,18 +185,18 @@ def audition(g):
     filter_out, = g.pins(start, BLUE)
     # Filter's input runs into its link, which is the same blue: a row above, on the other edge.
     filter_in = (g.band(start)[0], filter_out[1] - 24)
-    # Node rectangles beside the pins just found, for covering links.
+    # Node rectangles from the band and the pins just found, for covering links.
     source = (source_out[0] - 93, source_out[1] - 78, source_out[0], source_out[1] + 17)
-    filt = (filter_in[0], filter_in[1] - 101, filter_out[0], filter_out[1] + 17)
+    filt = (filter_in[0], g.band(start)[1], filter_out[0], filter_out[1] + 17)
     links = dict(source_filter=(source_out, filter_in, BLUE), filter_gain=(filter_out, gain_in, LINK),
                  source_side=(source_out, gain_side, LINK), gain_meter=(gain_out, meter_in, LINK))
     shares = {k: g.on_link(start, a, b, c, hidden=[filt] if k == "source_side" else ()) for k, (a, b, c) in links.items()}
-    g.check("four links start where the pins are", all(s >= 0.9 for s in shares.values()), shares=shares)
+    # The gray link from the same pin lies over the first of the blue one.
+    g.check("four links start where the pins are", all(s >= (0.8 if k == "source_filter" else 0.9) for k, s in shares.items()), shares=shares)
     g.drain()
 
     # Selection.
-    points = list(cubic(source_out, gain_side))
-    x, y = points[30]
+    x, y = next(p for p in cubic(source_out, gain_side) if p[0] > filt[2] + 20)  # it comes out from behind Filter
     g.at(x, y + 3)
     g.shell.button(PRESSED)
     out = g.drain()
@@ -183,7 +223,7 @@ def audition(g):
     g.check("and the picture is the opening one", same(g.picture(), start))
 
     # Gain, which starts behind Source, dragged across Filter and over Source.
-    grab, by = (gain_in[0] + 64, gain_in[1] - 60), (-520, 20)
+    grab, by = (gain_in[0] + 64, filt[1] + 70), (-520, 20)
     g.at(*grab)
     g.shell.button(PRESSED)
     out = g.drain()
@@ -201,7 +241,7 @@ def audition(g):
     held = g.picture("held-over-source")
     got = g.pins(held)
     ins, side, away = moved_by([gain_in, gain_side, gain_out], *by)
-    face = (ins[0], ins[1] - 78, away[0], away[1] + 17)
+    face = (ins[0], filt[1] + 80, away[0], away[1] + 17)
     g.check("held over Source, Gain covers its pin", len(got) == 4 and all(any(near(p, q, 0) for q in got) for p in (ins, side, away, meter_in))
             and face[0] < source_out[0] < face[2], pins=got)
     g.check("all three of Gain's links follow the held node",
@@ -273,7 +313,8 @@ def audition(g):
     meter_in = (meter_in[0] + 80, meter_in[1] + 60)
     home = g.picture("rearranged")
 
-    # Pan with the middle button, from over Filter. Meter's pin is the rightmost.
+    # Pan with the middle button, from over Filter's Cutoff slider. Meter's pin is the
+    # rightmost.
     grab = (filt[0] + 60, filt[1] + 60)
     shift = lambda img: tuple(p - q for p, q in zip(max(g.pins(img)), meter_in))
     g.at(*grab)
@@ -281,7 +322,7 @@ def audition(g):
     g.travel(grab, (grab[0] + 90, grab[1] + 70))
     img = g.picture("panned")
     out = g.drain()
-    g.check("a middle drag from a node pans and edits nothing", shift(img) == (90, 70) and out == [], moved=shift(img), stdout=out)
+    g.check("a middle drag from a slider pans and edits nothing", shift(img) == (90, 70) and out == [], moved=shift(img), stdout=out)
     g.shell.button(PRESSED)
     g.shell.button(RELEASED)
     g.travel((grab[0] + 90, grab[1] + 70), (-25, grab[1] + 100))
@@ -314,6 +355,7 @@ def audition(g):
     # accepted limit in docs/current/ui.md, so count notches by their effect.
     levels, wide = [1, 1.1, 1.2, 1.3, 1.4, 1.5], g.band(home)
     lost, steps, last = 0, [], home
+    labels = 0  # Filter's width in canvas units below 100%, where it shows labels
 
     def notch(direction):
         g.key("ctrl", PRESSED)
@@ -323,7 +365,7 @@ def audition(g):
         return g.picture()
 
     def zoom(direction, levels):
-        nonlocal lost, last
+        nonlocal lost, last, labels
         for z in levels:
             img = notch(direction)
             if same(img, last) and not steps:
@@ -331,7 +373,9 @@ def audition(g):
                 img = notch(direction)
             l, t, r, _ = g.band(img)
             edge = max((p[0] for p in g.pins(img)), default=None)  # Meter's left edge, unless it is off the canvas
-            steps.append(dict(zoom=z, ratio=round((r - l) / (wide[2] - wide[0]), 3), corner=(l, t), meter=edge))
+            if z < 1 and not labels:
+                labels = (r - l) / z
+            steps.append(dict(zoom=z, ratio=round((r - l) / (labels if z < 1 else wide[2] - wide[0]), 3), corner=(l, t), meter=edge))
             last = img
         return last
 
@@ -395,6 +439,172 @@ def audition(g):
     g.finish("Ctrl+Q")
 
 
+def controls(g):
+    """Sliders inside nodes, the wheel's two uses, and drawing connections."""
+    start = g.picture("start")
+    source_out, gain_in, gain_side, gain_out, meter_in = g.pins(start)
+    filter_out, = g.pins(start, BLUE)
+    filt = g.band(start)
+    gain = (filt[0] + 300, filt[1] + 60)  # node corners, by the example's positions
+    row, y = 59, gain[1] + 59             # Level's row, below Gain's corner
+    at = lambda value: gain[0] + 17 + 122 * value
+    level = lambda img: g.setting(img, gain, row)
+    g.check("Level starts at 0.8", abs(level(start) - 0.8) < 0.01, level=level(start))
+    g.drain()
+
+    # Notes over the right of Level's field, thumb and all.
+    grab = (filt[0] + 60, filt[1] + 290)
+    to = (gain[0] + 70 + 60, y - 30 + 30)
+    g.at(*grab)
+    g.shell.button(PRESSED)
+    g.travel(grab, to)
+    g.shell.button(RELEASED)
+    out = g.drain()
+    covered = g.picture("covered")
+    g.check("Notes lies over Level", len(out) == 2 and out[0] == "selected: nodes=[notes] links=[]", stdout=out)
+    g.at(at(0.8), y)
+    g.shell.button(PRESSED)
+    g.at(at(0.8) + 5, y)
+    g.shell.button(RELEASED)
+    out = g.drain()
+    g.check("a press on the covered part changes nothing", out == [] and same(g.picture(), covered), stdout=out)
+    g.at(at(0.2), y)
+    g.shell.button(PRESSED)
+    img = g.picture("raised")
+    g.check("a press on the exposed track sets Level and raises Gain", abs(level(img) - 0.2) < 0.01, level=level(img))
+    g.check("without moving Gain", all(any(near(p, q, 0) for q in g.pins(img)) for p in (gain_in, gain_side, gain_out)), pins=g.pins(img))
+    g.travel((at(0.2), y), (at(0.5), y + 250))
+    img = g.picture("dragged-below")
+    g.check("the drag goes on outside the node", abs(level(img) - 0.5) < 0.01, level=level(img))
+    g.shell.button(RELEASED)
+    out = g.drain()
+    g.check("and selects and moves nothing", out == [], stdout=out)
+
+    # The keyboard, then the wheel.
+    g.chord("right")
+    a = level(g.picture())
+    g.chord("pagedown")
+    b = level(g.picture())
+    g.check("an arrow and Page Down step Level", abs(a - 0.51) < 0.01 and abs(b - 0.41) < 0.01, levels=(a, b))
+    g.chord("tab")
+    g.chord("end")
+    img = g.picture("cutoff")
+    cutoff = g.setting(img, filt, row)
+    g.check("Tab and End take Cutoff to its end", abs(cutoff - 1) < 0.01 and abs(level(img) - b) < 0.001, cutoff=cutoff)
+    g.at(at(0.6), y)
+    a = level(g.turn("UP"))
+    b = level(g.turn("UP", "ctrl"))
+    img = g.turn("DOWN", "ctrl", "alt")
+    c = level(img)
+    g.check("the wheel steps Level finely and Ctrl coarsely", abs(a - 0.42) < 0.01 and abs(b - 0.52) < 0.01 and abs(c - 0.51) < 0.01, levels=(a, b, c))
+    g.check("and zooms nothing", g.band(img) == filt)
+    out = g.drain()
+    g.check("none of it reports an edit of the graph", out == [], stdout=out)
+
+    # Zooming in over the value's label brings the slider up under the pointer.
+    g.at(gain[0] + 30, gain[1] + 400)
+    g.turn("DOWN", "ctrl")
+    img = g.turn("DOWN", "ctrl")
+    pin = [p for p in g.pins(img) if p[0] > filt[0] + 100][0]  # Gain's Input, its first pin past Filter's corner
+    spot = (int(pin[0] + 40), int(pin[1] - 24 * 0.8))
+    g.picture("label-80")
+    g.at(*spot)
+    g.turn("UP", "ctrl")
+    img = g.turn("UP", "ctrl")
+    g.picture("slider-100")
+    pin = [p for p in g.pins(img) if p[0] > filt[0] + 100][0]
+    corner = (pin[0], pin[1] - (gain_in[1] - gain[1]))
+    box = (corner[0] + 8, corner[1] + 44, corner[0] + 148, corner[1] + 74)
+    px = img.load()
+    under = sum(px[spot[0] + i, spot[1]] == FIELD for i in range(-15, 16))
+    g.check("at 100% the pointer is inside Level's field", box[0] < spot[0] < box[2] and box[1] < spot[1] < box[3] and under > 10,
+            pointer=spot, field=box, face=under)
+    value = g.setting(img, corner, row)
+    img = g.turn("UP", "ctrl")
+    g.picture("held-110")
+    pin = [p for p in g.pins(img) if p[0] > filt[0] + 100][0]
+    corner = (pin[0], pin[1] - 1.1 * (gain_in[1] - gain[1]))
+    kept = g.setting(img, corner, row, 1.1)
+    wide = g.band(img)
+    g.check("the next notch goes on to 110% and leaves Level alone", abs((wide[2] - wide[0]) / (filt[2] - filt[0]) - 1.1) < 0.02
+            and abs(kept - value) < 0.01, band=wide, level=(value, kept))
+    g.at(spot[0] + 8, spot[1])
+    img = g.turn("UP", "ctrl")
+    got = g.setting(img, corner, row, 1.1)
+    g.check("eight along the field, a notch is a coarse edit and no zoom", abs(got - kept - 0.1) < 0.01 and g.band(img) == wide, level=got)
+    g.chord("ctrl", "zero")
+    g.drain()
+    home = g.picture("reset")
+    g.check("Level keeps its value through the reset", abs(level(home) - got) < 0.015, level=level(home))
+
+    # Connections, from either side.
+    def halo(img, pin):
+        px = img.load()
+        return all(px[int(pin[0]) + dx, int(pin[1]) + dy] == ACCENT for dx, dy in ((7, 0), (-7, 0), (0, 7), (0, -7)))
+
+    loose = (filter_out[0] + 14, filter_out[1] + 9)
+    g.at(gain_side[0] - 8, gain_side[1])  # off the pin and outside its node
+    g.shell.button(PRESSED)
+    g.travel(gain_side, loose)
+    img = g.picture("snapped")
+    g.check("a drag from Sidechain snaps to Filter's output", halo(img, filter_out) and g.on_link(img, filter_out, gain_side, FOREGROUND) >= 0.9,
+            share=g.on_link(img, filter_out, gain_side, FOREGROUND))
+    g.chord("esc")
+    g.check("Escape takes the preview away", same(g.picture(), home))
+    g.shell.button(RELEASED)
+    out = g.drain()
+    g.check("and the release asks for nothing", out == [] and same(g.picture(), home), stdout=out)
+    g.at(*filter_out)
+    g.shell.button(PRESSED)
+    g.travel(filter_out, (loose[0] + 20, loose[1] + 90))
+    free = g.picture("loose")
+    g.check("away from any input the preview follows the pointer", not halo(free, gain_side) and g.on_link(free, filter_out, (loose[0] + 20, loose[1] + 90), FOREGROUND) >= 0.9)
+    g.shell.button(RELEASED)
+    out = g.drain()
+    g.check("released there it asks for nothing", out == [], stdout=out)
+    g.at(*gain_side)
+    g.shell.button(PRESSED)
+    g.travel(gain_side, loose)
+    g.shell.button(RELEASED)
+    out = g.drain()
+    img = g.picture("connected")
+    g.check("released on the output, one link appears", out == ["connected: filter.out to gain.side as link-1"]
+            and g.on_link(img, filter_out, gain_side, LINK) >= 0.9, stdout=out)
+    g.at(*filter_out)
+    g.shell.button(PRESSED)
+    g.travel(filter_out, (gain_side[0] - 10, gain_side[1] + 8))
+    snapped = g.picture("snapped-reverse")
+    g.shell.button(RELEASED)
+    out = g.drain()
+    g.check("the same pair from the other side snaps and is rejected", halo(snapped, gain_side)
+            and out == ["rejected: filter.out to gain.side is already connected"] and same(g.picture(), img), stdout=out)
+
+    middle = list(cubic(filter_out, gain_side))[20]
+    g.click(g.where, *middle)
+    out = g.drain()
+    grab, by = (gain[0] + 60, gain[1] + 14), (60, 170)
+    g.at(*grab)
+    g.shell.button(PRESSED)
+    g.travel(grab, (grab[0] + by[0], grab[1] + by[1]))
+    g.shell.button(RELEASED)
+    moved = g.drain()
+    img = g.picture("followed")
+    end, = moved_by([gain_side], *by)
+    g.check("the new link selects like the others", out == ["selected: nodes=[] links=[link-1]"], stdout=out)
+    g.check("and follows Gain at one end and Filter at the other", moved == ["selected: nodes=[gain] links=[]", "moved: gain from (620, 140) to (680, 310)"]
+            and g.on_link(img, filter_out, end, LINK) >= 0.9, stdout=moved)
+
+    g.at(700, 700)
+    time.sleep(1)
+    before = g.cpu_ticks()
+    time.sleep(3)
+    used = g.cpu_ticks() - before
+    g.check("a settled window is idle", used <= 1, ticks=used)
+    g.chord("ctrl", "q")
+    g.drain()
+    g.finish("Ctrl+Q")
+
+
 def close_window(g):
     g.shell.on_window(TITLE, "w.delete(global.get_current_time());")
     g.finish("closing the window")
@@ -414,7 +624,7 @@ def main():
     shell = Shell()
     shell.devices()
     summary = dict(gdk_backend=args.gdk_backend, checks=[])
-    for name, body in (("nodecanvas", audition), ("close", close_window)):
+    for name, body in (("nodecanvas", audition), ("controls", controls), ("close", close_window)):
         g = None
         try:
             g = Graph(shell, args.binary, out, env, (), name)

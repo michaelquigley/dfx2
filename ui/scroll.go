@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"strings"
 
 	"github.com/michaelquigley/dfx2/internal/platform"
 	"github.com/michaelquigley/dfx2/internal/render"
@@ -227,6 +228,9 @@ func (s *solver) reveal(n *node, path string, row int) (target, bool) {
 	at := image.Pt(n.pos[axisX], n.pos[axisY])
 	if n.item >= 0 {
 		r := image.Rectangle{Min: at, Max: at.Add(image.Pt(n.size[axisX], n.size[axisY]))}
+		if n.graph != nil {
+			return s.revealInGraph(n, path, at)
+		}
 		return target{need: r, want: r}, s.f.items[n.item].key == path
 	}
 	for _, child := range n.children {
@@ -259,6 +263,18 @@ func (s *solver) reveal(n *node, path string, row int) (target, bool) {
 		return t.add(at), true
 	}
 	return target{}, false
+}
+
+// revealInGraph is reveal for a control inside a node: the part nearer nodes leave of
+// it, where the last completed layout had it in its canvas. Nodes are not placed yet.
+func (s *solver) revealInGraph(n *node, path string, at image.Point) (target, bool) {
+	h, control := s.c.graphOf(n.graph.path, n.graph.canvas), s.c.hitOf(path)
+	if h == nil || control == nil || control.layer == 0 || !strings.HasPrefix(path, h.path+graphScopeMark) {
+		return target{}, false
+	}
+	pad := s.px(n.layout.Padding)
+	r := control.reach.Sub(h.inner.Min).Add(at).Add(image.Pt(pad, pad))
+	return target{need: r, want: r}, true
 }
 
 // show scrolls one area to a target given relative to it, and returns the part
@@ -358,7 +374,7 @@ func (c *content) emitScroll(s *scene, sv *solver, n *node, r image.Rectangle, i
 	s.commands = append(s.commands, command{op: opClip, rect: view})
 	switch {
 	case body.tree != nil:
-		c.emitTree(s, sv, body, view, !inner.reach.Empty(), inner)
+		c.emitTree(s, sv, body, view, inner)
 	case body.field != nil:
 		c.emitMultiline(s, sv, body, a, view, inner)
 	default:
@@ -507,24 +523,26 @@ func (c *content) dragBar(in platform.Input) {
 }
 
 // checkScrolls ends a bar drag whose area left the view or no longer needs the
-// bar, and a wheel hold whose area the view no longer records.
+// bar, and a wheel hold whose area or node canvas the view no longer records.
 func (c *content) checkScrolls() {
 	if d := c.bar; d != nil {
 		if h := c.scrollArea(d.path); h == nil || h.bars[d.axis].track.Empty() {
 			c.cancelGesture()
 		}
 	}
-	if c.hold != nil && c.scrollArea(c.hold.path) == nil {
+	if h := c.hold; h != nil && h.canvas == nil && c.scrollArea(h.path) == nil || h != nil && h.canvas != nil && c.graphOf(h.path, h.canvas) == nil {
 		c.hold = nil
 	}
 }
 
-// wheelHold keeps the wheel with the area it last started to scroll, so that
-// nothing sliding under a resting pointer takes it over. x and y are where the
-// pointer was then.
+// wheelHold keeps the wheel with the area it last started to scroll, or the node canvas
+// it started to zoom, so that nothing sliding under a resting pointer takes it over. x
+// and y are where the pointer was then. A canvas holds only its zoom: other movement
+// scrolls the areas under the pointer.
 type wheelHold struct {
-	path string
-	x, y float64
+	path   string
+	canvas *NodeCanvas // set for a node canvas
+	x, y   float64
 }
 
 // scrollWheel moves the nearest area that overflows on an axis, outward from
@@ -534,9 +552,10 @@ type wheelHold struct {
 // come to rest under the pointer.
 func (c *content) scrollWheel(in platform.Input, i axis, notches float64) {
 	at := -1
+	held := c.hold != nil && c.hold.canvas == nil
 	for n := range c.scrolls {
 		h := &c.scrolls[n]
-		if c.hold != nil && c.hold.path == h.path || c.hold == nil && c.pointIn(in.X, in.Y, h.visible) {
+		if held && c.hold.path == h.path || !held && c.pointIn(in.X, in.Y, h.visible) {
 			at = n // recorded parents first, so the last is the innermost
 		}
 	}

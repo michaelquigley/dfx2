@@ -28,6 +28,8 @@ type testGraph struct {
 	links    [][3]any // ID, from, to
 	selected any
 	move     func(NodeMove) Point // the application's answer to a move; nil accepts it
+	stay     bool                 // it declines raises
+	refuse   bool                 // and connections
 	declared int
 }
 
@@ -73,8 +75,9 @@ func (g *testGraph) apply(e GraphEdits) {
 	say := func(format string, args ...any) { g.b.commands = append(g.b.commands, fmt.Sprintf(format, args...)) }
 	if e.NodeRaised != nil {
 		say("raise %v", e.NodeRaised)
-		n := g.node(e.NodeRaised.(string))
-		g.nodes = append(slices.DeleteFunc(g.nodes, func(o *testNode) bool { return o == n }), n)
+		if n := g.node(e.NodeRaised.(string)); !g.stay {
+			g.nodes = append(slices.DeleteFunc(g.nodes, func(o *testNode) bool { return o == n }), n)
+		}
 	}
 	if s := e.SelectionChanged; s != nil {
 		say("select %v%v", s.Nodes, s.Links)
@@ -90,6 +93,12 @@ func (g *testGraph) apply(e GraphEdits) {
 			to = g.move(m)
 		}
 		g.node(m.ID.(string)).pos = to
+	}
+	if l := e.LinkCreated; l != nil {
+		say("link %v>%v", l.FromPin, l.ToPin)
+		if !g.refuse {
+			g.links = append(g.links, [3]any{fmt.Sprintf("new%d", len(g.links)), l.FromPin, l.ToPin})
+		}
 	}
 }
 
@@ -416,7 +425,7 @@ func TestNodeCanvasClickBehindACanceledPreview(t *testing.T) {
 	fx, fy := g.on("filter")
 	b.send(motion(fx, fy))
 	b.frame()
-	if n, _, _ := g.hit().target(fx, fy, 6); n == nil || n.id != "gain" {
+	if n, _, _ := g.hit().target(fx, fy, 0); n == nil || n.id != "gain" {
 		t.Fatal("the preview does not cover Filter")
 	}
 	b.send(key(platform.KeyEscape), down(fx, fy))
@@ -523,7 +532,7 @@ func TestNodeCanvasLinkToleranceTiesAndMissingPins(t *testing.T) {
 		}
 		x, y := g.curveAt("first") // level, so the distance is the pointer's y
 		at := func(dy float64) any {
-			_, _, l := g.hit().target(x, y+dy, graphNear)
+			_, _, l := g.hit().target(x, y+dy, 0)
 			if l == nil {
 				return nil
 			}
@@ -550,7 +559,7 @@ func TestNodeCanvasClippedLinksTakeNoPresses(t *testing.T) {
 	if d := corner.distance(vec{99, 10}, clip); d < 79 {
 		t.Errorf("a far corner is %v away", d)
 	}
-	at, _, l := (&graphHit{clip: clip, links: []graphLinkHit{partly, hidden}}).target(99, 24, 6)
+	at, _, l := (&graphHit{clip: clip, scale: 1, links: []graphLinkHit{partly, hidden}}).target(99, 24, 0)
 	if at != nil || l == nil || l.curve != partly.curve {
 		t.Error("the hidden link won")
 	}
@@ -1013,8 +1022,8 @@ func TestNodeCanvasPixelsAndTargetsAgree(t *testing.T) {
 				if got, want := h.nodes[0].rect.Min.X-h.inner.Min.X, int(math.Round((100/zoom+10)*k)); got != want {
 					t.Fatalf("node at %d, want %d", got, want)
 				}
-				if n, pin, _ := h.target(at.x+0.2, at.y+0.2, 6*scale); n == nil || !pin || colorAt(img, int(at.x), int(at.y)) != render.Color(pinColor) {
-					t.Errorf("pin: target %v %t, pixel %v", n, pin, colorAt(img, int(at.x), int(at.y)))
+				if n, pin, _ := h.target(at.x+0.2, at.y+0.2, 0); n == nil || pin == nil || colorAt(img, int(at.x), int(at.y)) != render.Color(pinColor) {
+					t.Errorf("pin: target %v %v, pixel %v", n, pin, colorAt(img, int(at.x), int(at.y)))
 				}
 				seen := 0
 				for _, i := range []int{6, 12, 18} {
@@ -1027,7 +1036,7 @@ func TestNodeCanvasPixelsAndTargetsAgree(t *testing.T) {
 					if c := colorAt(img, x, y); c.G < 100 || c.R > c.G/2 {
 						t.Errorf("curve at %d,%d drawn as %v", x, y, c)
 					}
-					if _, _, l := h.target(p.x, p.y, 6*scale); l == nil {
+					if _, _, l := h.target(p.x, p.y, 0); l == nil {
 						t.Errorf("curve at %d,%d takes no press", x, y)
 					}
 				}

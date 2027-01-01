@@ -280,12 +280,12 @@ type treeHit struct {
 
 // emitTree draws the rows the clip shows, under the tree's viewport. in is the
 // placing inside its scroll area, whose own reach decides the tree's.
-func (c *content) emitTree(s *scene, sv *solver, n *node, view image.Rectangle, reachable bool, in placing) {
+func (c *content) emitTree(s *scene, sv *solver, n *node, view image.Rectangle, in placing) {
 	m, it := n.tree, &s.items[n.item]
 	h := treeHit{treeNode: m, at: view.Min.Add(image.Pt(n.pos[axisX], n.pos[axisY])), visible: in.clip}
 	s.rects[n.item] = view
 	s.trees = append(s.trees, h)
-	s.hits = append(s.hits, hit{path: m.path, role: roleTree, rect: view, visible: in.clip, reachable: reachable, region: in.region, area: in.area})
+	s.hits = append(s.hits, hit{path: m.path, role: roleTree, rect: view, visible: in.clip, reach: in.reach, region: in.region, area: in.area})
 
 	first, last := h.rowsIn(in.clip, false)
 	for i := first; i < last; i++ {

@@ -8,10 +8,13 @@
 // interactive session, so the pointer and keyboard are real but synthetic.
 //
 // Positions are client pixels at 100%, found from the example's colors and the
-// positions it declares. A selection, a completed move or a reset prints a line,
-// so a picture that moves without one is a preview.
+// positions it declares. A slider's value is read from where its thumb shows. A
+// selection, a completed move, a connection or a reset prints a line, so a picture
+// that moves without one is a preview.
 //
-// Cases: "main" (ending with Ctrl+Q) and "close" (closing the window).
+// Cases: "main" and "controls", both ending with Ctrl+Q, and "close" (closing the
+// window). Main has the stage 8.1 checks. Controls has stage 8.2's, for sliders inside
+// nodes, the wheel's two uses and drawing connections.
 package main
 
 import (
@@ -73,6 +76,8 @@ const (
 	srcCopy                        = 0x00cc0020
 	processQueryLimited            = 0x1000
 	vkControl, vkEscape, vk0, vkQ  = 0x11, 0x1b, 0x30, 0x51
+	vkTab, vkAlt, vkNext           = 0x09, 0x12, 0x22
+	vkEnd, vkRight                 = 0x23, 0x27
 )
 
 type point struct{ x, y int32 }
@@ -437,7 +442,7 @@ func fail(err error) {
 func main() {
 	exe := flag.String("exe", "", "the example executable")
 	out := flag.String("out", "", "output directory (created; must not hold an earlier run of the same case)")
-	which := flag.String("case", "main", "main or close")
+	which := flag.String("case", "main", "main, controls or close")
 	flag.Parse()
 	if *exe == "" || *out == "" {
 		fail(fmt.Errorf("-exe and -out are required"))
@@ -459,6 +464,9 @@ func main() {
 	case "main":
 		r.start("Node canvas")
 		r.caseMain()
+	case "controls":
+		r.start("Node canvas")
+		r.caseControls()
 	case "close":
 		r.start("Node canvas")
 		pPostMessageW.Call(r.hwnd, wmClose, 0, 0)

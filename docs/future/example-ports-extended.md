@@ -1,6 +1,6 @@
 # Further representative dfx example ports
 
-**The [stage 8.2 work order](example-ports-nodecanvas-controls-work-order.md) passed Mercurius review.** Michael approved the six [controls and connections decisions](#stage-82-controls-and-connections) on 2026-12-31. Implementation awaits his go-ahead. Michael accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29 and [stage 8.1, navigating and moving nodes](../../evidence/example-ports/stage-8.md) on 2026-12-31. The [8.1 work order](example-ports-nodecanvas-work-order.md) covers the first thirteen [node canvas decisions](#stage-8-node-canvas).
+**The [stage 8.2 work order](example-ports-nodecanvas-controls-work-order.md) passed Mercurius review.** Michael approved the six [controls and connections decisions](#stage-82-controls-and-connections) on 2026-12-31. The implementation passed its [Linux audition and awaits Windows validation and acceptance](../../evidence/example-ports/stage-8.md#stage-82-controls-and-connections). Michael accepted the [workspace port](../../evidence/example-ports/stage-7.md) on 2026-12-29 and [stage 8.1, navigating and moving nodes](../../evidence/example-ports/stage-8.md) on 2026-12-31. The [8.1 work order](example-ports-nodecanvas-work-order.md) covers the first thirteen [node canvas decisions](#stage-8-node-canvas).
 
 Michael approved the second pass on 2026-12-01. He accepted [stage 4 actions](../../evidence/example-ports/stage-4.md) and [stage 5 dash](../../evidence/example-ports/stage-5.md) on 2026-12-15 and [stage 6 scrolling and the file tree](../../evidence/example-ports/stage-6.md) on 2026-12-16. The [first three stages](example-ports.md) remain complete. The completed sections preserve the original decisions. Use [current UI behavior](../current/ui.md) for the implemented contracts.
 
@@ -1688,7 +1688,7 @@ Michael approved trying dfx's control precedence with a zoom hold on 2026-12-31.
 | Ctrl+wheel | Adjust the slider at ten times the usual step. | Zoom around the pointer. |
 | Alt+wheel | Adjust the slider at a tenth of the usual step. | No canvas action. |
 
-An embedded control keeps its ordinary hit area, focus, Tab traversal and keyboard behavior. Full coverage counts as full clipping for Tab, keyboard edits and closing an open combo. A partly visible combo keeps its list and the list's ordinary input priority.
+An embedded control keeps its ordinary hit area, focus, Tab traversal and keyboard behavior. Full coverage counts as full clipping for the pointer and for closing an open combo. Tab and keyboard edits go by what scrolling can reveal, less what nearer nodes cover. A partly visible combo keeps its list and the list's ordinary input priority.
 
 The first drag owns the pointer through release or cancellation, including outside the node and over another node. An armed button or checkbox consumes the release but activates only over its visible, uncovered area. `SetView` cancels pointer gestures on embedded controls in that canvas and leaves reported edits intact.
 

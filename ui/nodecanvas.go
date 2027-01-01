@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"strconv"
 
 	"github.com/michaelquigley/dfx2/internal/platform"
 )
@@ -82,10 +83,11 @@ type GraphEdits struct {
 	NodeRaised       any             // the node to bring to the front, or nil
 	SelectionChanged *GraphSelection // the whole new selection, or nil if it stays; empty clears it
 	NodesMoved       []NodeMove      // the nodes one finished drag moved
+	LinkCreated      *LinkCreate     // the connection a finished drag asks for, or nil
 }
 
 func (e GraphEdits) empty() bool {
-	return e.NodeRaised == nil && e.SelectionChanged == nil && len(e.NodesMoved) == 0
+	return e.NodeRaised == nil && e.SelectionChanged == nil && len(e.NodesMoved) == 0 && e.LinkCreated == nil
 }
 
 // GraphSelection lists the selected nodes and links by ID.
@@ -98,6 +100,14 @@ type GraphSelection struct {
 type NodeMove struct {
 	ID       any
 	From, To Point
+}
+
+// LinkCreate is a connection the user drew between two pins, output first whichever
+// end the drag began at. The application decides whether to accept it, and shows it by
+// declaring a link with an ID of its own.
+type LinkCreate struct {
+	FromPin any // an output
+	ToPin   any // an input
 }
 
 // NodeFlags is how a node shows. Accent colors its title band and pins, and the
@@ -126,14 +136,21 @@ type LinkFlags struct {
 //
 // A left press on a node brings it to the front and selects it, and dragging it
 // from there moves it: the canvas previews the move and reports it once, on
-// release. A press on a pin only raises its node. A press on a link, or within six
-// logical units of it, selects the link. A click on empty canvas clears the
-// selection. Drag with the middle button to pan, and scroll with Control to zoom
-// around the pointer. Escape cancels a drag or a pan, as do Tab, the loss of focus,
-// SetView, and the view leaving out the canvas or the dragged node.
+// release. A press on a control inside a node, or within ten logical units of a pin,
+// only raises the node. The control takes that press as usual. A drag from a pin draws
+// a connection, which snaps to the nearest pin of the other direction within 24 logical
+// units and is reported on release. A press on a link, or within six logical units of
+// it, selects the link. A click on empty canvas clears the selection. Drag with the
+// middle button to pan. Escape cancels a drag or a pan, as do Tab, the loss of focus,
+// SetView, and the view leaving out the canvas or the dragged node or pin.
 //
-// A left press clears control focus and gives the enclosing ActionRegion, if any,
-// the window's shortcuts. The canvas is not a Tab stop.
+// Scroll with Control to zoom around the pointer. Over a slider or a fader the wheel
+// adjusts that instead, but zooming in progress goes on until the pointer has moved
+// more than six logical units or a button is pressed.
+//
+// A left press outside the controls clears control focus and gives the enclosing
+// ActionRegion, if any, the window's shortcuts. Tab reaches the controls and not the
+// canvas.
 func (f *Frame) NodeCanvas(key string, layout Layout, canvas *NodeCanvas, declare func(*Graph)) GraphEdits {
 	f.check("NodeCanvas")
 	path := f.claim("NodeCanvas", key)
@@ -144,7 +161,8 @@ func (f *Frame) NodeCanvas(key string, layout Layout, canvas *NodeCanvas, declar
 		panic(fmt.Sprintf("dfx2 ui: NodeCanvas %q requires a declare function", key))
 	}
 	layout.validate("NodeCanvas")
-	g := &Graph{path: path, canvas: canvas, view: canvas.View(), ids: make(map[any]bool)}
+	f.c.checkGraph() // before a control inside a node could go on with a drag SetView ended
+	g := &Graph{f: f, path: path, canvas: canvas, view: canvas.View(), ids: make(map[any]bool)}
 	func() {
 		defer func() { g.done = true }()
 		declare(g)
@@ -165,6 +183,7 @@ func (f *Frame) NodeCanvas(key string, layout Layout, canvas *NodeCanvas, declar
 // serves, compared as Go values are. They must be unique within the graph and
 // stable from frame to frame; edits carry the same values back.
 type Graph struct {
+	f      *Frame
 	path   string
 	canvas *NodeCanvas
 	view   CanvasView // the one view this declaration is shown with
@@ -172,7 +191,8 @@ type Graph struct {
 	links  []graphLink
 	ids    map[any]bool
 	done   bool
-	moved  *NodeMove // a move reported in this evaluation, drawn where it ended
+	moved  *NodeMove   // a move reported in this evaluation, drawn where it ended
+	linked *LinkCreate // likewise a connection
 }
 
 type graphNode struct {
@@ -189,12 +209,14 @@ const (
 	rowLabel
 	rowInput
 	rowOutput
+	rowControls
 )
 
 type graphRow struct {
 	kind graphRowKind
 	id   any // a pin's
 	text string
+	body *node // a column of controls
 }
 
 type graphLink struct {
@@ -238,7 +260,7 @@ func (g *Graph) Node(id any, pos Point, flags NodeFlags, body func(*Node)) {
 	if body == nil {
 		panic(fmt.Sprintf("dfx2 ui: Graph.Node %v requires a body", id))
 	}
-	n := &Node{g: g}
+	n := &Node{g: g, id: id}
 	func() {
 		defer func() { n.done = true }()
 		body(n)
@@ -266,18 +288,35 @@ func (g *Graph) node(id any) *graphNode {
 	return nil
 }
 
+// pin reports whether a pin is declared and which way it faces.
+func (g *Graph) pin(id any) (out, ok bool) {
+	for i := range g.nodes {
+		for _, r := range g.nodes[i].rows {
+			if r.id != nil && r.id == id {
+				return r.kind == rowOutput, true
+			}
+		}
+	}
+	return false, false
+}
+
 // Node records one node's contents, each on a line of its own. It is valid only
 // during the callback that received it.
 type Node struct {
+	id   any
 	g    *Graph
 	rows []graphRow
 	done bool
 }
 
-func (n *Node) add(what string, r graphRow) {
+func (n *Node) check(what string) {
 	if n.done {
 		panic(fmt.Sprintf("dfx2 ui: %s after its callback returned", what))
 	}
+}
+
+func (n *Node) add(what string, r graphRow) {
+	n.check(what)
 	if r.id != nil || r.kind == rowInput || r.kind == rowOutput {
 		n.g.claim(what, r.id)
 	}
@@ -306,6 +345,68 @@ func (n *Node) Output(id any, label string) {
 	n.add("Node.Output", graphRow{kind: rowOutput, id: id, text: label})
 }
 
+// Zoom is the zoom this declaration of the graph is shown at, with 1 meaning 100%. An
+// application can declare less detail below a zoom of its choosing.
+func (n *Node) Zoom() float64 {
+	n.check("Node.Zoom")
+	return n.g.view.Zoom
+}
+
+// Controls adds a column of controls to the node. body records them with their usual
+// methods and gets their edits back as usual. It may use rows and columns. The framework
+// calls it once, before Controls returns, even if layout then hides the node. The node
+// grows to fit the column, whose layout values are in canvas units: the controls zoom
+// with the graph.
+//
+// The node's ID scopes the control keys, so two nodes can use the same ones, and a
+// control keeps its state as the application raises, moves or relabels its node.
+//
+// Scroll areas, trees, multiline text fields, dashes, workspaces and node canvases do
+// not work inside a node.
+func (n *Node) Controls(body func(*Frame)) {
+	n.check("Node.Controls")
+	if body == nil {
+		panic(fmt.Sprintf("dfx2 ui: Node.Controls of %v requires a body", n.id))
+	}
+	f := n.g.f
+	column := &node{item: -1, main: axisY, layout: Layout{Gap: graphRowGap}}
+	parent, scope := f.current, f.scope
+	f.current, f.scope = column, f.c.nodeScope(graphScope{n.g.path, n.g.canvas, n.id})
+	defer func() { f.current, f.scope = parent, scope }()
+	body(f)
+	n.add("Node.Controls", graphRow{kind: rowControls, body: column})
+}
+
+// graphScope is whose controls a scope holds. It compares as Go values do, so a
+// pointer names the same node whatever it points at comes to say.
+type graphScope struct {
+	path   string
+	canvas *NodeCanvas
+	node   any
+}
+
+type graphScopeName struct {
+	name string
+	seen bool
+}
+
+// graphScopeMark comes between a canvas's path and a node's number. No key an
+// application chooses escapes to one like it.
+const graphScopeMark = `/\#`
+
+// nodeScope is the scope of a node's control keys, which lasts while consecutive
+// evaluations record controls in the node.
+func (c *content) nodeScope(of graphScope) string {
+	s := c.scopes[of]
+	if s == nil {
+		c.scoped++
+		s = &graphScopeName{name: of.path + graphScopeMark + strconv.Itoa(c.scoped)}
+		c.scopes[of] = s
+	}
+	s.seen = true
+	return s.name
+}
+
 // graphRequest is what input asked of one canvas's graph, awaiting the view. Input
 // stops after making one, so there is at most one an evaluation.
 type graphRequest struct {
@@ -315,6 +416,7 @@ type graphRequest struct {
 	selects    bool      // replace the selection with node or link, or with nothing
 	node, link any       // the new selection, at most one
 	move       *NodeMove // a finished drag
+	connect    *LinkCreate
 }
 
 // graphGesture is the press that owns the pointer on a canvas, while capture holds
@@ -325,13 +427,23 @@ type graphGesture struct {
 	sets   uint64 // the canvas's SetView calls at the press
 	button platform.Button
 	press  [2]float64
-	node   any   // the node a left drag moves, or nil
-	from   Point // where it was at the press
-	to     Point // and where the drag has it
-	moved  bool  // the pointer has traveled past the click distance
-	empty  bool  // the press was on empty canvas
-	pan    Point // the pan at a middle press
-	seen   bool  // the canvas, and a dragged node, are in this evaluation
+	node   any        // the node a left drag moves, or nil
+	from   Point      // where it was at the press
+	to     Point      // and where the drag has it
+	moved  bool       // the pointer has traveled past the click distance
+	empty  bool       // the press was on empty canvas
+	pan    Point      // the pan at a middle press
+	pin    any        // the pin a connection starts at, or nil
+	out    bool       // which is an output
+	at     [2]float64 // the latest pointer position
+	seen   bool       // the canvas, and a dragged node or pin, are in this evaluation
+}
+
+// graphHold is a press on a control inside a node, which its canvas's SetView ends.
+type graphHold struct {
+	path   string // the control
+	canvas *NodeCanvas
+	sets   uint64
 }
 
 // is reports whether a gesture or request belongs to a canvas as recorded now. The
@@ -342,9 +454,9 @@ func (g *Graph) is(path string, canvas *NodeCanvas) bool {
 
 // resolveGraph settles the gesture and the request against the graph just declared.
 func (c *content) resolveGraph(g *Graph) (edits GraphEdits) {
-	c.checkGraph()
-	if q := c.graph; q != nil && g.is(q.path, q.canvas) && (q.node == nil || g.node(q.node) != nil) {
-		q.seen = true
+	if q := c.graph; q != nil && g.is(q.path, q.canvas) {
+		out, ok := g.pin(q.pin)
+		q.seen = (q.node == nil || g.node(q.node) != nil) && (q.pin == nil || ok && out == q.out)
 	}
 	r := c.request
 	if r == nil || !g.is(r.path, r.canvas) {
@@ -360,6 +472,13 @@ func (c *content) resolveGraph(g *Graph) (edits GraphEdits) {
 	if r.move != nil && g.node(r.move.ID) != nil {
 		edits.NodesMoved = []NodeMove{*r.move}
 		g.moved = r.move
+	}
+	if l := r.connect; l != nil {
+		from, declared := g.pin(l.FromPin)
+		to, both := g.pin(l.ToPin)
+		if declared && both && from && !to {
+			edits.LinkCreated, g.linked = &LinkCreate{l.FromPin, l.ToPin}, l
+		}
 	}
 	return edits
 }

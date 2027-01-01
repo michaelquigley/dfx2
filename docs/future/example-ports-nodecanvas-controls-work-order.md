@@ -1,6 +1,6 @@
 # Example ports stage 8.2 — controls and connections
 
-Michael approved the [six design decisions](example-ports-extended.md#stage-82-controls-and-connections) on 2026-12-31. Mercurius returned `ready_to_build` on 2026-12-31 (round 6, session `s_Z0jDwXEf2QF6`). The focused tests include the final advisory on resetting an unchanged view. Implementation awaits Michael's go-ahead.
+Michael approved the [six design decisions](example-ports-extended.md#stage-82-controls-and-connections) on 2026-12-31. Mercurius returned `ready_to_build` on 2026-12-31 (round 6, session `s_Z0jDwXEf2QF6`). The focused tests include the final advisory on resetting an unchanged view. The [implementation](../../evidence/example-ports/stage-8.md#stage-82-controls-and-connections) passed its Linux audition and awaits Windows validation and Michael's acceptance.
 
 ## Outcome and scope
 
@@ -55,7 +55,8 @@ Apply [decision 3](example-ports-extended.md#decision-3-input-ownership) after t
 - An armed button or checkbox consumes its release and activates only on the uncovered part of its clipped hit area. This matters when the application declines the raise. Slider and fader drags keep tracking outside their fields.
 - A left press on the title or unused body keeps the 8.1 raise, select and drag behavior. Pins use the connection rules below. Middle-drag can begin over a control and pans without editing it. The first gesture owns capture through release or cancellation, including outside the node and window. Ignore wheel input during capture.
 - Apply the [existing `SetView` cancellation rule](../current/ui.md#node-canvas) to pointer gestures on controls in that canvas, even when the view stays the same. Keep edits already reported. Further dragging requires a fresh press.
-- Full coverage of a control's clipped hit rectangle by nearer node faces counts as full clipping. Follow the [ordinary focus rules](../current/ui.md#controls-and-input). Preserve focus identity, skip the control in Tab traversal and ignore keyboard edits until some of it shows. Close an open [combo](../current/ui.md#combo) without an edit on that redraw. Partial coverage leaves the control eligible and its list open.
+- Full coverage of a control's clipped hit rectangle by nearer node faces counts as full clipping for the pointer. Preserve focus identity, and close an open [combo](../current/ui.md#combo) without an edit on that redraw. Partial coverage leaves the control eligible and its list open.
+- Keyboard traversal follows the [ordinary focus rules](../current/ui.md#controls-and-input), using what scrolling can reveal of a control less the parts nearer nodes cover. With nothing left, skip the control in Tab traversal and ignore keyboard edits. Otherwise Tab or the first key reveals it. Michael approved this refinement on 2026-12-31, [after the review](../../evidence/example-ports/stage-8.md#review-status-82).
 - The canvas itself and pins stay out of Tab order. A graph background press keeps the existing [action region](../current/ui.md#actions) behavior.
 
 ### Wheel and zoom

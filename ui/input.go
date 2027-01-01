@@ -140,7 +140,7 @@ func (c *content) cancelGesture() {
 		c.capture = ""
 		c.releaseCapture = true
 	}
-	c.resize, c.bar, c.graph = nil, nil, nil
+	c.resize, c.bar, c.graph, c.held = nil, nil, nil, nil
 	c.spaceHeld = ""
 }
 
@@ -173,7 +173,7 @@ func (c *content) advance(events []platform.Input, lost bool) int {
 			return i
 		}
 		if c.invoked {
-			return i + 1 // the view sees a handler's result, a tree's change, a combo's list or choice, or a node canvas's request before later input
+			return i + 1 // the view sees a handler's result, a tree's change, a combo's list or choice, or a node canvas's zoom or request before later input
 		}
 	}
 	return len(events)
@@ -301,12 +301,12 @@ const wheelStep = 0.01
 
 // wheel gives a wheel event one consumer, on the axis it moves furthest along;
 // Shift turns vertical movement sideways, down to the right. Vertical movement
-// over a fader's or slider's visible rectangle edits it from the value last shown. Up raises
-// it. Control multiplies the step by ten and Alt divides it by ten; together
-// they cancel. Anything else scrolls an area, which ignores Control and Alt.
-// Over a node canvas, vertical movement with Control zooms it, and other movement
-// scrolls an area around it. Once an area has moved it holds the wheel, and no fader gets it, until the
-// pointer has moved away. Focus does not move, and a pointer gesture in
+// over what shows of a fader or slider edits it from the value last shown. Up
+// raises it. Control multiplies the step by ten and Alt divides it by ten; together
+// they cancel. Elsewhere over a node canvas, vertical movement with Control zooms
+// it. Anything else scrolls an area, which ignores Control and Alt. Once an area has
+// moved or a canvas has begun to zoom it holds the wheel, and no fader gets it, until
+// the pointer has moved away. Focus does not move, and a pointer gesture in
 // progress, a drag above all, owns its controls: the wheel waits out nothing and
 // is simply ignored.
 //
@@ -331,10 +331,20 @@ func (c *content) wheel(in platform.Input) bool {
 	if c.hold != nil && math.Hypot(in.X-c.hold.x, in.Y-c.hold.y) > wheelHoldReach {
 		c.hold = nil
 	}
-	if g := c.graphAt(in.X, in.Y); g != nil && c.hold == nil && towards == axisY && in.Modifiers&platform.ModControl != 0 {
-		return c.zoomGraph(g, in)
+	zooms := towards == axisY && in.Modifiers&platform.ModControl != 0
+	if c.hold != nil && c.hold.canvas != nil && zooms {
+		if g := c.graphOf(c.hold.path, c.hold.canvas); g != nil {
+			return c.zoomGraph(g, in)
+		}
+	}
+	g := c.graphAt(in.X, in.Y)
+	if g != nil && c.hold == nil && towards == axisY && c.awaitingGraph(g) {
+		return false // what lies here depends on it
 	}
 	h := c.hitAt(in.X, in.Y)
+	if g != nil && c.hold == nil && zooms && (h == nil || !h.role.slides()) {
+		return c.zoomGraph(g, in)
+	}
 	if towards == axisX || c.hold != nil || h == nil || !h.role.slides() {
 		if in.Modifiers&(platform.ModControl|platform.ModAlt) == 0 {
 			c.scrollWheel(in, towards, notches)
@@ -403,7 +413,7 @@ func (ctl *control) onGrid(v float64) float64 {
 // selection or the nodes. No other press edits or is ever deferred. A press on a
 // combo's field opens its list, and one on a text field puts the caret there.
 // A press on a menu bar's heading opens its menu.
-// A press on a node canvas acts on its graph; see pressGraph.
+// A press on a node canvas acts on its graph or a control in it; see pressGraph.
 // A press on a scrollbar or a dash gutter starts its drag and leaves focus alone.
 // Any other press that no control takes focuses the background of the innermost
 // action region under it, clearing control focus; outside regions it changes
@@ -413,11 +423,16 @@ func (c *content) press(in platform.Input) bool {
 	if h != nil && h.role == roleFader && !c.onThumb(h, in.X, in.Y) {
 		h = nil
 	}
-	if h == nil && c.deferredSlide == nil && c.deferredPress == nil {
+	if (h == nil || h.layer > 0) && c.deferredSlide == nil && c.deferredPress == nil {
 		if g := c.graphAt(in.X, in.Y); g != nil {
-			return c.pressGraph(g, in)
+			return c.pressGraph(g, h, in)
 		}
 	}
+	return c.pressControl(h, in)
+}
+
+// pressControl is press outside node canvases, and on a control inside a node.
+func (c *content) pressControl(h *hit, in platform.Input) bool {
 	if c.deferredSlide != nil || c.deferredPress == nil && h != nil && h.role == roleSlider {
 		return c.pressSlider(h, in)
 	}
@@ -509,7 +524,7 @@ func (c *content) pressSlider(h *hit, in platform.Input) bool {
 // either end of the travel the value stops at the bound and the grab at that
 // end, so the thumb follows the pointer once it comes back.
 func (c *content) trackGrab(h *hit, ctl *control, x float64) faderGrab {
-	g := newSliderGeometry(h.rect, c.hitScale)
+	g := newSliderGeometry(h.rect, h.scale)
 	if g.travel <= 0 {
 		return faderGrab{at: x, value: ctl.current()}
 	}
@@ -530,9 +545,9 @@ func (c *content) onThumb(h *hit, x, y float64) bool {
 	ctl := c.controls[h.path]
 	var thumb image.Rectangle
 	if h.role == roleSlider {
-		thumb = newSliderGeometry(h.rect, c.hitScale).thumbAt((ctl.value - ctl.lo) / (ctl.hi - ctl.lo))
+		thumb = newSliderGeometry(h.rect, h.scale).thumbAt((ctl.value - ctl.lo) / (ctl.hi - ctl.lo))
 	} else {
-		thumb = newFaderGeometry(h.rect, c.hitScale).thumb(ctl.value)
+		thumb = newFaderGeometry(h.rect, h.scale).thumb(ctl.value)
 	}
 	return c.pointIn(x, y, thumb.Intersect(h.visible))
 }
@@ -566,7 +581,7 @@ func (c *content) release(in platform.Input) bool {
 	case roleCheckbox:
 		// Retrying this release must not hit-test against a layout that the
 		// preceding evaluation may have moved. The capture keeps its identity.
-		if (ctl.releaseInside || c.pointIn(in.X, in.Y, h.visible)) && !ctl.set(1-ctl.current()) {
+		if (ctl.releaseInside || c.touches(h, in.X, in.Y)) && !ctl.set(1-ctl.current()) {
 			ctl.releaseInside = true
 			return false
 		}
@@ -575,7 +590,7 @@ func (c *content) release(in platform.Input) bool {
 		c.dragField(h.path, in)
 	case roleButton:
 		// Likewise, a deferred release keeps the target it was resolved against.
-		if (ctl.releaseInside || c.pointIn(in.X, in.Y, h.visible)) && !c.activate(h.path) {
+		if (ctl.releaseInside || c.touches(h, in.X, in.Y)) && !c.activate(h.path) {
 			ctl.releaseInside = true
 			return false
 		}
@@ -602,7 +617,8 @@ func (c *content) activate(path string) bool {
 //
 // A key meant for a control that is scrolled out of view only brings it back,
 // and its repeats and release do nothing more. The next key waits for the frame
-// that shows where the control came to rest.
+// that shows where the control came to rest. After a node canvas moves its view, Tab
+// and the keys of a control inside a node wait the same way.
 func (c *content) keyDown(in platform.Input) bool {
 	if in.Key == platform.KeyEscape {
 		dragging := c.graph != nil
@@ -614,6 +630,12 @@ func (c *content) keyDown(in platform.Input) bool {
 		}
 	}
 	if c.reveal != "" {
+		return false
+	}
+	if in.Key == platform.KeyTab && c.graph != nil {
+		c.cancelGesture() // at once, though choosing where to go may take a frame
+	}
+	if in.Key != platform.KeyEscape && in.Key != platform.KeyTab && c.awaitingControl(c.focus) {
 		return false
 	}
 	if in.Key != 0 && in.Key == c.spent {
@@ -633,6 +655,11 @@ func (c *content) keyDown(in platform.Input) bool {
 	case 0:
 		return c.shortcut(in)
 	case platform.KeyTab:
+		for i := range c.graphs {
+			if c.outdated(&c.graphs[i]) {
+				return false // its controls may come or go
+			}
+		}
 		to := c.tabTarget(in.Modifiers&platform.ModShift != 0)
 		if to != nil && to.role.edits() && c.awaitingView() {
 			return false // what the view does next may replace the text to select
@@ -704,6 +731,9 @@ func (c *content) keyUp(in platform.Input) bool {
 	if in.Key != platform.KeySpace {
 		return true
 	}
+	if c.awaitingControl(c.spaceHeld) {
+		return false
+	}
 	c.spaceDown, c.spaceText = false, false
 	if c.spaceHeld == "" {
 		return true
@@ -740,7 +770,7 @@ func (r role) edits() bool { return r == roleInput || r == roleInputMultiline }
 // pointer needs a control to show; the keyboard also reaches one that only
 // scrolling hides.
 func (h *hit) shows() bool   { return h.role.interactive() && !h.visible.Empty() }
-func (h *hit) reaches() bool { return h.role.interactive() && h.reachable }
+func (h *hit) reaches() bool { return h.role.interactive() && !h.reach.Empty() }
 
 // keyboardControl returns the control at path if the keyboard reaches it, and
 // whether any of it shows. Keys pass over a workspace's view once it has been
@@ -827,11 +857,21 @@ func (c *content) captured() *hit {
 
 func (c *content) hitAt(x, y float64) *hit {
 	for i := range c.hits {
-		if h := &c.hits[i]; h.shows() && c.pointIn(x, y, h.visible) {
+		if h := &c.hits[i]; h.shows() && c.touches(h, x, y) {
 			return h
 		}
 	}
 	return nil
+}
+
+// touches reports whether a logical point lies on what shows of a control.
+func (c *content) touches(h *hit, x, y float64) bool {
+	for _, r := range h.parts {
+		if c.pointIn(x, y, r) {
+			return true
+		}
+	}
+	return h.parts == nil && c.pointIn(x, y, h.visible)
 }
 
 // pointIn compares a logical input coordinate with physical layout, at the
@@ -850,13 +890,13 @@ func (c *content) pixel(x, y float64) image.Point {
 // keeps its value.
 func (c *content) dragValue(h *hit, ctl *control, in platform.Input) float64 {
 	if h.role == roleSlider {
-		g := newSliderGeometry(h.rect, c.hitScale)
+		g := newSliderGeometry(h.rect, h.scale)
 		if g.travel <= 0 {
 			return ctl.current()
 		}
 		return ctl.clamp(c.grab.value + (in.X-c.grab.at)*c.hitScale/float64(g.travel)*(ctl.hi-ctl.lo))
 	}
-	g := newFaderGeometry(h.rect, c.hitScale)
+	g := newFaderGeometry(h.rect, h.scale)
 	if g.travel <= 0 {
 		return ctl.current()
 	}

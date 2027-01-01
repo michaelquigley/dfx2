@@ -141,3 +141,108 @@ With the clean build (`C:\Cygwin64\tmp\dfx2-nodecanvas.exe`, SHA-256 `ec59e955â€
 4. **Reset, idle and exit.** Fully scripted, including the calibrated idle. Confirm by hand only if you like.
 
 Report what differed, if anything, and whether a touchpad or a display scale other than 100% was tried; no logs are needed.
+
+## Stage 8.2: controls and connections
+
+**Linux validation complete, 2026-12-31.** The [scripted runs](#native-linux-runs-82) and [Michael's hands-on pass](#hands-on-82) are complete. [Windows validation](#windows-handoff-82) and acceptance remain open.
+
+The [8.2 work order](../../docs/future/example-ports-nodecanvas-controls-work-order.md) was implemented on top of `3fae6e9`. It adds `Node.Controls`, `Node.Zoom` and `GraphEdits.LinkCreated` to the [node canvas](../../docs/current/ui.md#node-canvas), and sliders and connections to [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). No backend, core or renderer code changed, apart from a comment on the core's `Waiting`.
+
+The host is the one in [8.1](#stage-81-navigate-and-move-nodes), at 100% display scale.
+
+![A connection drawn from Gain's Sidechain, snapped to Filter's output](linux/stage-8.2/nodecanvas-wayland/controls-31-snapped.png)
+
+### Where the code is, 8.2
+
+- **`ui/nodecanvas.go`:** `Controls` records an ordinary column under a key scope of the node's own. `resolveGraph` turns a drawn connection into the edit.
+- **`ui/nodecanvasdraw.go`:** the existing layout solver measures and places those columns at zoom Ã— display scale. What nearer nodes leave of a control becomes its hit area. The snap is here too, shared by drawing and release.
+- **`ui/nodecanvasinput.go`:** the press order, connections and the zoom hold.
+- **`ui/input.go`, `ui/scroll.go`, `ui/textfield.go`:** each control's geometry uses its own scale, the wheel tries a slider before the zoom, and Tab scrolls a node canvas's control into view.
+
+### Choices within the order, 8.2
+
+- **A press on a control waits like any press on a canvas,** until the view has seen every earlier edit. It then hits the graph that edit left.
+- **The wheel hold is the scroll area's,** extended to name a canvas. While it lasts, a plain notch does not adjust the slider under the pointer either. It scrolls the area around the canvas, if there is one.
+- **The snapped pin's highlight is sized in logical units,** so it shows at 25%, where the pin itself is about 2.5 pixels wide.
+- **A drawn connection stays on screen in the release frame,** as a moved node does, so an accepted link does not blink.
+- **The example uses the narrower slider the order allows:** a 140-wide column with a label beside it. At 200 with a caption, Filter would end about 8 units from Gain.
+- **Scroll areas, trees, multiline fields, dashes, workspaces and node canvases inside a node** are documented as not working. Nothing refuses them.
+
+### Automated checks, 8.2
+
+**Checks:** `make test`, gofmt and `go test -race -count=1 ./ui` pass. **Windows, cross-built only:** `go vet ./...` and builds of every example and the node canvas, workspace and filetree drivers pass. That is not native validation.
+
+**Modeled:** [`ui/nodecontrols_test.go`](../../ui/nodecontrols_test.go) covers the order's focused list through ordinary frames and queued input, at display scale 1.25 with 130% zoom among others. It also types into a text field and drags a fader inside a node at 150%. The 8.1 tests pass with their hit-test calls adapted. [`main_test.go`](../../examples/dfx2_example_nodecanvas/main_test.go) covers the example's additional and duplicate connections.
+
+### Native Linux runs, 8.2
+
+The [driver](linux/nodecanvas_drive.py) keeps the 8.1 run and adds a `controls` run. Sliders are read from where the thumb shows, to a pixel or 0.8% of the range. [Binary hashes](linux/stage-8.2/binaries.sha256).
+
+| Run | Wayland | XWayland |
+| --- | --- | --- |
+| [Node canvas](linux/nodecanvas_drive.py) | [66/66](linux/stage-8.2/nodecanvas-wayland/summary.json) | [66/66](linux/stage-8.2/nodecanvas-x11/summary.json) |
+| Fader gallery regression | [25/25](linux/stage-8.2/regressions/gallery-wayland.json) | [25/25](linux/stage-8.2/regressions/gallery-x11.json) |
+| Workspace regression | [171/171](linux/stage-8.2/regressions/workspace-wayland.json) | [170/171](linux/stage-8.2/regressions/workspace-x11.json), the known failure |
+
+```sh
+CGO_ENABLED=0 go build -o BIN ./examples/dfx2_example_nodecanvas
+python3 evidence/synthetic-mixer/linux/controls_drive.py BIN --out DIR --base SHORT_DIR --no-text \
+    --exec python3 evidence/example-ports/linux/nodecanvas_drive.py BIN --out DIR --gdk-backend wayland  # or x11
+```
+
+- **Covered and exposed.** With Notes over the right of Level, a press on the covered thumb changed nothing. One on the exposed track set Level to 0.2 and brought Gain forward, unmoved and unselected. The drag went on 250 pixels below the field.
+- **Keys and wheel.** Right, Page Down, Tab to Cutoff and End, then notches alone, with Ctrl and with Ctrl+Alt, stepped as documented. None zoomed.
+- **Zooming onto a slider.** From 80% on Level's label, two Ctrl notches put the pointer inside the slider's field at 100%. The third went on to 110% and left Level alone. Eight pixels along the field, the next was a coarse edit with no zoom.
+- **Connections.** A drag that began 8 pixels off the Sidechain pin snapped to Filter's output. Escape canceled it. The next one connected once, and the reverse was rejected. The new link was selected like the others and followed Gain.
+- **8.1 checks.** The middle drag now starts over Cutoff. Below 100% Filter is narrower, so its width is compared among those levels. The blue link's threshold is 0.8, because the gray link from the same pin lies over its first part.
+- **The workspace failure is the known one,** "leaving the window clears it", as in [8.1](#native-linux-runs-81).
+
+### Known limits, 8.2
+
+The [8.1 limits](#known-limits-81) still apply.
+
+- **Zooming out below 100% drops a slider's focus,** because the example stops declaring it. That follows from the order's removal rule.
+- **Tab skips a control panned out of the canvas's view.** It does not pan to it.
+- **Unverified natively:** display scales other than 100%, fractional wheel steps, buttons, checkboxes, combos and text fields inside a node, and an input method in such a field. The `ui` tests cover these, apart from the input method and a composed text's position.
+
+### Review status, 8.2
+
+Terminus `f607ef927e74` (project rubric, 11 qualities, all 96 starting-point files covered) was **not clean**: two blocking findings and no advisories. Throwaway `ui` probes reproduced both. On 2026-12-31 Michael had both fixed, with no further Terminus round, so the fixes themselves are not reviewed. He kept the other choices as reported, the narrower sliders and the wheel hold included.
+
+- **`node-keyboard-uses-stale-layout-after-navigation` (fixed).** When a pan that hid a slider, its release and a key all reached one frame, Right still moved the slider and Tab still focused it. Tab, and keys and text for a control inside a node, now use the wait that presses already had. Escape still acts at once, and Tab still cancels a gesture at once.
+- **`node-coverage-misclassifies-scroll-reachability` (fixed).** In a canvas inside a scroll area, Tab went to a slider below the fold that a nearer node covered completely. It skipped one whose only visible part was covered, though scrolling would expose the rest. The pointer now goes by what shows uncovered, and the keyboard by what scrolling can show less what nearer nodes cover. Michael approved that change to the [work order](../../docs/future/example-ports-nodecanvas-controls-work-order.md#input-ownership).
+
+Two regressions in [`ui/nodecontrols_test.go`](../../ui/nodecontrols_test.go) cover the arrow, text, Space and Tab cases, Tab during a pan, and both directions of the coverage finding. Each part of the fixes was taken out in turn, and a regression failed every time. These cases are modeled only: the driver does not queue a key into the frame of a pan's release, and the example has no scroll area.
+
+After the fixes, the portable checks, the race check and both node canvas runs were repeated. The results above are from those runs. The gallery and workspace regressions were not repeated: their binaries predate the fixes.
+
+### Hands-on, 8.2
+
+**Linux, 2026-12-31.** Michael reported that the interactions felt reasonable overall. Keep the wheel hold after zooming and the existing pin highlights during connection drags. He did not report individual results, input devices or display scale.
+
+### Linux hands-on checklist, 8.2
+
+Run `CGO_ENABLED=0 go run ./examples/dfx2_example_nodecanvas`. The steps are the [README's](../../examples/dfx2_example_nodecanvas/README.md#hands-on).
+
+1. **Sliders.** Select a link and adjust Filter with the pointer, Tab, arrows and wheel. The link stays selected. Overlap two nodes and try the exposed and covered parts of a slider.
+2. **The wheel's two uses.** Zoom from 80% on Level's label up to 110% without moving, then nudge along the slider and try Ctrl+wheel again. Judge how easily you can go back to adjusting.
+3. **Connections.** Draw Sidechain to Filter's output, with and without Escape, then in reverse. Judge picking a pin and seeing where it will land, below 100% too. Do you miss a hover cue?
+4. **Reset, idle and exit.** Select the new link, move Gain, press Ctrl+0. Values, connection and positions survive. Leave the window alone, then quit.
+
+### Windows handoff, 8.2
+
+1. Start from Michael's candidate commit with a clean tree and `CGO_ENABLED=0`. Run `go test ./... -count=1`, `go vet ./...` and `go build ./...`.
+2. Build and run the node canvas driver into a new `windows/stage-8.2-nodecanvas/`, once for each case:
+
+   ```sh
+   go build -o nodecanvas.exe ./examples/dfx2_example_nodecanvas
+   go build -o nodecanvas-drive.exe ./evidence/example-ports/windows/nodecanvas
+   nodecanvas-drive.exe -exe nodecanvas.exe -out DIR -case main      # the 8.1 checks
+   nodecanvas-drive.exe -exe nodecanvas.exe -out DIR -case controls  # the 8.2 checks
+   nodecanvas-drive.exe -exe nodecanvas.exe -out DIR -case close
+   ```
+3. **The `controls` case has only been compiled, so expect to correct it.** Its pixel code read the right slider values, pins and snap highlight from the Linux screenshots. It works out the slider's row from the band and the pin rows, since fonts differ.
+4. Read each last line for its passed, failed and **unverified** counts. Idle in `main` is calibrated as in 8.1 and unverified if the counter did not show the pan.
+5. Rerun two regressions: the [workspace driver](windows/workspace/main.go) with `-case slider` on `dfx2_example_workspace`, and the [filetree driver](windows/filetree/main.go) with `-case gallery` on `dfx2_example_faders`.
+6. Walk the README's four steps with a physical mouse and keyboard. Say whether a touchpad or a display scale other than 100% was tried.
+7. Return the results here with the revision, hashes and host details, and say what was not covered. Keep the [known limits](#known-limits-82) apart from new findings.

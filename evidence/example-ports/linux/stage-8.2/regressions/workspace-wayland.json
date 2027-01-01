@@ -1,0 +1,1975 @@
+{
+  "gdk_backend": "wayland",
+  "checks": [
+    {
+      "check": "the client is 800 by 600",
+      "ok": true,
+      "size": [
+        800,
+        600
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+1 reselects Editor without a word",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Viewer starts at 100%",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "drawing": null
+      },
+      "want": {
+        "side": 50,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Settings starts with Dark mode on and the volume at 50",
+      "ok": true,
+      "slider": 0.5,
+      "run": "workspace"
+    },
+    {
+      "check": "with no click, the shortcuts go round",
+      "ok": true,
+      "stdout": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'editor'"
+      ],
+      "want": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'editor'"
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Editor starts with its statistics on",
+      "ok": true,
+      "run": "workspace"
+    },
+    {
+      "check": "and they can be turned off",
+      "ok": true,
+      "saw": {
+        "checked": false
+      },
+      "want": {
+        "checked": false
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the zoom list shows eight rows and a bar",
+      "ok": true,
+      "saw": {
+        "thumb": true
+      },
+      "want": {
+        "thumb": true
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "its rows are 22 high",
+      "ok": true,
+      "list": [
+        156,
+        334
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "it opens on the current choice",
+      "ok": true,
+      "highlight": [
+        201,
+        223
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "150% sizes the squares",
+      "ok": true,
+      "saw": {
+        "side": 75,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 75,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Dark mode is off and the volume is up to 60",
+      "ok": true,
+      "slider": 0.599,
+      "run": "workspace"
+    },
+    {
+      "check": "by selector, Editor kept them off",
+      "ok": true,
+      "saw": {
+        "checked": false
+      },
+      "want": {
+        "checked": false
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Viewer kept its zoom",
+      "ok": true,
+      "saw": {
+        "side": 75,
+        "drawing": null
+      },
+      "want": {
+        "side": 75,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Settings kept both values",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "want": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "each choice in the selector is one switch",
+      "ok": true,
+      "stdout": [
+        "switched from 'settings' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "want": [
+        "switched from 'settings' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "choosing the view that shows is none",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+2 then Ctrl+R, with no click, resets Viewer",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "drawing": null
+      },
+      "want": {
+        "side": 50,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "and not Editor",
+      "ok": true,
+      "saw": {
+        "checked": false
+      },
+      "want": {
+        "checked": false
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "nor Settings",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "want": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the wheel scrolls the list and keeps it open",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "list": [
+          156,
+          334
+        ]
+      },
+      "want": {
+        "side": 50,
+        "list": [
+          156,
+          334
+        ]
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the last row is 300%",
+      "ok": true,
+      "saw": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "a held Enter opens the list once, at the last row",
+      "ok": true,
+      "list": [
+        156,
+        334
+      ],
+      "highlight": [
+        311,
+        333
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Up moves the highlight two rows",
+      "ok": true,
+      "highlight": [
+        267,
+        289
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Escape keeps 300%",
+      "ok": true,
+      "saw": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Space opens it, and Home and Enter choose 50%",
+      "ok": true,
+      "saw": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Tab closes it without a choice",
+      "ok": true,
+      "saw": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "none of that switches views",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "the list opens on 100%",
+      "ok": true,
+      "saw": {
+        "mark": 2,
+        "highlight": 2,
+        "hover": null
+      },
+      "want": {
+        "mark": 2,
+        "highlight": 2,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "100% selected, 125% highlighted and 150% hovered all show",
+      "ok": true,
+      "saw": {
+        "mark": 2,
+        "highlight": 3,
+        "hover": 4
+      },
+      "want": {
+        "mark": 2,
+        "highlight": 3,
+        "hover": 4
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "and the squares keep 100%",
+      "ok": true,
+      "saw": {
+        "side": 50
+      },
+      "want": {
+        "side": 50
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "Enter chooses 125%, not the hovered 150%",
+      "ok": true,
+      "saw": {
+        "side": 63,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 63,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "reopened, 125% is selected",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "hover on the highlight shows both",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 3
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 3
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the scrollbar lights no row",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "back on a row",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 5
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "leaving the window clears it",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "entering straight onto a row lights it",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 6
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 3,
+        "hover": 6
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "after a notch the row now under the pointer is lit",
+      "ok": true,
+      "hover": [
+        289,
+        311
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "after a notch the row now under the pointer is lit",
+      "ok": true,
+      "hover": [
+        289,
+        311
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "Home scrolls back under the pointer",
+      "ok": true,
+      "saw": {
+        "mark": 3,
+        "highlight": 0,
+        "hover": 6
+      },
+      "want": {
+        "mark": 3,
+        "highlight": 0,
+        "hover": 6
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "a click chooses the hovered row, 175%",
+      "ok": true,
+      "saw": {
+        "side": 88,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 88,
+        "list": null,
+        "drawing": null
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "hovering and choosing switch no view",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+2 behind the open selector does nothing",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "Settings and the list stay",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "want": {
+        "checked": false,
+        "slider": 0.599
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the list is open",
+      "ok": true,
+      "list": [
+        84,
+        152
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "a click on Reset only closes the list",
+      "ok": true,
+      "saw": {
+        "list": null,
+        "checked": false,
+        "slider": 0.599
+      },
+      "want": {
+        "list": null,
+        "checked": false,
+        "slider": 0.599
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "the next one resets",
+      "ok": true,
+      "saw": {
+        "list": null,
+        "checked": true,
+        "slider": 0.5
+      },
+      "want": {
+        "list": null,
+        "checked": true,
+        "slider": 0.5
+      },
+      "run": "workspace"
+    },
+    {
+      "check": "still no switch",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "workspace"
+    },
+    {
+      "check": "in a small window the list fits and scrolls",
+      "ok": true,
+      "list": [
+        24,
+        124
+      ],
+      "size": [
+        420,
+        223
+      ],
+      "run": "workspace"
+    },
+    {
+      "check": "motion within a row draws nothing, and costs nothing with the list closed",
+      "ok": true,
+      "ticks": 10,
+      "closed": 9,
+      "across_rows": 52,
+      "run": "workspace"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "workspace"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "workspace"
+    },
+    {
+      "check": "Tab reaches Username",
+      "ok": true,
+      "text": "user",
+      "want": "user",
+      "run": "editing"
+    },
+    {
+      "check": "Ctrl+2, Ctrl+R and Ctrl+Q wait while it is edited",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "editing"
+    },
+    {
+      "check": "and the name is typed whole",
+      "ok": true,
+      "text": "zoe",
+      "want": "zoe",
+      "run": "editing"
+    },
+    {
+      "check": "a pasted name, the letter after it and Enter are in order, and Ctrl+2 follows",
+      "ok": true,
+      "stdout": [
+        "switched from 'settings' to 'viewer'"
+      ],
+      "want": [
+        "switched from 'settings' to 'viewer'"
+      ],
+      "run": "editing"
+    },
+    {
+      "check": "the pasted name kept its one line",
+      "ok": true,
+      "text": "No\u00eblle \u65e5\u672cx",
+      "want": "No\u00eblle \u65e5\u672cx",
+      "run": "editing"
+    },
+    {
+      "check": "after Reset there is nothing to undo",
+      "ok": true,
+      "text": "user",
+      "want": "user",
+      "run": "editing"
+    },
+    {
+      "check": "Escape gives the shortcuts back",
+      "ok": true,
+      "stdout": [
+        "switched from 'settings' to 'editor'"
+      ],
+      "want": [
+        "switched from 'settings' to 'editor'"
+      ],
+      "run": "editing"
+    },
+    {
+      "check": "Editor starts with the sample",
+      "ok": true,
+      "text": "// a sample to edit: your changes stay when you switch views\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"oh, wow!\")\n}\n",
+      "want": "// a sample to edit: your changes stay when you switch views\npackage main\n\nimport \"fmt\"\n\nfunc main() {\n\tfmt.Println(\"oh, wow!\")\n}\n",
+      "run": "editing"
+    },
+    {
+      "check": "a paste of several lines replaces it",
+      "ok": true,
+      "text": "func caf\u00e9() {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "want": "func caf\u00e9() {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "run": "editing"
+    },
+    {
+      "check": "one word is edited",
+      "ok": true,
+      "text": "func tea () {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "want": "func tea () {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "run": "editing"
+    },
+    {
+      "check": "Escape, away, back and a reset",
+      "ok": true,
+      "stdout": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'editor'"
+      ],
+      "want": [
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'editor'"
+      ],
+      "run": "editing"
+    },
+    {
+      "check": "change no byte, tab and final newline included",
+      "ok": true,
+      "text": "func tea () {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "want": "func tea () {\n\tprintln(\"\u65e5\u672c, wow\")\n\n\t// a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment a long comment \n}\n",
+      "run": "editing"
+    },
+    {
+      "check": "typing returns from scrolling away",
+      "ok": true,
+      "run": "editing"
+    },
+    {
+      "check": "Ctrl+End and a letter land after the last newline",
+      "ok": true,
+      "text": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nq",
+      "want": "line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6\nline 7\nline 8\nline 9\nline 10\nline 11\nline 12\nline 13\nline 14\nline 15\nline 16\nline 17\nline 18\nline 19\nline 20\nline 21\nline 22\nline 23\nline 24\nline 25\nline 26\nline 27\nline 28\nline 29\nline 30\nline 31\nline 32\nline 33\nline 34\nline 35\nline 36\nline 37\nline 38\nline 39\nline 40\nline 41\nline 42\nline 43\nline 44\nline 45\nline 46\nline 47\nline 48\nline 49\nline 50\nline 51\nline 52\nline 53\nline 54\nline 55\nline 56\nline 57\nline 58\nline 59\nline 60\nline 61\nline 62\nline 63\nline 64\nline 65\nline 66\nline 67\nline 68\nline 69\nline 70\nline 71\nline 72\nline 73\nline 74\nline 75\nline 76\nline 77\nline 78\nline 79\nq",
+      "run": "editing"
+    },
+    {
+      "check": "a drag past the edge selects to the end",
+      "ok": true,
+      "lines": 80,
+      "run": "editing"
+    },
+    {
+      "check": "a selection and a caret are idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "editing"
+    },
+    {
+      "check": "a double-click selects a word, and typing replaces it",
+      "ok": true,
+      "cut": " 0",
+      "run": "editing"
+    },
+    {
+      "check": "Ctrl+Q after Escape exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "editing"
+    },
+    {
+      "check": "Viewer starts at 1x, 100% and 50-unit squares",
+      "ok": true,
+      "saw": {
+        "zoom": 0.995,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "pressing Zoom's thumb off-center changes nothing",
+      "ok": true,
+      "saw": {
+        "zoom": 0.995,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "four Right presses give 1.1x, a blank Preset and 55-unit squares",
+      "ok": true,
+      "saw": {
+        "zoom": 1.105,
+        "side": 55,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.1,
+        "side": 55,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "choosing 150% gives 1.5x and 75-unit squares, and Zoom follows",
+      "ok": true,
+      "saw": {
+        "zoom": 1.502,
+        "side": 75,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.5,
+        "side": 75,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl+R restores 1x, 100% and 50-unit squares",
+      "ok": true,
+      "saw": {
+        "zoom": 0.995,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "a press on the track jumps there at once and grabs",
+      "ok": true,
+      "thumb": 0.802,
+      "side": 125,
+      "run": "slider"
+    },
+    {
+      "check": "the squares follow a drag through the presets",
+      "ok": true,
+      "sides": [
+        100,
+        75,
+        50
+      ],
+      "run": "slider"
+    },
+    {
+      "check": "outside the window the drag goes on: 2x, still grabbed",
+      "ok": true,
+      "thumb": 0.599,
+      "grabbed": true,
+      "run": "slider"
+    },
+    {
+      "check": "past the field's end, still outside, it stops at 3x and the release there keeps it",
+      "ok": true,
+      "saw": {
+        "zoom": 3.0,
+        "side": 150,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 3,
+        "side": 150,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "released, the thumb is muted again",
+      "ok": true,
+      "run": "slider"
+    },
+    {
+      "check": "a notch up gives 1.025x",
+      "ok": true,
+      "saw": {
+        "zoom": 1.022,
+        "side": 51,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.025,
+        "side": 51,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "and one down returns to 100% exactly",
+      "ok": true,
+      "saw": {
+        "zoom": 0.995,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl moves ten times as far, to 125%",
+      "ok": true,
+      "saw": {
+        "zoom": 1.255,
+        "side": 63,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.25,
+        "side": 63,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Alt moves a tenth: off the preset, the squares all but still",
+      "ok": true,
+      "saw": {
+        "zoom": 1.255,
+        "side": 63,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.2525,
+        "side": 63,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "and the readout changed",
+      "ok": true,
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl+Alt is a plain notch, to 1.2775x",
+      "ok": true,
+      "saw": {
+        "zoom": 1.282,
+        "side": 64,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.2775,
+        "side": 64,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Shift turns the wheel sideways, which edits nothing",
+      "ok": true,
+      "run": "slider"
+    },
+    {
+      "check": "the wheel left focus on Preset: Enter opens its list",
+      "ok": true,
+      "list": [
+        156,
+        334
+      ],
+      "run": "slider"
+    },
+    {
+      "check": "Page Up adds a tenth of the range",
+      "ok": true,
+      "saw": {
+        "zoom": 1.53,
+        "side": 76,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1.5275,
+        "side": 76,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "End is 3x",
+      "ok": true,
+      "saw": {
+        "zoom": 3.0,
+        "side": 150,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 3,
+        "side": 150,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Home is 0.5x, and Page Down there does nothing",
+      "ok": true,
+      "saw": {
+        "zoom": 0.5,
+        "side": 25,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 0.5,
+        "side": 25,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "one Right from there is 0.525x",
+      "ok": true,
+      "saw": {
+        "zoom": 0.527,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 0.525,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "a press on the selector only closes Preset's list",
+      "ok": true,
+      "saw": {
+        "zoom": 0.527,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 0.525,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "and opens no other",
+      "ok": true,
+      "run": "slider"
+    },
+    {
+      "check": "nothing switched",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "slider"
+    },
+    {
+      "check": "a press on Volume's track gives 25",
+      "ok": true,
+      "slider": 0.253,
+      "run": "slider"
+    },
+    {
+      "check": "an Alt notch moves Volume a tenth of a percent: the readout changes and the thumb all but stays",
+      "ok": true,
+      "thumb": 0.253,
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl+R in Settings restores 50",
+      "ok": true,
+      "slider": 0.5,
+      "run": "slider"
+    },
+    {
+      "check": "and leaves Viewer's 0.525x",
+      "ok": true,
+      "saw": {
+        "zoom": 0.527,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 0.525,
+        "side": 26,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl+R in Viewer restores 1x",
+      "ok": true,
+      "saw": {
+        "zoom": 0.995,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "want": {
+        "zoom": 1,
+        "side": 50,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "slider"
+    },
+    {
+      "check": "and leaves Volume at 25",
+      "ok": true,
+      "slider": 0.253,
+      "run": "slider"
+    },
+    {
+      "check": "each shortcut is one switch",
+      "ok": true,
+      "stdout": [
+        "switched from 'settings' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "want": [
+        "switched from 'settings' to 'viewer'",
+        "switched from 'viewer' to 'settings'",
+        "switched from 'settings' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "run": "slider"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "slider"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "slider"
+    },
+    {
+      "check": "50% draws 25-unit squares",
+      "ok": true,
+      "saw": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 25,
+        "list": null,
+        "drawing": null
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "at 50% the drawing is 130 wide from the left edge",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": 130,
+        "side": 25
+      },
+      "want": {
+        "left": 28,
+        "width": 130,
+        "side": 25
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "100% draws 50-unit squares",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 50,
+        "list": null,
+        "drawing": null
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "at 100% the drawing is 230 wide from the left edge",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": 230,
+        "side": 50
+      },
+      "want": {
+        "left": 28,
+        "width": 230,
+        "side": 50
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "150% draws 75-unit squares",
+      "ok": true,
+      "saw": {
+        "side": 75,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 75,
+        "list": null,
+        "drawing": null
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "at 150% the drawing is 330 wide from the left edge",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": 330,
+        "side": 75
+      },
+      "want": {
+        "left": 28,
+        "width": 330,
+        "side": 75
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "300% draws 150-unit squares",
+      "ok": true,
+      "saw": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 150,
+        "list": null,
+        "drawing": null
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "at 300% the drawing is 630 wide from the left edge",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": 630,
+        "side": 150
+      },
+      "want": {
+        "left": 28,
+        "width": 630,
+        "side": 150
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "the narrow window cuts the 300% drawing",
+      "ok": true,
+      "size": [
+        500,
+        563
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "narrowing leaves the drawing at the left edge",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": null,
+        "side": 150
+      },
+      "run": "canvas"
+    },
+    {
+      "check": "two sideways notches scroll the drawing 140 toward yellow",
+      "ok": true,
+      "offset": 140,
+      "green": [
+        48,
+        208,
+        198,
+        358,
+        true
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "the controls stay put",
+      "ok": true,
+      "saw": [
+        [
+          [
+            52,
+            84
+          ],
+          [
+            126,
+            154
+          ],
+          [
+            166,
+            198
+          ]
+        ],
+        [
+          null,
+          null,
+          1.0
+        ]
+      ],
+      "want": [
+        [
+          [
+            52,
+            84
+          ],
+          [
+            126,
+            154
+          ],
+          [
+            166,
+            198
+          ]
+        ],
+        [
+          null,
+          null,
+          1.0
+        ]
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "the side is unchanged",
+      "ok": true,
+      "side": 150,
+      "run": "canvas"
+    },
+    {
+      "check": "switching away and back keeps the place",
+      "ok": true,
+      "saw": [
+        48,
+        208,
+        198,
+        358,
+        true
+      ],
+      "want": [
+        48,
+        208,
+        198,
+        358,
+        true
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "Ctrl+R restores 100% at the scroll origin",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": 230,
+        "side": 50
+      },
+      "drawing": null,
+      "run": "canvas"
+    },
+    {
+      "check": "back at 300% in the narrow window, the red square starts at the left edge again",
+      "ok": true,
+      "saw": {
+        "left": 28,
+        "width": null,
+        "side": 150
+      },
+      "green": [
+        188,
+        208,
+        338,
+        358,
+        true
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "each shortcut is one switch",
+      "ok": true,
+      "stdout": [
+        "switched from 'viewer' to 'editor'",
+        "switched from 'editor' to 'viewer'"
+      ],
+      "want": [
+        "switched from 'viewer' to 'editor'",
+        "switched from 'editor' to 'viewer'"
+      ],
+      "run": "canvas"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "canvas"
+    },
+    {
+      "check": "Ctrl+Q exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "canvas"
+    },
+    {
+      "check": "the bar has three headings",
+      "ok": true,
+      "headings": [
+        25,
+        92,
+        165
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Editor's menu checks Editor and Show statistics",
+      "ok": true,
+      "saw": {
+        "checked": [
+          0,
+          4
+        ],
+        "arrow": [],
+        "target": []
+      },
+      "want": {
+        "checked": [
+          0,
+          4
+        ],
+        "arrow": [],
+        "target": []
+      },
+      "run": "menus"
+    },
+    {
+      "check": "Workspace, Viewer shows Viewer",
+      "ok": true,
+      "saw": {
+        "side": 50,
+        "list": null,
+        "drawing": null
+      },
+      "want": {
+        "side": 50,
+        "list": null,
+        "drawing": null
+      },
+      "run": "menus"
+    },
+    {
+      "check": "with one switch",
+      "ok": true,
+      "stdout": [
+        "switched from 'editor' to 'viewer'"
+      ],
+      "want": [
+        "switched from 'editor' to 'viewer'"
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Viewer's menu checks Viewer, and Zoom opens",
+      "ok": true,
+      "saw": {
+        "checked": [
+          1
+        ],
+        "arrow": [
+          4
+        ],
+        "target": []
+      },
+      "want": {
+        "checked": [
+          1
+        ],
+        "arrow": [
+          4
+        ],
+        "target": []
+      },
+      "run": "menus"
+    },
+    {
+      "check": "and its checkmarks",
+      "ok": true,
+      "saw": {
+        "checked": [
+          0,
+          4
+        ],
+        "arrow": []
+      },
+      "want": {
+        "checked": [
+          0,
+          4
+        ],
+        "arrow": []
+      },
+      "run": "menus"
+    },
+    {
+      "check": "Ctrl+1 brings back Editor's own item",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "the selector shows Viewer alike by menu and by shortcut",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "the selector's Settings has Dark mode checked",
+      "ok": true,
+      "saw": {
+        "checked": [
+          2,
+          4
+        ],
+        "arrow": []
+      },
+      "want": {
+        "checked": [
+          2,
+          4
+        ],
+        "arrow": []
+      },
+      "run": "menus"
+    },
+    {
+      "check": "each view has an item of its own",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "Dark mode's item clears the checkbox",
+      "ok": true,
+      "saw": {
+        "checked": false
+      },
+      "want": {
+        "checked": false
+      },
+      "run": "menus"
+    },
+    {
+      "check": "and its own checkmark",
+      "ok": true,
+      "saw": {
+        "checked": [
+          2
+        ],
+        "arrow": []
+      },
+      "want": {
+        "checked": [
+          2
+        ],
+        "arrow": []
+      },
+      "run": "menus"
+    },
+    {
+      "check": "three switches in all",
+      "ok": true,
+      "stdout": [
+        "switched from 'viewer' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "want": [
+        "switched from 'viewer' to 'editor'",
+        "switched from 'editor' to 'viewer'",
+        "switched from 'viewer' to 'settings'"
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Zoom, 150% gives 1.5x, 150% and 75-unit squares",
+      "ok": true,
+      "saw": {
+        "zoom": 1.502,
+        "side": 75,
+        "drawing": null,
+        "preset": true
+      },
+      "want": {
+        "zoom": 1.5,
+        "side": 75,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "menus"
+    },
+    {
+      "check": "the submenu is beside its row and checks 150% alone",
+      "ok": true,
+      "saw": [
+        4
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "pressing the open heading closes both",
+      "ok": true,
+      "saw": [],
+      "run": "menus"
+    },
+    {
+      "check": "one Right from there is between presets",
+      "ok": true,
+      "saw": {
+        "zoom": 1.53,
+        "side": 76,
+        "drawing": null,
+        "preset": false
+      },
+      "want": {
+        "zoom": 1.525,
+        "side": 76,
+        "preset": false,
+        "drawing": null
+      },
+      "run": "menus"
+    },
+    {
+      "check": "and checks none",
+      "ok": true,
+      "saw": [],
+      "run": "menus"
+    },
+    {
+      "check": "at 300% in a narrow window the drawing scrolls",
+      "ok": true,
+      "red": [
+        28,
+        208,
+        108,
+        358,
+        true
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Reset restores Viewer's zoom and scroll position",
+      "ok": true,
+      "red": [
+        28,
+        208,
+        78,
+        258,
+        true
+      ],
+      "drawing": null,
+      "run": "menus"
+    },
+    {
+      "check": "and switches nothing",
+      "ok": true,
+      "stdout": [],
+      "want": [],
+      "run": "menus"
+    },
+    {
+      "check": "Editor's Reset keeps its text and the field its focus",
+      "ok": true,
+      "text": "kept",
+      "want": "kept",
+      "run": "menus"
+    },
+    {
+      "check": "Down reaches Show statistics past the separator",
+      "ok": true,
+      "saw": [
+        4
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "a held Space turns statistics off, once",
+      "ok": true,
+      "saw": {
+        "checked": false
+      },
+      "want": {
+        "checked": false
+      },
+      "run": "menus"
+    },
+    {
+      "check": "and types nothing",
+      "ok": true,
+      "text": "kept",
+      "want": "kept",
+      "run": "menus"
+    },
+    {
+      "check": "the next Space types",
+      "ok": true,
+      "text": "kept x",
+      "want": "kept x",
+      "run": "menus"
+    },
+    {
+      "check": "a held Enter turns them on, once",
+      "ok": true,
+      "saw": {
+        "checked": true
+      },
+      "want": {
+        "checked": true
+      },
+      "run": "menus"
+    },
+    {
+      "check": "and breaks no line",
+      "ok": true,
+      "text": "kept x",
+      "want": "kept x",
+      "run": "menus"
+    },
+    {
+      "check": "a drag from the heading lights the row it is on",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "and releases on Settings",
+      "ok": true,
+      "stdout": [
+        "switched from 'editor' to 'settings'"
+      ],
+      "want": [
+        "switched from 'editor' to 'settings'"
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "a press on Dark mode only closes the menu",
+      "ok": true,
+      "saw": {
+        "checked": false,
+        "list": null
+      },
+      "want": {
+        "checked": false,
+        "list": null
+      },
+      "run": "menus"
+    },
+    {
+      "check": "which is closed",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "F10 leaves Preset's list open",
+      "ok": true,
+      "list": [
+        156,
+        334
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "a fresh F10 enters at File",
+      "ok": true,
+      "run": "menus"
+    },
+    {
+      "check": "Right and Enter open Workspace at its first row",
+      "ok": true,
+      "lists": [
+        [
+          47,
+          24,
+          215,
+          145
+        ]
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Up wraps past Reset to Zoom, and Right opens it at 50%",
+      "ok": true,
+      "lists": [
+        [
+          47,
+          24,
+          215,
+          145
+        ],
+        [
+          214,
+          99,
+          296,
+          343
+        ]
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Escape leaves 1 open",
+      "ok": true,
+      "lists": [
+        [
+          47,
+          24,
+          215,
+          145
+        ]
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "Escape leaves 0 open",
+      "ok": true,
+      "lists": [],
+      "run": "menus"
+    },
+    {
+      "check": "Ctrl+1 waited for the third Escape",
+      "ok": true,
+      "stdout": [
+        "switched from 'viewer' to 'editor'"
+      ],
+      "want": [
+        "switched from 'viewer' to 'editor'"
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "in a short window Zoom has the whole height under the bar",
+      "ok": true,
+      "box": [
+        214,
+        24,
+        308,
+        213
+      ],
+      "height": 213,
+      "run": "menus"
+    },
+    {
+      "check": "dragging its scrollbar chooses nothing",
+      "ok": true,
+      "lists": [
+        [
+          47,
+          24,
+          215,
+          145
+        ],
+        [
+          214,
+          24,
+          308,
+          213
+        ]
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "and its last row is 300%",
+      "ok": true,
+      "saw": {
+        "zoom": 3.0,
+        "side": 150,
+        "drawing": null,
+        "preset": true
+      },
+      "want": {
+        "zoom": 3,
+        "side": 150,
+        "preset": true,
+        "drawing": null
+      },
+      "run": "menus"
+    },
+    {
+      "check": "About names the view",
+      "ok": true,
+      "stdout": [
+        "current workspace: 'viewer' (Viewer)"
+      ],
+      "want": [
+        "current workspace: 'viewer' (Viewer)"
+      ],
+      "run": "menus"
+    },
+    {
+      "check": "an open menu under a still pointer is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "menus"
+    },
+    {
+      "check": "a settled window is idle",
+      "ok": true,
+      "ticks": 0,
+      "run": "menus"
+    },
+    {
+      "check": "File, Exit exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "menus"
+    },
+    {
+      "check": "closing the window exits cleanly",
+      "ok": true,
+      "exit": 0,
+      "stderr": "",
+      "run": "close"
+    }
+  ],
+  "passed": true
+}

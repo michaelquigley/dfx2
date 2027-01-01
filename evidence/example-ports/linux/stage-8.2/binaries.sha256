@@ -1,0 +1,4 @@
+255b745abc6484f2d239f6a0c8387bb0221f54cc138178bd5a9653f24494d681  dfx2_example_nodecanvas
+# the regressions, built before the two review fixes and not repeated
+952f897fc1c8f44f3e0776dc5d09b5247e0d9d33e840a754f0b14e991962b00a  dfx2_example_faders
+d1b778901e0bc83eb309431d0fa732ad066300956c754638ca5fd21e967e49de  dfx2_example_workspace

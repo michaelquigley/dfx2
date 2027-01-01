@@ -45,8 +45,8 @@ type FrameResult struct {
 	// not set, so queued input always makes progress.
 	Consumed int
 	// Waiting reports that the next event needs a node canvas layout that did not
-	// exist until this frame: the application moved the canvas's view after it was
-	// last recorded. The event may then be the first, with nothing consumed.
+	// exist until this frame: the user or the application moved the canvas's view
+	// after it was last recorded. The event may then be the first, with nothing consumed.
 	Waiting bool
 	// ReleaseCapture asks the backend to end native pointer capture, because a
 	// gesture ended without a button-up edge.

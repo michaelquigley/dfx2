@@ -395,8 +395,11 @@ func (s *solver) leaf(n *node, o offer) error {
 		return s.solveInput(n, it.name, room)
 	case roleInputMultiline:
 		return s.solveMultiline(n)
-	case roleCanvas, roleNodeCanvas:
+	case roleCanvas:
 		s.solveCanvas(n, o)
+	case roleNodeCanvas:
+		s.solveCanvas(n, o)
+		return s.solveGraph(n.graph)
 	case roleSizeDebugger:
 		for a, wanted := range [2]float64{debuggerWidth, debuggerHeight} {
 			if n.size[a] = o.room[a]; n.size[a] >= unbounded {
@@ -439,13 +442,17 @@ func extent(lines []text.Line) (width, height int) {
 }
 
 // hit is one control in the last completed layout: its stable identity, its
-// rectangle and the part of it the enclosing clips show. A control is reachable
-// if it shows, or would once the scroll areas around it scrolled.
+// rectangle and the part of it the enclosing clips show. The keyboard reaches
+// a control that shows, or would once the scroll areas around it scrolled.
 type hit struct {
 	path          string
 	role          role
 	rect, visible image.Rectangle
-	reachable     bool
-	region        int // the innermost enclosing action region, or -1
-	area          int // the innermost enclosing scroll area, or -1
+	reach         image.Rectangle // what scrolling can show of it, within bounds of what nearer nodes leave
+	region        int             // the innermost enclosing action region, or -1
+	area          int             // the innermost enclosing scroll area, or -1
+
+	scale float64           // physical pixels per unit of its own layout, which a node canvas zooms
+	layer int               // for one inside a node, the node's place in its canvas, counted from 1 at the back
+	parts []image.Rectangle // and what nearer nodes leave of visible
 }

@@ -207,6 +207,9 @@ func (c *content) typedText(in platform.Input) bool {
 	if c.reveal != "" {
 		return false
 	}
+	if c.awaitingControl(c.focus) {
+		return false
+	}
 	ctl, shown := c.editing()
 	if ctl == nil || in.Composed && in.Target != c.target || c.spaceText && strings.TrimSpace(in.Text) == "" {
 		return true
@@ -395,14 +398,14 @@ func (c *content) moveLines(by int, extend bool) {
 	}
 	goal := ed.goal
 	if !ed.aiming {
-		from, err := c.shapeLine(ed.text[rows[at].start:rows[at].end], c.hitScale)
+		from, err := c.shapeLine(ed.text[rows[at].start:rows[at].end], ed.scale)
 		if err != nil {
 			c.failed = err
 			return
 		}
 		goal = from.x(ed.caret - rows[at].start)
 	}
-	l, err := c.shapeLine(ed.text[rows[to].start:rows[to].end], c.hitScale)
+	l, err := c.shapeLine(ed.text[rows[to].start:rows[to].end], ed.scale)
 	if err != nil {
 		c.failed = err
 		return
@@ -446,7 +449,7 @@ func (c *content) fieldAt(path string) *fieldHit {
 func (c *content) locate(h *fieldHit, p image.Point) (at, grapheme int) {
 	rows := h.ed.lines()
 	row := rows[min(max((p.Y-h.at.Y)/h.row, 0), len(rows)-1)]
-	s, err := c.shapeLine(h.ed.text[row.start:row.end], c.hitScale)
+	s, err := c.shapeLine(h.ed.text[row.start:row.end], h.ed.scale)
 	if err != nil {
 		c.failed = err
 		return row.start, row.start
@@ -563,7 +566,7 @@ func (c *content) scrollDrag(now time.Time) {
 			by = image.Pt(0, h.offset[i]-offset)
 		}
 		h.at, h.offset[i] = h.at.Add(by), offset
-		*h.ed.scroll.on(i) = float64(offset) / c.hitScale
+		*h.ed.scroll.on(i) = float64(offset) / h.ed.scale
 	}
 	d.at = now
 	if moved {
@@ -717,7 +720,7 @@ func (c *content) emitInput(s *scene, sv *solver, n *node, r image.Rectangle, in
 	s.commands = append(s.commands, m.caption.command(caption))
 	s.commands = append(s.commands, sv.focusCommands(it, field)...)
 	s.fields = append(s.fields, h)
-	s.hits = append(s.hits, hit{path: m.path, role: it.role, rect: field, visible: field.Intersect(in.clip), reachable: !field.Intersect(in.reach).Empty(),
+	s.hits = append(s.hits, hit{path: m.path, role: it.role, rect: field, visible: field.Intersect(in.clip), reach: field.Intersect(in.reach),
 		region: in.region, area: in.area})
 }
 
@@ -730,7 +733,7 @@ func (c *content) emitMultiline(s *scene, sv *solver, n *node, a *scrollNode, vi
 		offset: a.offset, limit: a.limit}
 	c.emitText(s, sv, m, it, &h, in.clip)
 	s.fields = append(s.fields, h)
-	s.hits = append(s.hits, hit{path: m.path, role: it.role, rect: view, visible: in.clip, reachable: !in.reach.Empty(), region: in.region, area: in.area})
+	s.hits = append(s.hits, hit{path: m.path, role: it.role, rect: view, visible: in.clip, reach: in.reach, region: in.region, area: in.area})
 }
 
 // emitText draws the selection, the lines clip shows and the caret.
@@ -949,8 +952,16 @@ func (c *content) textInput(s *scene) platform.TextInput {
 func (c *content) textZones() []platform.CursorZone {
 	var zones []platform.CursorZone
 	for i := range c.hits {
-		if h := &c.hits[i]; h.role.edits() && h.shows() {
-			zones = append(zones, platform.CursorZone{Rect: h.visible, Cursor: platform.CursorText})
+		h := &c.hits[i]
+		if !h.role.edits() || !h.shows() {
+			continue
+		}
+		parts := h.parts
+		if parts == nil {
+			parts = []image.Rectangle{h.visible}
+		}
+		for _, r := range parts {
+			zones = append(zones, platform.CursorZone{Rect: r, Cursor: platform.CursorText})
 		}
 	}
 	return zones

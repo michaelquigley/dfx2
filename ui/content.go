@@ -66,23 +66,26 @@ type content struct {
 	releaseCapture            bool        // this frame ended a gesture without a button-up edge
 	hits                      []hit       // the last completed layout's controls, in recorded order
 	hitScale                  float64
-	gutters                   []gutterHit           // likewise its draggable dash gutters
-	edges                     map[string]*edgeState // dash panels' visibility transitions, by path
-	scrolls                   []scrollHit           // likewise its scroll areas, parents first
-	fields                    []fieldHit            // its text fields
-	trees                     []treeHit             // and its trees
-	graphs                    []graphHit            // and its node canvases
-	graph                     *graphGesture         // the press on a node canvas in progress, while capture names the canvas
-	request                   *graphRequest         // what a node canvas's input asked of the view
-	waiting                   bool                  // the next event needs a node canvas layout this frame supplies
-	bar                       *barDrag              // the scrollbar drag in progress, while capture names its area
-	hold                      *wheelHold            // the area the wheel stays with
-	reveal                    string                // a control that input asked to bring into view, at the end of this frame
-	spent                     platform.Key          // a key that only revealed: its repeats do nothing until a fresh press
-	presses                   [2]rowPress           // the last two left presses, for a double-click; empty outside trees
-	deferredPress             *rowPress             // a press on a tree's row that waits for the view
-	drop                      *dropdown             // the combo list that is open, and so owns input
-	target                    uint64                // names the focus and draft a composition belongs to; a press, a Tab and a new draft each change it
+	gutters                   []gutterHit                    // likewise its draggable dash gutters
+	edges                     map[string]*edgeState          // dash panels' visibility transitions, by path
+	scrolls                   []scrollHit                    // likewise its scroll areas, parents first
+	fields                    []fieldHit                     // its text fields
+	trees                     []treeHit                      // and its trees
+	graphs                    []graphHit                     // and its node canvases
+	graph                     *graphGesture                  // the press on a node canvas in progress, while capture names the canvas
+	held                      *graphHold                     // the last press on a control inside a node, which counts while capture names the control
+	request                   *graphRequest                  // what a node canvas's input asked of the view
+	scopes                    map[graphScope]*graphScopeName // the key scopes of the nodes that have controls
+	scoped                    int                            // numbers them
+	waiting                   bool                           // the next event needs a node canvas layout this frame supplies
+	bar                       *barDrag                       // the scrollbar drag in progress, while capture names its area
+	hold                      *wheelHold                     // the area or node canvas the wheel stays with
+	reveal                    string                         // a control that input asked to bring into view, at the end of this frame
+	spent                     platform.Key                   // a key that only revealed: its repeats do nothing until a fresh press
+	presses                   [2]rowPress                    // the last two left presses, for a double-click; empty outside trees
+	deferredPress             *rowPress                      // a press on a tree's row that waits for the view
+	drop                      *dropdown                      // the combo list that is open, and so owns input
+	target                    uint64                         // names the focus and draft a composition belongs to; a press, a Tab and a new draft each change it
 	paste                     *pendingPaste
 	pastes                    uint64 // numbers clipboard reads
 	skip                      int    // lent events, after those advance took, that a canceled paste discards
@@ -103,12 +106,12 @@ type content struct {
 	fallback    *ActionRegistry
 	regions     []regionHit
 	regionFocus string
-	invoked     bool // a handler ran, a tree changed, a combo opened or committed, a menu changed or a node canvas has a request: the view goes next
+	invoked     bool // a handler ran, a tree changed, a combo opened or committed, a menu changed, or a node canvas zoomed or has a request: the view goes next
 	window      context.Context
 }
 
 func newContent(draw func(*Frame)) *content {
-	return &content{draw: draw, meters: make(map[string]*meterState), controls: make(map[string]*control),
+	return &content{draw: draw, meters: make(map[string]*meterState), controls: make(map[string]*control), scopes: make(map[graphScope]*graphScopeName),
 		edges: make(map[string]*edgeState), budget: text.DefaultBudget, target: 1,
 		clipboard: clipboard{write: func(string) bool { return false }, read: func(uint64) {}},
 		engine:    func() (text.Engine, error) { return gotext.Shared() }}
@@ -194,6 +197,9 @@ func (c *content) Frame(req appcore.FrameRequest) (appcore.FrameResult, error) {
 	for _, e := range c.edges {
 		e.seen = false
 	}
+	for _, scope := range c.scopes {
+		scope.seen = false
+	}
 	if c.resize != nil {
 		c.resize.seen = false
 	}
@@ -277,6 +283,11 @@ func (c *content) prune() {
 			delete(c.edges, path)
 		}
 	}
+	for of, scope := range c.scopes {
+		if !scope.seen {
+			delete(c.scopes, of)
+		}
+	}
 	if c.resize != nil && !c.resize.seen {
 		c.cancelGesture() // its panel is hiding, fixed, replaced or gone
 	}
@@ -306,7 +317,7 @@ func (c *content) Release() {
 	c.deferredWheel, c.deferredPress, c.resize, c.gutters, c.edges = nil, nil, nil, nil, nil
 	c.scrolls, c.trees, c.bar, c.hold, c.drop = nil, nil, nil, nil, nil
 	c.fields, c.paste = nil, nil
-	c.graphs, c.graph, c.request = nil, nil, nil
+	c.graphs, c.graph, c.request, c.held, c.scopes = nil, nil, nil, nil, nil
 	c.menuBar, c.menu, c.headings = nil, nil, nil
 	c.fallback, c.regions = nil, nil // shared registries outlive the window
 }
@@ -373,7 +384,7 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 		c.emitInput(s, sv, n, r, in)
 	case n.graph != nil:
 		s.rects[n.item] = r
-		c.emitGraph(s, sv, n, r, visible, in.region)
+		c.emitGraph(s, sv, n, r, in)
 	case n.draw != nil:
 		s.rects[n.item] = r
 		c.emitCanvas(s, sv, n, r, visible)
@@ -393,7 +404,7 @@ func (c *content) emit(s *scene, sv *solver, n *node, in placing) {
 			r, visible, in.reach = n.combo.fieldIn(r), n.combo.fieldIn(r).Intersect(visible), n.combo.fieldIn(r).Intersect(in.reach)
 		}
 		if it.role.interactive() && (n.combo == nil || n.combo.choices) {
-			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, reachable: !in.reach.Empty(), region: in.region, area: in.area})
+			s.hits = append(s.hits, hit{path: it.key, role: it.role, rect: r, visible: visible, reach: in.reach, region: in.region, area: in.area, scale: sv.scale})
 		}
 	}
 	s.commands = append(s.commands, command{op: opUnclip})
