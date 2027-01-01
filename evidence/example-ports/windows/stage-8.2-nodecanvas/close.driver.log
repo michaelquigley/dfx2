@@ -1,0 +1,4 @@
+driver 21:19:15.347 started pid 8248: C:/Cygwin64/tmp/dfx2-nodecanvas.exe
+driver 21:19:16.886 window 0x1c04d8 "Node canvas" dpi 96 foreground=true
+driver 21:19:16.912 ok   closing the window: exit code 0 -- exit 0
+driver 21:19:16.912 ok   stderr empty -- 

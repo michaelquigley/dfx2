@@ -1,0 +1,151 @@
+{
+ "case": "controls",
+ "checks": [
+  {
+   "check": "Level starts at 0.8",
+   "ok": true,
+   "detail": "0.8032786885245902"
+  },
+  {
+   "check": "Notes lies over Level",
+   "ok": true,
+   "detail": "selected: nodes=[notes] links=[] | moved: notes from (320, 340) to (690, 167)"
+  },
+  {
+   "check": "a press on the covered part changes nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "a press on the exposed track sets Level and raises Gain",
+   "ok": true,
+   "detail": "0.19672131147540983"
+  },
+  {
+   "check": "without moving Gain",
+   "ok": true,
+   "detail": "[{177.5 236.5} {635.5 268.5} {635.5 290.5} {840.5 312.5} {895.5 296.5}]"
+  },
+  {
+   "check": "the drag goes on outside the node",
+   "ok": true,
+   "detail": "0.5"
+  },
+  {
+   "check": "and selects and moves nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "an arrow and Page Down step Level",
+   "ok": true,
+   "detail": "0.5081967213114754 0.4098360655737705"
+  },
+  {
+   "check": "Tab and End take Cutoff to its end",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "check": "the wheel steps Level finely and Ctrl coarsely",
+   "ok": true,
+   "detail": "0.4180327868852459 0.5163934426229508 0.5081967213114754"
+  },
+  {
+   "check": "and zooms nothing",
+   "ok": true
+  },
+  {
+   "check": "none of it reports an edit of the graph",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "at 100% the pointer is inside Level's field",
+   "ok": true,
+   "detail": "pointer (681,291) field (639,285)-(779,313), 31 pixels of its face"
+  },
+  {
+   "check": "the next notch goes on to 110% and leaves Level alone",
+   "ok": true,
+   "detail": "band (298,172)-(569,209) level 0.5122950819672131 then 0.5126676602086441"
+  },
+  {
+   "check": "eight along the field, a notch is a coarse edit and no zoom",
+   "ok": true,
+   "detail": "0.6095380029806261"
+  },
+  {
+   "check": "Level keeps its value through the reset",
+   "ok": true,
+   "detail": "0.6065573770491803"
+  },
+  {
+   "check": "a drag from Sidechain snaps to Filter's output",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "check": "Escape takes the preview away",
+   "ok": true
+  },
+  {
+   "check": "and the release asks for nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "away from any input the preview follows the pointer",
+   "ok": true
+  },
+  {
+   "check": "released there it asks for nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "released on the output, one link appears",
+   "ok": true,
+   "detail": "stdout: connected: filter.out to gain.side as link-1"
+  },
+  {
+   "check": "the same pair from the other side snaps and is rejected",
+   "ok": true,
+   "detail": "stdout: rejected: filter.out to gain.side is already connected"
+  },
+  {
+   "check": "the new link selects like the others",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[] links=[link-1]"
+  },
+  {
+   "check": "and follows Gain at one end and Filter at the other",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[gain] links=[] | moved: gain from (620, 140) to (680, 310)"
+  },
+  {
+   "check": "Ctrl+Q quits",
+   "ok": true,
+   "detail": "stdout: window: quit"
+  },
+  {
+   "check": "Ctrl+Q: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-nodecanvas.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-12-31T21:18:55-05:00",
+ "stderr": null,
+ "unverified": null,
+ "window": "0x1b04d8 \"Node canvas\""
+}

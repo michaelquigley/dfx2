@@ -144,7 +144,7 @@ Report what differed, if anything, and whether a touchpad or a display scale oth
 
 ## Stage 8.2: controls and connections
 
-**Linux validation complete, 2026-12-31.** The [scripted runs](#native-linux-runs-82) and [Michael's hands-on pass](#hands-on-82) are complete. [Windows validation](#windows-handoff-82) and acceptance remain open.
+**Linux and scripted Windows validation complete, 2026-12-31.** The Linux [scripted runs](#native-linux-runs-82), [Michael's hands-on pass](#hands-on-82) and the native [Windows checks](#windows-results-82) are complete, with no product finding and no driver change. Michael completed his [Windows hands-on pass](#hands-on-82) the same day. Stage acceptance is pending.
 
 The [8.2 work order](../../docs/future/example-ports-nodecanvas-controls-work-order.md) was implemented on top of `3fae6e9`. It adds `Node.Controls`, `Node.Zoom` and `GraphEdits.LinkCreated` to the [node canvas](../../docs/current/ui.md#node-canvas), and sliders and connections to [`dfx2_example_nodecanvas`](../../examples/dfx2_example_nodecanvas/README.md). No backend, core or renderer code changed, apart from a comment on the core's `Waiting`.
 
@@ -220,6 +220,8 @@ After the fixes, the portable checks, the race check and both node canvas runs w
 
 **Linux, 2026-12-31.** Michael reported that the interactions felt reasonable overall. Keep the wheel hold after zooming and the existing pin highlights during connection drags. He did not report individual results, input devices or display scale.
 
+**Windows, 2026-12-31.** Michael reported that everything seemed reasonable on Windows, after the [Windows results](#windows-results-82) and the [Windows checklist](#windows-hands-on-checklist-82) below. He did not list the individual steps, and did not say whether a touchpad or a display scale other than 100% was tried; both stay uncovered for this stage, as on Linux.
+
 ### Linux hands-on checklist, 8.2
 
 Run `CGO_ENABLED=0 go run ./examples/dfx2_example_nodecanvas`. The steps are the [README's](../../examples/dfx2_example_nodecanvas/README.md#hands-on).
@@ -246,3 +248,46 @@ Run `CGO_ENABLED=0 go run ./examples/dfx2_example_nodecanvas`. The steps are the
 5. Rerun two regressions: the [workspace driver](windows/workspace/main.go) with `-case slider` on `dfx2_example_workspace`, and the [filetree driver](windows/filetree/main.go) with `-case gallery` on `dfx2_example_faders`.
 6. Walk the README's four steps with a physical mouse and keyboard. Say whether a touchpad or a display scale other than 100% was tried.
 7. Return the results here with the revision, hashes and host details, and say what was not covered. Keep the [known limits](#known-limits-82) apart from new findings.
+
+### Windows results, 8.2
+
+Run on the Windows host on 2026-12-31 at **`36a0d4e13c802034913ad86b9274f392799bb2ad`** (the candidate), clean tree, `CGO_ENABLED=0` throughout, no production code and no driver source changed. Host: Windows 10 Pro 10.0.19045, Go 1.27.4, Remote Desktop session `rdp-tcp#21` `Active`, one display at 3840×1600 (the 8.1 session was 3440×1440) and 96 DPI, `en-US` the only layout, the system double-click at 500 ms and three wheel lines. Input is **synthetic `SendInput` in the interactive session**, the middle button included, from the driver [`windows/nodecanvas/`](windows/nodecanvas/) with its committed `controls` case, following the `controls` run of [`linux/nodecanvas_drive.py`](linux/nodecanvas_drive.py) with the same check names; no physical mouse, wheel or keyboard. Slider values are read from where the thumb shows in a field found from Filter's band and the pin rows, the snap from the ring around a pin, and the preview from dfx's cubic computed in the driver. Evidence: [`windows/stage-8.2-nodecanvas/`](windows/stage-8.2-nodecanvas/), with SHA-256 in `binaries.sha256` and `regressions.sha256`.
+
+**Executables.** From the clean tree, every one stamped `vcs.revision=36a0d4e…` and `vcs.modified=false`: `dfx2_example_nodecanvas` `4ded7e77…` and its driver `0884d1b4…`; the regression examples `dfx2_example_workspace` `838e1aef…` and `dfx2_example_faders` `e8cef94b…`, with the unchanged workspace driver `aa2e28f9…` and filetree driver `44722f47…`.
+
+**Portable checks.** `go test ./... -count=1 -timeout=900s` passes for all 22 packages with tests, `go vet ./...` and `gofmt -l` are clean, and `go build ./...` builds every package. `make` is not installed on this host; its targets are those commands.
+
+| Run | Passed | Failed | Unverified |
+| --- | --- | --- | --- |
+| Node canvas `main` (`main.result.json`), the 8.1 checks | **39** | 0 | **0** |
+| Node canvas `controls` (`controls.result.json`), new | **28** | 0 | **0** |
+| Node canvas `close` (`close.result.json`) | **2** | 0 | 0 |
+| Workspace `slider` regression ([`workspace-regression/`](windows/stage-8.2-nodecanvas/workspace-regression/)) | **34** | 0 | |
+| Fader gallery regression ([`gallery-regression/`](windows/stage-8.2-nodecanvas/gallery-regression/)), the filetree driver's `gallery` case | **27** | 0 | |
+
+Both node canvas cases passed a scratch trial first, `main` 39 and `controls` 28 with nothing failed or unverified, and then these runs, with no driver change. The handoff expected the `controls` case to need correction; its slider row, worked out from the band and the pin rows, put every read where the Windows text metrics drew the thumb.
+
+**The controls run.** Level read 0.803 at the start. Notes dragged to (690, 167) lay over the right of Level's field, thumb included ([shot](windows/stage-8.2-nodecanvas/controls-02-covered.png)); a press on the covered thumb, moved five and released, changed nothing and printed nothing. A press on the exposed track set Level to 0.197 and brought Gain in front with its three pins where they were ([shot](windows/stage-8.2-nodecanvas/controls-03-raised.png)); the drag went on 250 pixels below the field to 0.5, and its release selected and moved nothing. Right gave 0.508 and Page Down 0.410; Tab and End took Cutoff to 1 with Level unchanged; over Level, a plain notch gave 0.418, a Ctrl notch 0.516 and a Ctrl+Alt notch back 0.508, with Filter's band unchanged and nothing printed. From 80% on Level's label, two Ctrl notches put the pointer at (681, 291) inside Level's field (639, 285) to (779, 313) with 31 pixels of its face on that row ([shot](windows/stage-8.2-nodecanvas/controls-07-slider-100.png)); the third went on to 110% and left Level at 0.513 ([shot](windows/stage-8.2-nodecanvas/controls-08-held-110.png)); eight pixels along the field, the next was a coarse edit to 0.610 with no zoom, and Ctrl+0 kept 0.607. A drag begun 8 pixels left of Sidechain snapped to Filter's output with the ring and the whole preview on the curve ([shot](windows/stage-8.2-nodecanvas/controls-10-snapped.png)); Escape took the preview away and the release asked for nothing. From the output, away from any input, the preview followed the pointer with no ring; released there it asked for nothing. Released on the output it printed `connected: filter.out to gain.side as link-1` and drew the link; the same pair from the other side snapped to Sidechain ([shot](windows/stage-8.2-nodecanvas/controls-13-snapped-reverse.png)) and printed `rejected: filter.out to gain.side is already connected` with the picture unchanged. A click on the new link's middle selected `link-1` alone, and Gain dragged to (680, 310) took it along ([shot](windows/stage-8.2-nodecanvas/controls-14-followed.png)). Ctrl+Q printed `window: quit` and exited 0 with nothing on stderr, as did closing the window.
+
+**The main run** repeated 8.1 on the new build: origin (16, 44), the four links on their curves, selection, Gain held over Filter and Source, Escape, Notes released past the left edge at (−61, 460), the middle click during a left drag, the pan from over Cutoff by (90, 70) through a left click and outside the window, Escape ending a pan, the second press of a middle double-click panning, thirteen zoom levels with the corner fixed, twice the travel at 50%, and Ctrl+0 cancelling a held drag. The calibrated idle check saw the counter rise 609.4 ms over 80 panning moves (1359.4 ms in the trial) and 0.0 ms over 3 s at rest: verified.
+
+**Driver notes.** No change. One check passed with almost no margin: "the next notch goes on to 110% and leaves Level alone" allows the band's width 2% from 1.1 times its 100% width, and Windows drew it 271 wide against 266.2, a ratio of 1.1198. That is the text-width drift accepted in 8.1, where the `main` case allows 5%. If the check fails on another Windows host or font, widen that tolerance rather than suspect the zoom; the band's corner and Level's value are the checks that matter there.
+
+**Pin drift, the accepted limit.** Filter's band read 361 wide at 150% against 363 scaled exactly and 36 at 25% against 34, so its right edge lay up to about 5 pixels from its exact place at 110% and about 2 elsewhere, while the corner stayed put.
+
+**The known limits stayed apart.** The Win32 input-order limit was not met, as in 8.1. Zooming out below 100% dropping a slider's focus, and Tab skipping a control panned out of view, are modeled only; the driver focuses Level and Cutoff at 100% and zooms with nothing focused. Neither is a new finding.
+
+**Not covered here.** A physical mouse, wheel and keyboard, and a touchpad, so fractional wheel steps on a slider and a touchpad's pan or zoom have only the `ui` tests' coverage. Display scales other than 100%: the Remote Desktop session runs at 96 DPI and a change needs a sign-out, as before; the tests cover 1.25 and 1.5 with zoom. Buttons, checkboxes, combos and text fields inside a node, and an input method in such a field, which the example does not have. Idle with the sliders set and a link drawn: the Linux `controls` run measures idle at its end, the Windows driver only in `main`, so the native Windows idle reading is 8.1's scenario. The two Terminus cases, a key queued into the frame of a pan's release and a canvas in a scroll area, are modeled only on both hosts. How easy the pins are to pick and the snap is to see below 100%, the wheel hold's feel, and the comparison with dfx, all for the eye. Dash, actions and the mixer were not rerun natively; the handoff asked for the workspace slider and the fader gallery.
+
+**Findings.** None against the implementation: every scripted native result matches the modeled behavior and the Linux runs, including the covered and exposed parts of a slider under another node, capture through a slider drag that leaves the node, the wheel's hold after zooming and its release after eight pixels of travel, snapping from either side, cancellation, duplicate rejection and the new link following its node.
+
+### Windows hands-on checklist, 8.2
+
+With the clean build (`C:\Cygwin64\tmp\dfx2-nodecanvas.exe`, SHA-256 `4ded7e77…`), a physical mouse, wheel and keyboard, and dfx's `dfx_example_nodecanvas` beside it if convenient, the [README's four hands-on steps](../../examples/dfx2_example_nodecanvas/README.md#hands-on). The scripted run above establishes the slider's pointer, keyboard and wheel edits, coverage, the wheel hold, snapping, cancellation, rejection and the link following; what it cannot is below.
+
+1. **Sliders.** Scripted: Level by press, drag below the node, Right, Page Down, the three kinds of notch, Tab and End to Cutoff, and Notes over Level's thumb. For you: whether the link stays selected through all of it, a drag that leaves the node with a real mouse, and how the covered and exposed parts of Level feel to hit.
+2. **The wheel's two uses.** Scripted: 80% on Level's label, two Ctrl notches to 100% with the slider under the pointer, the third to 110%, a coarse edit after eight pixels of travel. For you: Ctrl+wheel again after nudging, and how easily you can go back to adjusting; say whether a touchpad was tried.
+3. **Connections.** Scripted: the snap from 8 pixels off Sidechain, Escape, a loose preview, the connection and the rejected reverse, all at 100%. For you: picking a pin and seeing where the connection will land below 100%, and whether you miss a hover cue on the pins.
+4. **Reset, idle and exit.** Scripted: the new link selected, Gain moved with it, Level kept through Ctrl+0, the calibrated idle in `main`, Ctrl+Q and the close box. For you: confirm that the connection and the positions survive Ctrl+0 by eye, if you like.
+
+Report what differed, if anything, and whether a touchpad or a display scale other than 100% was tried; no logs are needed.

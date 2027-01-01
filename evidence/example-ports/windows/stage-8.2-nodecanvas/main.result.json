@@ -1,0 +1,199 @@
+{
+ "case": "main",
+ "checks": [
+  {
+   "check": "four links start where the pins are",
+   "ok": true,
+   "detail": "[0.8857142857142857 1 1 1]"
+  },
+  {
+   "check": "a press 3 from the sidechain link selects it alone",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[] links=[source-side]"
+  },
+  {
+   "check": "a click on Notes selects it alone",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[notes] links=[]"
+  },
+  {
+   "check": "a click on empty space clears on release",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[] links=[]"
+  },
+  {
+   "check": "a click on a pin selects nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "and the picture is the opening one",
+   "ok": true
+  },
+  {
+   "check": "a press on Gain selects it",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[gain] links=[]"
+  },
+  {
+   "check": "travel within six leaves Gain in place",
+   "ok": true
+  },
+  {
+   "check": "held over Filter, Gain is in front and keeps the grab",
+   "ok": true,
+   "detail": "[{177.5 236.5} {345.5 238.5} {345.5 260.5} {550.5 282.5} {895.5 296.5}]"
+  },
+  {
+   "check": "held over Source, Gain covers its pin",
+   "ok": true,
+   "detail": "[{115.5 288.5} {115.5 310.5} {320.5 332.5} {895.5 296.5}]"
+  },
+  {
+   "check": "all three of Gain's links follow the held node",
+   "ok": true,
+   "detail": "[1 1 1]"
+  },
+  {
+   "check": "the held drag reports no move",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "the release reports one move",
+   "ok": true,
+   "detail": "stdout: moved: gain from (620, 140) to (100, 160)"
+  },
+  {
+   "check": "and the picture stays as it was held",
+   "ok": true
+  },
+  {
+   "check": "a drag back to its start reports no move",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[meter] links=[]"
+  },
+  {
+   "check": "Escape puts the dragged node back",
+   "ok": true
+  },
+  {
+   "check": "and its later motion and release do nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "a node released outside the window reports one move there",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[notes] links=[] | moved: notes from (320, 340) to (-61, 460)"
+  },
+  {
+   "check": "the unpressed pointer coming back moves nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "a middle click during a node drag neither ends nor changes it",
+   "ok": true,
+   "detail": "stdout: selected: nodes=[meter] links=[] | moved: meter from (880, 180) to (960, 240)"
+  },
+  {
+   "check": "a middle drag from a slider pans and edits nothing ((90,70))",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "the pan goes on outside the window, past a left click",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "released outside, it stays where it was",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "Escape ends a pan and keeps what it showed",
+   "ok": true,
+   "detail": "(-301,0)"
+  },
+  {
+   "check": "the second press of a middle double-click pans",
+   "ok": true
+  },
+  {
+   "check": "Ctrl+0 restores the view and keeps the moved nodes",
+   "ok": true,
+   "detail": "stdout: view: reset"
+  },
+  {
+   "check": "up at 150% does nothing more",
+   "ok": true
+  },
+  {
+   "check": "down at 25% does nothing more",
+   "ok": true
+  },
+  {
+   "check": "each notch is one level",
+   "ok": true,
+   "detail": "1.1:(337,125)-(608,162) 1.2:(337,125)-(629,165) 1.3:(337,125)-(656,168) 1.4:(337,125)-(677,171) 1.5:(338,126)-(699,174) 1.4:(337,125)-(677,171) 1.3:(337,125)-(656,168) 1.2:(337,125)-(629,165) 1.1:(337,125)-(608,162) 1:(337,125)-(579,158) 0.9:(337,125)-(459,154) 0.8:(337,125)-(449,151) 0.7:(337,125)-(432,149) 0.6:(337,125)-(422,145) 0.5:(338,126)-(404,142) 0.4:(338,126)-(393,139) 0.25:(338,126)-(374,129) 0.4:(338,126)-(393,139) 0.5:(338,126)-(404,142) 0.6:(337,125)-(422,145) 0.7:(337,125)-(432,149) 0.8:(337,125)-(449,151) 0.9:(337,125)-(459,154) 1:(337,125)-(579,158) "
+  },
+  {
+   "check": "Filter's corner stays under the pointer at every level",
+   "ok": true
+  },
+  {
+   "check": "zooming in and out returns to the same picture, and the wheel reports nothing",
+   "ok": true,
+   "detail": "stdout: "
+  },
+  {
+   "check": "the plain wheel does nothing",
+   "ok": true
+  },
+  {
+   "check": "at 50% Meter moves twice the pointer's travel",
+   "ok": true,
+   "detail": "stdout: moved: meter from (960, 240) to (1080, 160)"
+  },
+  {
+   "check": "Ctrl+0 during a drag cancels it",
+   "ok": true,
+   "detail": "stdout: view: reset"
+  },
+  {
+   "check": "a pan before the idle reading draws, and returns to the settled picture",
+   "ok": true
+  },
+  {
+   "check": "a settled window is idle",
+   "ok": true,
+   "detail": "0.0 ms of CPU over 3 s at rest, 609.4 ms over 80 panning moves"
+  },
+  {
+   "check": "Ctrl+Q quits",
+   "ok": true,
+   "detail": "stdout: window: quit"
+  },
+  {
+   "check": "Ctrl+Q: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-nodecanvas.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-12-31T21:18:09-05:00",
+ "stderr": null,
+ "unverified": null,
+ "window": "0x1a04d8 \"Node canvas\""
+}

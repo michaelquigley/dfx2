@@ -1,0 +1,30 @@
+driver 21:18:55.848 started pid 7036: C:/Cygwin64/tmp/dfx2-nodecanvas.exe
+driver 21:18:57.355 window 0x1b04d8 "Node canvas" dpi 96 foreground=true
+driver 21:18:57.662 ok   Level starts at 0.8 -- 0.8032786885245902
+driver 21:18:59.228 ok   Notes lies over Level -- selected: nodes=[notes] links=[] | moved: notes from (320, 340) to (690, 167)
+driver 21:19:00.086 ok   a press on the covered part changes nothing -- stdout: 
+driver 21:19:00.480 ok   a press on the exposed track sets Level and raises Gain -- 0.19672131147540983
+driver 21:19:00.503 ok   without moving Gain -- [{177.5 236.5} {635.5 268.5} {635.5 290.5} {840.5 312.5} {895.5 296.5}]
+driver 21:19:01.167 ok   the drag goes on outside the node -- 0.5
+driver 21:19:01.598 ok   and selects and moves nothing -- stdout: 
+driver 21:19:02.233 ok   an arrow and Page Down step Level -- 0.5081967213114754 0.4098360655737705
+driver 21:19:02.664 ok   Tab and End take Cutoff to its end -- 1
+driver 21:19:03.514 ok   the wheel steps Level finely and Ctrl coarsely -- 0.4180327868852459 0.5163934426229508 0.5081967213114754
+driver 21:19:03.515 ok   and zooms nothing -- 
+driver 21:19:03.866 ok   none of it reports an edit of the graph -- stdout: 
+driver 21:19:05.624 ok   at 100% the pointer is inside Level's field -- pointer (681,291) field (639,285)-(779,313), 31 pixels of its face
+driver 21:19:06.146 ok   the next notch goes on to 110% and leaves Level alone -- band (298,172)-(569,209) level 0.5122950819672131 then 0.5126676602086441
+driver 21:19:06.486 ok   eight along the field, a notch is a coarse edit and no zoom -- 0.6095380029806261
+driver 21:19:07.230 ok   Level keeps its value through the reset -- 0.6065573770491803
+driver 21:19:08.005 ok   a drag from Sidechain snaps to Filter's output -- 1
+driver 21:19:08.327 ok   Escape takes the preview away -- 
+driver 21:19:08.990 ok   and the release asks for nothing -- stdout: 
+driver 21:19:09.787 ok   away from any input the preview follows the pointer -- 
+driver 21:19:10.218 ok   released there it asks for nothing -- stdout: 
+driver 21:19:11.454 ok   released on the output, one link appears -- stdout: connected: filter.out to gain.side as link-1
+driver 21:19:12.934 ok   the same pair from the other side snaps and is rejected -- stdout: rejected: filter.out to gain.side is already connected
+driver 21:19:13.498 ok   the new link selects like the others -- stdout: selected: nodes=[] links=[link-1]
+driver 21:19:14.767 ok   and follows Gain at one end and Filter at the other -- stdout: selected: nodes=[gain] links=[] | moved: gain from (620, 140) to (680, 310)
+driver 21:19:15.252 ok   Ctrl+Q quits -- stdout: window: quit
+driver 21:19:15.252 ok   Ctrl+Q: exit code 0 -- exit 0
+driver 21:19:15.252 ok   stderr empty -- 

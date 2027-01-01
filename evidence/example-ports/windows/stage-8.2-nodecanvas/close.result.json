@@ -1,0 +1,24 @@
+{
+ "case": "close",
+ "checks": [
+  {
+   "check": "closing the window: exit code 0",
+   "ok": true,
+   "detail": "exit 0"
+  },
+  {
+   "check": "stderr empty",
+   "ok": true
+  }
+ ],
+ "dpi": 96,
+ "example": "C:/Cygwin64/tmp/dfx2-nodecanvas.exe",
+ "exit_code": 0,
+ "failed": 0,
+ "foreground": true,
+ "input": "synthetic SendInput in the interactive session",
+ "started_at": "2026-12-31T21:19:15-05:00",
+ "stderr": null,
+ "unverified": null,
+ "window": "0x1c04d8 \"Node canvas\""
+}

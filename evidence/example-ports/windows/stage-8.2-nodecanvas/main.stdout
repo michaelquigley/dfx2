@@ -1,0 +1,15 @@
+selected: nodes=[] links=[source-side]
+selected: nodes=[notes] links=[]
+selected: nodes=[] links=[]
+selected: nodes=[gain] links=[]
+moved: gain from (620, 140) to (100, 160)
+selected: nodes=[meter] links=[]
+selected: nodes=[notes] links=[]
+moved: notes from (320, 340) to (-61, 460)
+selected: nodes=[meter] links=[]
+moved: meter from (880, 180) to (960, 240)
+view: reset
+moved: meter from (960, 240) to (1080, 160)
+view: reset
+view: reset
+window: quit

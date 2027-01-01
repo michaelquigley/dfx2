@@ -1,0 +1,9 @@
+selected: nodes=[notes] links=[]
+moved: notes from (320, 340) to (690, 167)
+view: reset
+connected: filter.out to gain.side as link-1
+rejected: filter.out to gain.side is already connected
+selected: nodes=[] links=[link-1]
+selected: nodes=[gain] links=[]
+moved: gain from (620, 140) to (680, 310)
+window: quit
